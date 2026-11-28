@@ -1,0 +1,327 @@
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+
+export type ExperienceMode = 'beginner' | 'advanced';
+export type BusinessCategory =
+  | 'software'
+  | 'physical_product'
+  | 'service'
+  | 'marketplace'
+  | 'retail'
+  | 'other';
+export type DevelopmentStage =
+  | 'idea'
+  | 'problem_discovery'
+  | 'solution_validation'
+  | 'mvp_testing'
+  | 'early_traction';
+export type HypothesisDimension = 'desirability' | 'feasibility' | 'viability';
+export type RiskLevel = 'low' | 'medium' | 'high';
+export type HypothesisStatus =
+  | 'untested'
+  | 'testing'
+  | 'supported'
+  | 'contradicted'
+  | 'inconclusive';
+export type ExperimentStatus = 'draft' | 'ready' | 'in_progress' | 'completed';
+export type EvidenceOriginType =
+  | 'participant_observation'
+  | 'quantitative_measurement'
+  | 'external_research'
+  | 'founder_prediction'
+  | 'ai_statement';
+export type DecisionOutcome = 'proceed' | 'pivot' | 'test_further' | 'stop';
+
+function getStoredToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  return localStorage.getItem('idea_evidence_token');
+}
+
+export async function apiRequest<T = any>(
+  path: string,
+  options: RequestInit = {},
+): Promise<T> {
+  const token = getStoredToken();
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(options.headers as Record<string, string>),
+  };
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    ...options,
+    headers,
+  });
+
+  if (!res.ok) {
+    let errMsg = `Request failed (${res.status})`;
+    try {
+      const errBody = await res.json();
+      if (errBody?.message) {
+        errMsg = Array.isArray(errBody.message)
+          ? errBody.message.join(', ')
+          : errBody.message;
+      }
+    } catch {
+      // ignore json parse error
+    }
+    throw new Error(errMsg);
+  }
+
+  return res.json();
+}
+
+export const api = {
+  auth: {
+    googleLogin: (data: {
+      idToken?: string;
+      email?: string;
+      name?: string;
+      googleId?: string;
+      avatarUrl?: string;
+    }) =>
+      apiRequest('/auth/google', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    register: (data: {
+      email: string;
+      name: string;
+      password: string;
+      experienceMode: ExperienceMode;
+      founderGoals?: string[];
+      industryBackground?: string;
+    }) =>
+      apiRequest('/auth/register', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    login: (data: { email: string; password: string }) =>
+      apiRequest('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    me: () => apiRequest('/auth/me'),
+    updateProfile: (data: {
+      name?: string;
+      experienceMode?: ExperienceMode;
+      founderGoals?: string[];
+      industryBackground?: string;
+      currentProcessStage?: string;
+    }) =>
+      apiRequest('/auth/profile', {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      }),
+  },
+  onboarding: {
+    getState: () => apiRequest('/onboarding/state'),
+    startFromChat: (prompt: string) =>
+      apiRequest('/onboarding/start-from-chat', {
+        method: 'POST',
+        body: JSON.stringify({ prompt }),
+      }),
+    submitAnswer: (data: {
+      questionId: string;
+      selectedOptionId?: string;
+      customAnswerText?: string;
+    }) =>
+      apiRequest('/onboarding/answer', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    stepBack: () =>
+      apiRequest('/onboarding/back', {
+        method: 'POST',
+      }),
+    toggleMinimize: (minimized: boolean) =>
+      apiRequest('/onboarding/minimize', {
+        method: 'PATCH',
+        body: JSON.stringify({ minimized }),
+      }),
+    importQuestions: (nodes: any[]) =>
+      apiRequest('/onboarding/import-questions', {
+        method: 'POST',
+        body: JSON.stringify({ nodes }),
+      }),
+  },
+  notifications: {
+    getDropoffTracker: () => apiRequest('/notifications/dropoff-tracker'),
+    triggerDropoffCheck: () =>
+      apiRequest('/notifications/trigger-dropoff-check', {
+        method: 'POST',
+      }),
+  },
+  projects: {
+    list: (includeArchived = true) =>
+      apiRequest(`/projects?includeArchived=${includeArchived}`),
+    create: (data: {
+      title: string;
+      rawDescription: string;
+      category: BusinessCategory;
+      stage: DevelopmentStage;
+      problemStatement?: string;
+      targetAudience?: string;
+      targetMarket?: string;
+      valueProposition?: string;
+      existingAlternatives?: string;
+      revenueHypothesis?: string;
+      keyConstraints?: string;
+    }) =>
+      apiRequest('/projects', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    get: (projectId: string) => apiRequest(`/projects/${projectId}`),
+    update: (projectId: string, data: any) =>
+      apiRequest(`/projects/${projectId}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      }),
+    updateBrief: (projectId: string, data: any) =>
+      apiRequest(`/projects/${projectId}/brief`, {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      }),
+    delete: (projectId: string) =>
+      apiRequest(`/projects/${projectId}`, {
+        method: 'DELETE',
+      }),
+    getDashboard: (projectId: string) =>
+      apiRequest(`/projects/${projectId}/dashboard`),
+    getSummaryReport: (projectId: string) =>
+      apiRequest(`/projects/${projectId}/summary-report`),
+    recordDecision: (
+      projectId: string,
+      data: { outcome: DecisionOutcome; founderRationale: string },
+    ) =>
+      apiRequest(`/projects/${projectId}/decisions`, {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+  },
+  ai: {
+    clarify: (projectId: string) =>
+      apiRequest(`/projects/${projectId}/ai/clarify`, {
+        method: 'POST',
+      }),
+    synthesizeBrief: (
+      projectId: string,
+      qaPairs: Array<{ question: string; answer: string }>,
+    ) =>
+      apiRequest(`/projects/${projectId}/ai/synthesize-brief`, {
+        method: 'POST',
+        body: JSON.stringify({ qaPairs }),
+      }),
+    draftExperiment: (
+      projectId: string,
+      hypothesisId: string,
+      templateSlug: string,
+    ) =>
+      apiRequest(`/projects/${projectId}/ai/draft-experiment`, {
+        method: 'POST',
+        body: JSON.stringify({ hypothesisId, templateSlug }),
+      }),
+    analyzeEvidence: (
+      projectId: string,
+      hypothesisId: string,
+      experimentId?: string,
+    ) =>
+      apiRequest(`/projects/${projectId}/ai/analyze-evidence`, {
+        method: 'POST',
+        body: JSON.stringify({ hypothesisId, experimentId }),
+      }),
+  },
+  hypotheses: {
+    list: (projectId: string) =>
+      apiRequest(`/projects/${projectId}/hypotheses`),
+    create: (projectId: string, data: any) =>
+      apiRequest(`/projects/${projectId}/hypotheses`, {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    createBatch: (projectId: string, hypotheses: any[]) =>
+      apiRequest(`/projects/${projectId}/hypotheses/batch`, {
+        method: 'POST',
+        body: JSON.stringify({ hypotheses }),
+      }),
+    update: (projectId: string, hypothesisId: string, data: any) =>
+      apiRequest(`/projects/${projectId}/hypotheses/${hypothesisId}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      }),
+    delete: (projectId: string, hypothesisId: string) =>
+      apiRequest(`/projects/${projectId}/hypotheses/${hypothesisId}`, {
+        method: 'DELETE',
+      }),
+  },
+  methodology: {
+    listFrameworks: () => apiRequest('/methodology/frameworks'),
+    upsertFramework: (data: any) =>
+      apiRequest('/methodology/frameworks', {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      }),
+    listTemplates: () => apiRequest('/methodology/experiment-templates'),
+    upsertTemplate: (data: any) =>
+      apiRequest('/methodology/experiment-templates', {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      }),
+    getRecommendations: (projectId: string) =>
+      apiRequest(`/projects/${projectId}/recommendations`),
+    generateRecommendations: (projectId: string) =>
+      apiRequest(`/projects/${projectId}/recommendations/generate`, {
+        method: 'POST',
+      }),
+    updateRecommendationStatus: (
+      projectId: string,
+      recId: string,
+      status: 'recommended' | 'accepted' | 'rejected',
+    ) =>
+      apiRequest(`/projects/${projectId}/recommendations/${recId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
+      }),
+  },
+  experiments: {
+    list: (projectId: string) =>
+      apiRequest(`/projects/${projectId}/experiments`),
+    create: (projectId: string, data: any) =>
+      apiRequest(`/projects/${projectId}/experiments`, {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    update: (projectId: string, experimentId: string, data: any) =>
+      apiRequest(`/projects/${projectId}/experiments/${experimentId}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      }),
+    delete: (projectId: string, experimentId: string) =>
+      apiRequest(`/projects/${projectId}/experiments/${experimentId}`, {
+        method: 'DELETE',
+      }),
+  },
+  evidence: {
+    list: (projectId: string, hypothesisId?: string, experimentId?: string) => {
+      const params = new URLSearchParams();
+      if (hypothesisId) params.set('hypothesisId', hypothesisId);
+      if (experimentId) params.set('experimentId', experimentId);
+      const q = params.toString();
+      return apiRequest(`/projects/${projectId}/evidence${q ? `?${q}` : ''}`);
+    },
+    create: (projectId: string, data: any) =>
+      apiRequest(`/projects/${projectId}/evidence`, {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    evaluateHypothesis: (projectId: string, hypothesisId: string) =>
+      apiRequest(`/projects/${projectId}/evidence/evaluate/${hypothesisId}`),
+    delete: (projectId: string, evidenceId: string) =>
+      apiRequest(`/projects/${projectId}/evidence/${evidenceId}`, {
+        method: 'DELETE',
+      }),
+  },
+};
