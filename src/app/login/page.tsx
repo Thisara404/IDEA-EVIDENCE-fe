@@ -3,13 +3,37 @@
 import { ArrowRight, ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import React, { useState } from 'react';
+import Script from 'next/script';
+import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../lib/api';
+
+declare global {
+  interface Window {
+    google?: {
+      accounts: {
+        id: {
+          initialize: (config: {
+            client_id: string;
+            callback: (response: { credential: string }) => void;
+          }) => void;
+          renderButton: (
+            parent: HTMLElement,
+            options: Record<string, any>,
+          ) => void;
+        };
+      };
+    };
+  }
+}
+
+const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID?.trim() || '';
 
 export default function LoginPage() {
   const { loginWithToken } = useAuth();
   const router = useRouter();
+  const googleBtnRef = useRef<HTMLDivElement | null>(null);
+  const [gsiLoaded, setGsiLoaded] = useState(false);
 
   const [googleEmail, setGoogleEmail] = useState('founder@gmail.com');
   const [googleName, setGoogleName] = useState('Alex Founder');
@@ -21,7 +45,40 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const handleGoogleContinue = async (e?: React.FormEvent) => {
+  useEffect(() => {
+    if (!GOOGLE_CLIENT_ID || !gsiLoaded || !googleBtnRef.current) return;
+    if (!window.google?.accounts?.id) return;
+
+    window.google.accounts.id.initialize({
+      client_id: GOOGLE_CLIENT_ID,
+      callback: async (response: { credential: string }) => {
+        setError('');
+        setSubmitting(true);
+        try {
+          const res = await api.auth.googleLogin({
+            idToken: response.credential,
+          });
+          loginWithToken(res.accessToken, res.user, res.profile);
+          router.push('/dashboard');
+        } catch (err: any) {
+          setError(err.message || 'Google Sign-In failed');
+        } finally {
+          setSubmitting(false);
+        }
+      },
+    });
+
+    googleBtnRef.current.innerHTML = '';
+    window.google.accounts.id.renderButton(googleBtnRef.current, {
+      theme: 'outline',
+      size: 'large',
+      width: '360',
+      text: 'continue_with',
+      shape: 'pill',
+    });
+  }, [gsiLoaded, loginWithToken, router]);
+
+  const handleDemoGoogleContinue = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     setError('');
     setSubmitting(true);
@@ -57,6 +114,14 @@ export default function LoginPage() {
 
   return (
     <div className="mx-auto flex min-h-[82vh] max-w-md flex-col justify-center px-4 py-12">
+      {GOOGLE_CLIENT_ID && (
+        <Script
+          src="https://accounts.google.com/gsi/client"
+          strategy="afterInteractive"
+          onLoad={() => setGsiLoaded(true)}
+        />
+      )}
+
       <div className="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
         <div className="text-center">
           <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-sm font-bold text-white">
@@ -76,9 +141,18 @@ export default function LoginPage() {
           </div>
         )}
 
-        {/* Primary Entry: Google OAuth First */}
+        {/* Primary Entry: Real Google OAuth when NEXT_PUBLIC_GOOGLE_CLIENT_ID is set, else 1-click Demo */}
         <div className="mt-7 space-y-3">
-          {!showGoogleChooser ? (
+          {GOOGLE_CLIENT_ID ? (
+            <div className="flex flex-col items-center">
+              <div ref={googleBtnRef} className="min-h-[44px]" />
+              {submitting && (
+                <p className="mt-2 text-xs text-slate-500">
+                  Verifying Google account...
+                </p>
+              )}
+            </div>
+          ) : !showGoogleChooser ? (
             <button
               type="button"
               onClick={() => setShowGoogleChooser(true)}
@@ -106,12 +180,12 @@ export default function LoginPage() {
             </button>
           ) : (
             <form
-              onSubmit={handleGoogleContinue}
+              onSubmit={handleDemoGoogleContinue}
               className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-3"
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-900">
-                  Google OAuth Account
+                  Google OAuth Account (Local Dev)
                 </span>
                 <span className="text-[11px] text-slate-400">One-Click OAuth</span>
               </div>
