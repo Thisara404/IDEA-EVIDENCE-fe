@@ -8,23 +8,35 @@ export interface AuthUser {
   email: string;
   name: string;
   role: 'founder' | 'admin';
+  authProvider?: 'google' | 'local';
+  avatarUrl?: string;
 }
 
 export interface FounderProfileData {
   experienceMode: ExperienceMode;
   founderGoals: string[];
   industryBackground: string;
+  careerRole?: string;
+  company?: string;
+  phoneNumber?: string;
+  address?: string;
+  domain?: string;
+  educationBackground?: string;
+  pastProjects?: string;
+  yearsExperience?: string;
+  linkedinOrWebsite?: string;
+  profileCompleted?: boolean;
+  profilePromptDismissed?: boolean;
+  profileCompletionPercent?: number;
   onboardingCompleted: boolean;
 }
 
 interface AuthContextValue {
   user: AuthUser | null;
   profile: FounderProfileData | null;
-  experienceMode: ExperienceMode;
   loading: boolean;
   loginWithToken: (token: string, user: AuthUser, profile: FounderProfileData) => void;
   logout: () => void;
-  toggleExperienceMode: (mode: ExperienceMode) => Promise<void>;
   refreshProfile: () => Promise<void>;
 }
 
@@ -85,37 +97,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setProfile(null);
   };
 
-  // FR-002 & BR-06: Switching Beginner/Advanced mode updates interface depth without data loss
-  const toggleExperienceMode = async (mode: ExperienceMode) => {
-    if (!user) return;
-    setProfile((prev) =>
-      prev
-        ? { ...prev, experienceMode: mode }
-        : {
-            experienceMode: mode,
-            founderGoals: [],
-            industryBackground: '',
-            onboardingCompleted: true,
-          },
-    );
-    try {
-      const res = await api.auth.updateProfile({ experienceMode: mode });
-      setProfile(res.profile);
-    } catch {
-      // keep optimistic UI update
-    }
-  };
-
   return (
     <AuthContext.Provider
       value={{
         user,
         profile,
-        experienceMode: profile?.experienceMode || 'beginner',
         loading,
         loginWithToken,
         logout,
-        toggleExperienceMode,
         refreshProfile,
       }}
     >

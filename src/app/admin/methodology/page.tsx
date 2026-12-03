@@ -1,22 +1,16 @@
 'use client';
 
-import {
-  BookOpen,
-  Clock,
-  FlaskConical,
-  Mail,
-  Plus,
-  Save,
-  Send,
-  Upload,
-} from 'lucide-react';
+import { Mail, Send, Upload } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
+import { WorkspaceSkeleton } from '../../../components/ui/Skeleton';
+import { useToast } from '../../../components/ui/ToastProvider';
 import { useAuth } from '../../../context/AuthContext';
 import { api } from '../../../lib/api';
 
 export default function MethodologyAdminPage() {
   const { user, loading: authLoading } = useAuth();
+  const { showToast } = useToast();
   const router = useRouter();
   const [frameworks, setFrameworks] = useState<any[]>([]);
   const [templates, setTemplates] = useState<any[]>([]);
@@ -25,11 +19,8 @@ export default function MethodologyAdminPage() {
     emailLogs: [],
   });
   const [loading, setLoading] = useState(true);
-  const [editingFramework, setEditingFramework] = useState<any | null>(null);
-  const [editingTemplate, setEditingTemplate] = useState<any | null>(null);
   const [researchJsonInput, setResearchJsonInput] = useState('');
   const [triggeringEmails, setTriggeringEmails] = useState(false);
-  const [message, setMessage] = useState('');
 
   const loadData = async () => {
     setLoading(true);
@@ -59,11 +50,11 @@ export default function MethodologyAdminPage() {
 
   const handleTriggerDropoffEmails = async () => {
     setTriggeringEmails(true);
-    setMessage('');
     try {
       const res = await api.notifications.triggerDropoffCheck();
-      setMessage(
-        `Scanned ${res.scannedCount} in-progress user(s) and dispatched ${res.dispatchedCount} re-engagement reminder email(s).`,
+      showToast(
+        `Scanned ${res.scannedCount} in-progress founder(s); dispatched ${res.dispatchedCount} email(s).`,
+        'verified',
       );
       await loadData();
     } finally {
@@ -73,88 +64,58 @@ export default function MethodologyAdminPage() {
 
   const handleImportResearchJson = async (e: React.FormEvent) => {
     e.preventDefault();
-    setMessage('');
     try {
       const parsed = JSON.parse(researchJsonInput);
       const nodes = Array.isArray(parsed) ? parsed : parsed.nodes;
       const res = await api.onboarding.importQuestions(nodes);
-      setMessage(
-        `Imported ${res.importedCount} custom branching question node(s) into the live survey engine.`,
+      showToast(
+        `Imported ${res.importedCount} custom branching question node(s).`,
+        'verified',
       );
       setResearchJsonInput('');
     } catch (err: any) {
-      setMessage(`Error importing JSON: ${err.message}`);
+      showToast(`Error importing JSON: ${err.message}`, 'risk');
     }
   };
 
-  const handleSaveFramework = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingFramework) return;
-    await api.methodology.upsertFramework(editingFramework);
-    setMessage(`Saved framework "${editingFramework.name}"`);
-    setEditingFramework(null);
-    loadData();
-  };
-
-  const handleSaveTemplate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingTemplate) return;
-    await api.methodology.upsertTemplate(editingTemplate);
-    setMessage(`Saved experiment template "${editingTemplate.name}"`);
-    setEditingTemplate(null);
-    loadData();
-  };
-
   if (authLoading || loading) {
-    return (
-      <div className="mx-auto max-w-6xl px-4 py-12 text-center text-xs text-slate-400">
-        Loading Journey Tracker & Methodology Admin...
-      </div>
-    );
+    return <WorkspaceSkeleton />;
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 space-y-8">
-      <div className="border-b border-slate-200 pb-5">
-        <h1 className="text-2xl font-bold text-slate-900">
-          User Journey Tracker, Drop-Off Email Engine & Methodology Library
+    <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6">
+      <div className="border-b border-def pb-5">
+        <h1 className="text-2xl font-bold text-pri">
+          User Journey Tracker, Drop-Off Email Engine &amp; Methodology Library
         </h1>
-        <p className="mt-1 text-xs text-slate-500">
-          Monitor every user&apos;s exact onboarding/validation step, push reminder
-          emails to users who stopped mid-process, and import branching questions from
-          your external research agents.
+        <p className="mt-1 text-xs text-sec">
+          Monitor every founder&apos;s onboarding step, push reminder emails to
+          users who stopped mid-process, and import branching questions.
         </p>
       </div>
 
-      {message && (
-        <div className="rounded-xl border border-slate-300 bg-slate-50 p-3.5 text-xs font-semibold text-slate-900">
-          {message}
-        </div>
-      )}
-
-      {/* 1. User Process Step Tracker & Drop-Off Re-Engagement Email Push */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-5">
+      <div className="prism-card space-y-5 rounded-2xl p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-slate-900">
-              Live User Process Tracker & Mid-Process Drop-Off Emails
+            <h2 className="text-base font-bold text-pri">
+              Live User Process Tracker &amp; Mid-Process Drop-Off Emails
             </h2>
-            <p className="text-xs text-slate-500">
-              Tracks which exact step or question each founder is on (including
-              whether they minimized the survey to the bottom-right corner).
+            <p className="text-xs text-sec">
+              Tracks which exact step each founder is on and whether the
+              assessment is docked in the corner.
             </p>
           </div>
           <button
             type="button"
             onClick={handleTriggerDropoffEmails}
             disabled={triggeringEmails}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+            className="btn-brand inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
           >
             <Send className="h-3.5 w-3.5" />
             <span>
               {triggeringEmails
                 ? 'Sending Reminders...'
-                : 'Push Reminder Emails to Paused Users Now'}
+                : 'Push Reminder Emails Now'}
             </span>
           </button>
         </div>
@@ -162,42 +123,42 @@ export default function MethodologyAdminPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-200 text-slate-500">
+              <tr className="border-b border-def text-mut">
                 <th className="py-2 pr-4">Founder</th>
                 <th className="py-2 pr-4">Status</th>
-                <th className="py-2 pr-4">Current Step / Question</th>
+                <th className="py-2 pr-4">Current Step</th>
                 <th className="py-2 pr-4">Progress</th>
                 <th className="py-2 pr-4">Corner Docked?</th>
-                <th className="py-2 pr-4">Email Reminder Status</th>
+                <th className="py-2 pr-4">Email Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[var(--border-default)]">
               {(trackerData.trackedUsers || []).map((u: any) => (
                 <tr key={u.surveyId}>
-                  <td className="py-2.5 pr-4 font-medium text-slate-900">
+                  <td className="py-2.5 pr-4 font-medium text-pri">
                     {u.name} ({u.email})
                   </td>
                   <td className="py-2.5 pr-4">
                     <span
                       className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                         u.status === 'completed'
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : 'bg-amber-50 text-amber-800'
+                          ? 'pill-verified'
+                          : 'pill-unverified'
                       }`}
                     >
                       {u.status}
                     </span>
                   </td>
-                  <td className="py-2.5 pr-4 font-mono text-[11px] text-slate-700">
+                  <td className="mono py-2.5 pr-4 text-[11px] text-sec">
                     {u.currentQuestionId}
                   </td>
-                  <td className="py-2.5 pr-4 font-bold text-slate-900">
+                  <td className="tabular-nums py-2.5 pr-4 font-bold text-pri">
                     {u.completionPercentage}%
                   </td>
-                  <td className="py-2.5 pr-4 text-slate-600">
+                  <td className="py-2.5 pr-4 text-sec">
                     {u.isMinimizedToCorner ? 'Yes (Bottom-Right)' : 'No'}
                   </td>
-                  <td className="py-2.5 pr-4 text-slate-600">
+                  <td className="py-2.5 pr-4 text-sec">
                     {u.dropOffEmailStatus}
                   </td>
                 </tr>
@@ -206,25 +167,29 @@ export default function MethodologyAdminPage() {
           </table>
         </div>
 
-        {/* Dispatched Email Outbox Log */}
         {(trackerData.emailLogs || []).length > 0 && (
-          <div className="border-t border-slate-100 pt-4">
-            <h3 className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+          <div className="border-t border-def pt-4">
+            <h3 className="flex items-center gap-1.5 text-xs font-bold text-pri">
               <Mail className="h-3.5 w-3.5" />
-              <span>Sent Re-Engagement Emails ({trackerData.emailLogs.length})</span>
+              <span>
+                Sent Re-Engagement Emails ({trackerData.emailLogs.length})
+              </span>
             </h3>
             <div className="mt-2 space-y-2">
               {trackerData.emailLogs.slice(0, 5).map((log: any) => (
                 <div
                   key={log._id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs"
+                  className="subtle-bg flex flex-wrap items-center justify-between gap-2 rounded-xl border border-def px-3.5 py-2 text-xs"
                 >
-                  <div>
-                    <strong className="text-slate-900">{log.recipientEmail}</strong>{' '}
-                    — {log.subject} (Stopped at:{' '}
-                    <code className="rounded bg-white px-1">{log.stoppedAtStep}</code>)
+                  <div className="text-sec">
+                    <strong className="text-pri">{log.recipientEmail}</strong> —{' '}
+                    {log.subject} (Stopped at:{' '}
+                    <code className="mono rounded bg-black/20 px-1 text-pri">
+                      {log.stoppedAtStep}
+                    </code>
+                    )
                   </div>
-                  <span className="text-[11px] text-slate-500">
+                  <span className="text-[11px] text-mut">
                     Provider: {log.provider} · {log.deliveryStatus}
                   </span>
                 </div>
@@ -234,59 +199,55 @@ export default function MethodologyAdminPage() {
         )}
       </div>
 
-      {/* 2. Import External Research Agent Branching Questions JSON */}
       <form
         onSubmit={handleImportResearchJson}
-        className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-3"
+        className="prism-card space-y-3 rounded-2xl p-6"
       >
         <div className="flex items-center gap-2">
-          <Upload className="h-4 w-4 text-slate-900" />
-          <h2 className="text-base font-bold text-slate-900">
-            Import Adaptive Branching Questions JSON (From Your Research Agents)
+          <Upload className="h-4 w-4 text-pri" />
+          <h2 className="text-base font-bold text-pri">
+            Import Adaptive Branching Questions JSON
           </h2>
         </div>
-        <p className="text-xs text-slate-500">
-          Paste the JSON output generated by your external research agent prompt to
-          dynamically add or override branching survey nodes.
+        <p className="text-xs text-sec">
+          Paste JSON output generated by your research agents to dynamically add
+          or override branching assessment nodes.
         </p>
         <textarea
           rows={4}
           value={researchJsonInput}
           onChange={(e) => setResearchJsonInput(e.target.value)}
           placeholder='{"nodes": [{"id": "custom_node", "type": "question", "phase": "idea_branch", "prompt": "...", "options": [...]}]}'
-          className="w-full rounded-xl border border-slate-300 p-3 font-mono text-xs"
+          className="input-field mono w-full rounded-xl p-3 text-xs"
         />
         <div className="flex justify-end">
           <button
             type="submit"
             disabled={!researchJsonInput.trim()}
-            className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-40"
+            className="btn-brand rounded-xl px-4 py-2 text-xs font-semibold"
           >
             Import Question Nodes
           </button>
         </div>
       </form>
 
-      {/* 3. Curated Frameworks & Experiment Templates */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-slate-900">
-            Curated Validation Frameworks ({frameworks.length}) & Experiment
-            Templates ({templates.length})
-          </h2>
-        </div>
+      <div className="prism-card space-y-4 rounded-2xl p-6">
+        <h2 className="text-base font-bold text-pri">
+          Curated Validation Frameworks ({frameworks.length}) &amp; Experiment
+          Templates ({templates.length})
+        </h2>
 
         <div className="grid gap-4 md:grid-cols-2">
           {frameworks.map((fw) => (
             <div
               key={fw.slug}
-              className="rounded-xl border border-slate-200 p-4 text-xs"
+              className="subtle-bg rounded-xl border border-def p-4 text-xs"
             >
-              <span className="rounded bg-slate-100 px-2 py-0.5 font-bold text-slate-700">
+              <span className="pill-brand rounded px-2 py-0.5 font-bold">
                 v{fw.version} · {fw.targetDimensions?.join(', ')}
               </span>
-              <h3 className="mt-2 text-sm font-bold text-slate-900">{fw.name}</h3>
-              <p className="mt-1 text-slate-600">{fw.summary}</p>
+              <h3 className="mt-2 text-sm font-bold text-pri">{fw.name}</h3>
+              <p className="mt-1 text-sec">{fw.summary}</p>
             </div>
           ))}
         </div>

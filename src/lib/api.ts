@@ -90,7 +90,7 @@ export const api = {
       email: string;
       name: string;
       password: string;
-      experienceMode: ExperienceMode;
+      experienceMode?: ExperienceMode;
       founderGoals?: string[];
       industryBackground?: string;
     }) =>
@@ -106,9 +106,21 @@ export const api = {
     me: () => apiRequest('/auth/me'),
     updateProfile: (data: {
       name?: string;
+      avatarUrl?: string;
       experienceMode?: ExperienceMode;
       founderGoals?: string[];
       industryBackground?: string;
+      careerRole?: string;
+      company?: string;
+      phoneNumber?: string;
+      address?: string;
+      domain?: string;
+      educationBackground?: string;
+      pastProjects?: string;
+      yearsExperience?: string;
+      linkedinOrWebsite?: string;
+      profileCompleted?: boolean;
+      profilePromptDismissed?: boolean;
       currentProcessStage?: string;
     }) =>
       apiRequest('/auth/profile', {
@@ -146,6 +158,67 @@ export const api = {
         method: 'POST',
         body: JSON.stringify({ nodes }),
       }),
+    reset: (initialPrompt?: string) =>
+      apiRequest('/onboarding/reset', {
+        method: 'POST',
+        body: JSON.stringify({ initialPrompt }),
+      }),
+    generateCustomScenarios: (questionId: string, customInput: string) =>
+      apiRequest('/onboarding/custom-scenarios', {
+        method: 'POST',
+        body: JSON.stringify({ questionId, customInput }),
+      }),
+  },
+  chat: {
+    listThreads: () => apiRequest('/chat/threads'),
+    createThread: (data: {
+      initialPrompt?: string;
+      mentionProjectId?: string;
+      mode?: 'Challenge' | 'Script' | 'Synthesize';
+    }) =>
+      apiRequest('/chat/threads', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    getThread: (threadId: string) => apiRequest(`/chat/threads/${threadId}`),
+    updateThread: (
+      threadId: string,
+      data: {
+        title?: string;
+        mentionProjectId?: string;
+        mode?: 'Challenge' | 'Script' | 'Synthesize';
+        isPinned?: boolean;
+        isArchived?: boolean;
+      },
+    ) =>
+      apiRequest(`/chat/threads/${threadId}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      }),
+    sendMessage: (
+      threadId: string,
+      data: {
+        text: string;
+        mode?: 'Challenge' | 'Script' | 'Synthesize';
+        mentionProjectId?: string;
+      },
+    ) =>
+      apiRequest(`/chat/threads/${threadId}/messages`, {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    markCardApplied: (threadId: string, messageId: string) =>
+      apiRequest(`/chat/threads/${threadId}/cards/${messageId}/apply`, {
+        method: 'PATCH',
+      }),
+    deleteMessage: (threadId: string, messageId: string) =>
+      apiRequest(`/chat/threads/${threadId}/messages/${messageId}`, {
+        method: 'DELETE',
+      }),
+    deleteThread: (threadId: string) =>
+      apiRequest(`/chat/threads/${threadId}`, {
+        method: 'DELETE',
+      }),
   },
   notifications: {
     getDropoffTracker: () => apiRequest('/notifications/dropoff-tracker'),
@@ -177,6 +250,19 @@ export const api = {
     get: (projectId: string) => apiRequest(`/projects/${projectId}`),
     update: (projectId: string, data: any) =>
       apiRequest(`/projects/${projectId}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      }),
+    updateScorecardParam: (
+      projectId: string,
+      data: {
+        dimensionKey: string;
+        paramId: string;
+        score: number;
+        verified?: boolean;
+      },
+    ) =>
+      apiRequest(`/projects/${projectId}/scorecard`, {
         method: 'PATCH',
         body: JSON.stringify(data),
       }),

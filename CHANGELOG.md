@@ -2,6 +2,24 @@
 
 All notable changes to the Next.js frontend (`/frontend`) are documented in this file.
 
+## [0.3.0] - 2026-12-03 — Obsidian Prism Full Refactor (Pass 1–3)
+
+### Added
+- **Obsidian Prism Theme & Custom Primitives**:
+  - Added semantic dark/light theme tokens in `globals.css` (`ThemeContext`), `<PrismLogo />`, `<PrismSelect />` (replacing all native `<select>` elements), `<SegmentedControl />`, `<ToastProvider />`, `<ConfirmModal />`, `<SlideOverDrawer />`, and `<Skeleton />`.
+- **Universal App Shell, AI Chat & Dedicated Survey**:
+  - Refactored `Navbar.tsx` (Workspace switcher dropdown with `%` score badges, Chat, Idea Assessment, `⌘K`, `+ Log Evidence`), `/dashboard` scrollable shelf, `/chat` & `/chat/[threadId]`, `AiCoachDrawer`, `/assessment` + `BottomRightFloatingStack` corner dock, floating Apple glassmorphism `GlassSidebarRail`, inline workspace rename, and `SettingsTab`.
+- **100% Validation Scorecard, Chart.js Comparison Curve & 3×3 Risk Matrix**:
+  - Built `ScorecardTab` + `ScoreComparisonChart` comparing `Your Idea (%)` and `Verified Proof Only (%)` against Airbnb (`94%`), Uber (`99%`), and Canva (`100%`), interactive 20-parameter scoring pills, and Highest-Leverage Booster actions.
+  - Added `List | 3×3 Matrix` toggle (`SegmentedControl`) and dimension filter cards to `HypothesesRisksTab`.
+- **Quick Evidence Capture, `⌘K` Command Palette & Mobile Bottom Bar**:
+  - Added 30s `QuickEvidenceModal` (with quote dictation, signal direction, 4 origin pills, and pre-linked hypotheses), global `CommandPalette`, and fixed 5-item `MobileBottomBar`.
+
+### Removed
+- Deleted dual `Guided` / `Advanced` mode toggles, raw `/100` or `pts` labels, internal PRD codes, framework codenames, `Sparkles` icons, native `<select>` elements, `window.confirm`/`alert`, and unused `GamifiedSurveyModal.tsx`.
+
+---
+
 ## [0.2.1] - 2026-11-28 — Google OAuth GIS & Hydration/Webpack Fixes
 
 ### Added

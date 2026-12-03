@@ -2,17 +2,17 @@
 
 import {
   CheckCircle2,
+  Compass,
   HelpCircle,
   MessageSquare,
-  Sparkles,
 } from 'lucide-react';
 import React, { useState } from 'react';
-import { api, ExperienceMode } from '../../lib/api';
+import { api } from '../../lib/api';
+import { useToast } from '../ui/ToastProvider';
 
 interface DiscoveryCoachTabProps {
   project: any;
   brief: any;
-  experienceMode: ExperienceMode;
   onRefresh: () => Promise<void>;
   onSelectTab: (tab: string) => void;
 }
@@ -20,10 +20,10 @@ interface DiscoveryCoachTabProps {
 export function DiscoveryCoachTab({
   project,
   brief,
-  experienceMode,
   onRefresh,
   onSelectTab,
 }: DiscoveryCoachTabProps) {
+  const { showToast } = useToast();
   const [questions, setQuestions] = useState<
     Array<{
       question: string;
@@ -60,6 +60,7 @@ export function DiscoveryCoachTab({
           answer: '',
         })),
       );
+      showToast('Clarification questions ready', 'brand');
     } catch (err: any) {
       setError(err.message || 'Failed to generate clarification questions');
     } finally {
@@ -85,7 +86,6 @@ export function DiscoveryCoachTab({
     }
   };
 
-  // FR-007: Users shall be able to review and modify AI-generated content before accepting it.
   const handleAcceptAndSaveDraft = async () => {
     if (!draftOutput) return;
     setSavingDraft(true);
@@ -113,6 +113,7 @@ export function DiscoveryCoachTab({
         );
       }
       await onRefresh();
+      showToast('Brief & hypotheses saved to workspace', 'verified');
       onSelectTab('hypotheses');
     } catch (err: any) {
       setError(err.message || 'Failed to save reviewed draft');
@@ -123,21 +124,20 @@ export function DiscoveryCoachTab({
 
   return (
     <div className="space-y-6">
-      {/* Coach Intro Banner */}
-      <div className="rounded-2xl border border-indigo-200 bg-white p-6 shadow-sm">
+      <div className="prism-card rounded-3xl p-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
-              <Sparkles className="h-3.5 w-3.5" />
-              AI Validation Coach (FR-006 & FR-007)
+            <span className="pill-brand inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold">
+              <Compass className="h-3.5 w-3.5" />
+              AI Validation Coach
             </span>
-            <h2 className="mt-2 text-lg font-bold text-slate-900">
-              Opportunity Clarification & Assumption Discovery
+            <h2 className="mt-2 text-lg font-bold text-pri">
+              Opportunity Clarification &amp; Assumption Discovery
             </h2>
-            <p className="mt-1 text-xs text-slate-600">
-              The coach identifies missing context about your customers, problems,
-              existing alternatives, and constraints—then drafts an editable Idea Brief and
-              prioritized hypotheses for your review.
+            <p className="mt-1 text-xs text-sec">
+              Identifies missing context about your customers, problems,
+              existing alternatives, and constraints—then drafts an editable Idea
+              Brief and prioritized hypotheses for your review.
             </p>
           </div>
 
@@ -145,42 +145,45 @@ export function DiscoveryCoachTab({
             type="button"
             onClick={handleGenerateQuestions}
             disabled={loadingQuestions}
-            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-50"
+            className="btn-brand inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold"
           >
             <MessageSquare className="h-4 w-4" />
             <span>
               {loadingQuestions
                 ? 'Analyzing Idea...'
                 : questions.length > 0
-                  ? 'Regenerate Clarification Questions'
-                  : 'Ask AI Coach for Clarification Questions'}
+                  ? 'Regenerate Questions'
+                  : 'Ask AI Coach for Questions'}
             </span>
           </button>
         </div>
 
         {providerUsed && (
-          <p className="mt-3 text-[11px] text-slate-400">
-            Coach Engine: {providerUsed === 'gemini' ? 'Google Gemini AI' : 'Deterministic Validation Coach Engine'}
+          <p className="mt-3 text-[11px] text-mut">
+            Coach Engine:{' '}
+            {providerUsed === 'gemini'
+              ? 'Google Gemini AI'
+              : 'Guided Validation Coach'}
           </p>
         )}
       </div>
 
       {error && (
-        <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
+        <div className="pill-risk rounded-xl p-3 text-xs font-semibold">
           {error}
         </div>
       )}
 
-      {/* Clarification Q&A Form */}
       {questions.length > 0 && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
+        <div className="prism-card space-y-5 rounded-3xl p-6">
           <div>
-            <h3 className="text-base font-bold text-slate-900">
+            <h3 className="text-base font-bold text-pri">
               Step 1: Answer Clarification Questions
             </h3>
-            <p className="text-xs text-slate-500">
-              Answer as honestly as you can—if you don&apos;t know an answer yet, write
-              &quot;Not sure yet&quot; so we can turn it into a testable hypothesis.
+            <p className="text-xs text-sec">
+              Answer honestly—if you don&apos;t know an answer yet, write
+              &quot;Not sure yet&quot; so we can turn it into a testable
+              hypothesis.
             </p>
           </div>
 
@@ -188,26 +191,28 @@ export function DiscoveryCoachTab({
             {questions.map((item, idx) => (
               <div
                 key={idx}
-                className="rounded-xl border border-slate-200 bg-slate-50/70 p-4"
+                className="subtle-bg rounded-2xl border border-def p-4"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="rounded-md bg-indigo-100 px-2 py-0.5 text-[11px] font-bold text-indigo-800">
-                    Question {idx + 1} · {item.focusArea}
-                  </span>
-                </div>
-                <p className="mt-2 text-sm font-semibold text-slate-900">
+                <span className="pill-brand inline-block rounded-md px-2 py-0.5 text-[11px] font-bold">
+                  Question {idx + 1} · {item.focusArea}
+                </span>
+                <p className="mt-2 text-sm font-semibold text-pri">
                   {item.question}
                 </p>
                 {item.whyItMatters && (
-                  <p className="mt-1 text-xs text-slate-600">
-                    <strong>Why this matters:</strong> {item.whyItMatters}
+                  <p className="mt-1 text-xs text-sec">
+                    <strong className="text-pri">Why this matters:</strong>{' '}
+                    {item.whyItMatters}
                   </p>
                 )}
-                {experienceMode === 'beginner' && item.beginnerTip && (
-                  <p className="mt-1 flex items-center gap-1 text-xs text-indigo-700">
+                {item.beginnerTip && (
+                  <p
+                    className="mt-1 flex items-center gap-1 text-xs"
+                    style={{ color: 'var(--brand-soft-fg)' }}
+                  >
                     <HelpCircle className="h-3.5 w-3.5 shrink-0" />
                     <span>
-                      <strong>Beginner Tip:</strong> {item.beginnerTip}
+                      <strong>Tip:</strong> {item.beginnerTip}
                     </span>
                   </p>
                 )}
@@ -221,7 +226,7 @@ export function DiscoveryCoachTab({
                     setQuestions(next);
                   }}
                   placeholder="Write your current thinking or assumption here..."
-                  className="mt-3 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                  className="input-field mt-3 w-full rounded-xl px-3 py-2 text-sm"
                 />
               </div>
             ))}
@@ -232,38 +237,37 @@ export function DiscoveryCoachTab({
               type="button"
               onClick={handleSynthesizeDraft}
               disabled={synthesizing}
-              className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-indigo-600 disabled:opacity-50"
+              className="btn-brand inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-semibold"
             >
-              <Sparkles className="h-4 w-4" />
+              <Compass className="h-4 w-4" />
               <span>
                 {synthesizing
                   ? 'Synthesizing Brief & Hypotheses...'
-                  : 'Generate Editable Idea Brief & Testable Hypotheses'}
+                  : 'Generate Editable Brief & Hypotheses'}
               </span>
             </button>
           </div>
         </div>
       )}
 
-      {/* Review & Edit AI Draft Before Accepting (FR-007) */}
       {draftOutput && (
-        <div className="rounded-2xl border-2 border-indigo-500 bg-white p-6 shadow-md space-y-6">
-          <div className="border-b border-slate-200 pb-4">
-            <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">
-              Review & Modify Before Accepting (FR-007 · BR-01)
+        <div
+          className="prism-card space-y-6 rounded-3xl p-6"
+          style={{ borderColor: 'var(--border-strong)' }}
+        >
+          <div className="border-b border-def pb-4">
+            <span className="pill-unverified inline-block rounded-full px-2.5 py-0.5 text-xs font-bold">
+              Review &amp; Edit Before Saving
             </span>
-            <h3 className="mt-2 text-lg font-bold text-slate-900">
-              Step 2: Review Synthesized Brief & Testable Hypotheses
+            <h3 className="mt-2 text-lg font-bold text-pri">
+              Step 2: Review Synthesized Brief &amp; Testable Hypotheses
             </h3>
-            <p className="mt-1 text-xs text-slate-600">
-              {draftOutput.coachNote}
-            </p>
+            <p className="mt-1 text-xs text-sec">{draftOutput.coachNote}</p>
           </div>
 
-          {/* Editable Brief Draft */}
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="mb-1 block text-xs font-semibold text-sec">
                 Draft Problem Statement
               </label>
               <textarea
@@ -278,12 +282,12 @@ export function DiscoveryCoachTab({
                     },
                   })
                 }
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                className="input-field w-full rounded-xl px-3 py-2 text-xs"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="mb-1 block text-xs font-semibold text-sec">
                 Draft Target Customer Segment
               </label>
               <textarea
@@ -298,12 +302,12 @@ export function DiscoveryCoachTab({
                     },
                   })
                 }
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                className="input-field w-full rounded-xl px-3 py-2 text-xs"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="mb-1 block text-xs font-semibold text-sec">
                 Draft Existing Alternatives
               </label>
               <textarea
@@ -318,13 +322,13 @@ export function DiscoveryCoachTab({
                     },
                   })
                 }
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                className="input-field w-full rounded-xl px-3 py-2 text-xs"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Draft Revenue & Pricing Hypothesis
+              <label className="mb-1 block text-xs font-semibold text-sec">
+                Draft Revenue &amp; Pricing Hypothesis
               </label>
               <textarea
                 rows={2}
@@ -338,30 +342,34 @@ export function DiscoveryCoachTab({
                     },
                   })
                 }
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                className="input-field w-full rounded-xl px-3 py-2 text-xs"
               />
             </div>
           </div>
 
-          {/* Editable Suggested Hypotheses */}
           <div>
-            <h4 className="text-sm font-bold text-slate-900">
+            <h4 className="text-sm font-bold text-pri">
               Suggested Testable Hypotheses (Editable before saving)
             </h4>
             <div className="mt-3 space-y-3">
               {draftOutput.suggestedHypotheses.map((hyp: any, idx: number) => (
                 <div
                   key={idx}
-                  className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2"
+                  className="subtle-bg space-y-2 rounded-2xl border border-def p-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="rounded-md bg-indigo-100 px-2 py-0.5 text-xs font-bold uppercase text-indigo-800">
+                    <span className="pill-brand rounded-md px-2 py-0.5 text-xs font-bold uppercase">
                       {hyp.dimension}
                     </span>
-                    <div className="flex items-center gap-2 text-xs">
-                      <span>Impact: <strong>{hyp.impact}</strong></span>
+                    <div className="flex items-center gap-2 text-xs text-sec">
+                      <span>
+                        Impact: <strong className="text-pri">{hyp.impact}</strong>
+                      </span>
                       <span>·</span>
-                      <span>Uncertainty: <strong>{hyp.uncertainty}</strong></span>
+                      <span>
+                        Uncertainty:{' '}
+                        <strong className="text-pri">{hyp.uncertainty}</strong>
+                      </span>
                     </div>
                   </div>
                   <input
@@ -370,31 +378,40 @@ export function DiscoveryCoachTab({
                     onChange={(e) => {
                       const next = [...draftOutput.suggestedHypotheses];
                       next[idx] = { ...next[idx], statement: e.target.value };
-                      setDraftOutput({ ...draftOutput, suggestedHypotheses: next });
+                      setDraftOutput({
+                        ...draftOutput,
+                        suggestedHypotheses: next,
+                      });
                     }}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium"
+                    className="input-field w-full rounded-xl px-3 py-1.5 text-xs font-medium"
                   />
                   <input
                     type="text"
                     value={hyp.successCriterion}
                     onChange={(e) => {
                       const next = [...draftOutput.suggestedHypotheses];
-                      next[idx] = { ...next[idx], successCriterion: e.target.value };
-                      setDraftOutput({ ...draftOutput, suggestedHypotheses: next });
+                      next[idx] = {
+                        ...next[idx],
+                        successCriterion: e.target.value,
+                      };
+                      setDraftOutput({
+                        ...draftOutput,
+                        suggestedHypotheses: next,
+                      });
                     }}
                     placeholder="Success criterion before testing..."
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-600"
+                    className="input-field w-full rounded-xl px-3 py-1.5 text-xs"
                   />
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 border-t border-slate-200 pt-4">
+          <div className="flex justify-end gap-3 border-t border-def pt-4">
             <button
               type="button"
               onClick={() => setDraftOutput(null)}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700"
+              className="btn-ghost rounded-xl px-4 py-2 text-xs font-semibold"
             >
               Discard Draft
             </button>
@@ -402,13 +419,13 @@ export function DiscoveryCoachTab({
               type="button"
               onClick={handleAcceptAndSaveDraft}
               disabled={savingDraft}
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
+              className="btn-brand inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-semibold"
             >
               <CheckCircle2 className="h-4 w-4" />
               <span>
                 {savingDraft
                   ? 'Saving...'
-                  : 'Accept & Save Brief + Hypotheses to Project'}
+                  : 'Accept & Save Brief + Hypotheses'}
               </span>
             </button>
           </div>

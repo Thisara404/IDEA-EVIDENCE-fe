@@ -2,39 +2,49 @@
 
 import {
   AlertTriangle,
-  CheckCircle2,
   ClipboardList,
   FlaskConical,
   Plus,
-  Sparkles,
   Trash2,
 } from 'lucide-react';
 import React, { useState } from 'react';
-import {
-  api,
-  ExperienceMode,
-  ExperimentStatus,
-} from '../../lib/api';
+import { api, ExperimentStatus } from '../../lib/api';
+import { PrismSelect } from '../ui/PrismSelect';
+import { SlideOverDrawer } from '../ui/SlideOverDrawer';
+import { useToast } from '../ui/ToastProvider';
 
 interface ExperimentsTabProps {
   project: any;
   hypotheses: any[];
   templates: any[];
   experiments: any[];
-  experienceMode: ExperienceMode;
   onRefresh: () => Promise<void>;
   onSelectTab: (tab: string) => void;
 }
+
+const EFFORT_OPTIONS = [
+  { value: 'low', label: 'Low (1-3 days)' },
+  { value: 'medium', label: 'Medium (1 week)' },
+  { value: 'high', label: 'High (2+ weeks)' },
+];
+
+const EXP_STATUS_OPTIONS = [
+  { value: 'draft', label: 'Draft', dot: 'var(--text-muted)' },
+  { value: 'ready', label: 'Ready', dot: 'var(--unverified-solid)' },
+  { value: 'in_progress', label: 'In Progress', dot: 'var(--brand-solid)' },
+  { value: 'completed', label: 'Completed', dot: 'var(--verified-solid)' },
+];
 
 export function ExperimentsTab({
   project,
   hypotheses,
   templates,
   experiments,
-  experienceMode,
   onRefresh,
   onSelectTab,
 }: ExperimentsTabProps) {
+  const { showToast } = useToast();
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [selectedHypothesisId, setSelectedHypothesisId] = useState(
     hypotheses[0]?._id || '',
   );
@@ -49,7 +59,9 @@ export function ExperimentsTab({
   const [metricsText, setMetricsText] = useState('');
   const [successCriteria, setSuccessCriteria] = useState('');
   const [requiredEvidence, setRequiredEvidence] = useState('');
-  const [effortLevel, setEffortLevel] = useState<'low' | 'medium' | 'high'>('medium');
+  const [effortLevel, setEffortLevel] = useState<'low' | 'medium' | 'high'>(
+    'medium',
+  );
   const [draftingAi, setDraftingAi] = useState(false);
   const [creating, setCreating] = useState(false);
   const [editingCriteriaExpId, setEditingCriteriaExpId] = useState<string | null>(
@@ -61,7 +73,7 @@ export function ExperimentsTab({
   const handleLoadTemplateOrAiDraft = async () => {
     const hypId = selectedHypothesisId || hypotheses[0]?._id;
     if (!hypId) {
-      setError('Please create at least one hypothesis first (Tab 3).');
+      setError('Please create at least one hypothesis first.');
       return;
     }
     setError('');
@@ -81,6 +93,7 @@ export function ExperimentsTab({
       setSuccessCriteria(draft.successCriteria || '');
       setRequiredEvidence(draft.requiredEvidence || '');
       setEffortLevel(draft.effortLevel || 'medium');
+      showToast('Drafted experiment plan', 'brand');
     } catch (err: any) {
       setError(err.message || 'Failed to draft experiment plan');
     } finally {
@@ -92,7 +105,7 @@ export function ExperimentsTab({
     e.preventDefault();
     const hypId = selectedHypothesisId || hypotheses[0]?._id;
     if (!hypId) {
-      setError('Please create and select a hypothesis to link (FR-013).');
+      setError('Please create and link a hypothesis first.');
       return;
     }
     setError('');
@@ -120,7 +133,9 @@ export function ExperimentsTab({
       });
       setTitle('');
       setObjective('');
+      setDrawerOpen(false);
       await onRefresh();
+      showToast('Experiment plan saved', 'verified');
     } catch (err: any) {
       setError(err.message || 'Could not create experiment');
     } finally {
@@ -131,270 +146,116 @@ export function ExperimentsTab({
   const handleStatusChange = async (expId: string, status: ExperimentStatus) => {
     await api.experiments.update(project._id, expId, { status });
     await onRefresh();
+    showToast(`Experiment marked ${status.replace('_', ' ')}`, 'brand');
   };
 
   const handleSaveModifiedCriteria = async (expId: string) => {
     await api.experiments.update(project._id, expId, {
       successCriteria: editedCriteriaValue,
-      criteriaChangeReason:
-        'Updated experiment success criteria via Experiment Planner (audited per FR-019)',
+      criteriaChangeReason: 'Updated experiment success criteria',
     });
     setEditingCriteriaExpId(null);
     await onRefresh();
+    showToast('Success criteria updated (audit recorded)', 'unverified');
   };
 
   const handleDeleteExperiment = async (expId: string) => {
     await api.experiments.delete(project._id, expId);
     await onRefresh();
+    showToast('Experiment removed', 'unverified');
   };
 
   return (
     <div className="space-y-6">
-      {/* Experiment Planner Builder (Section 4.5, US-07, FR-013..FR-015) */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-4 sm:flex-row sm:items-center">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900">
-              Experiment Planner — 5 Curated Templates (Section 4.5 · US-07)
-            </h2>
-            <p className="mt-1 text-xs text-slate-600">
-              {experienceMode === 'beginner'
-                ? 'Beginner Guide: Pick a hypothesis and one of the 5 experiment templates below. Click "Generate Tailored Plan" to get unbiased interview questions and step-by-step instructions to carry out in the real world.'
-                : 'Design real-world experiments with predetermined success criteria. Per US-07, generating an experiment marks the hypothesis as Testing—never Supported.'}
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleLoadTemplateOrAiDraft}
-            disabled={draftingAi || hypotheses.length === 0}
-            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-50"
-          >
-            <Sparkles className="h-4 w-4" />
-            <span>
-              {draftingAi
-                ? 'Drafting Experiment...'
-                : 'Auto-Fill Plan with AI Coach'}
-            </span>
-          </button>
+      <div className="prism-card flex flex-wrap items-center justify-between gap-4 rounded-3xl p-6">
+        <div>
+          <h2 className="text-lg font-bold text-pri">
+            Experiment Planner — 5 Real-World Templates
+          </h2>
+          <p className="mt-1 text-xs text-sec">
+            Design real-world tests with predetermined success criteria.
+            Creating a test marks linked hypotheses as Testing—never Supported
+            until verified proof is recorded.
+          </p>
         </div>
 
-        {error && (
-          <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleCreateExperiment} className="mt-5 space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                1. Hypothesis to Investigate (FR-013) *
-              </label>
-              <select
-                value={selectedHypothesisId}
-                onChange={(e) => setSelectedHypothesisId(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium"
-              >
-                {hypotheses.length === 0 ? (
-                  <option value="">No hypotheses yet — create one in Tab 3</option>
-                ) : (
-                  hypotheses.map((h) => (
-                    <option key={h._id} value={h._id}>
-                      [{h.dimension.toUpperCase()} · Risk {h.riskScore}/9] {h.statement}
-                    </option>
-                  ))
-                )}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                2. Select Experiment Template (5 MVP Templates) *
-              </label>
-              <select
-                value={selectedTemplateSlug}
-                onChange={(e) => setSelectedTemplateSlug(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium"
-              >
-                {templates.map((t) => (
-                  <option key={t.slug} value={t.slug}>
-                    {t.name} (Effort: {t.typicalEffort})
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-slate-700">
-                Experiment Title (Leave blank to use template default)
-              </label>
-              <input
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g., Customer Discovery Interviews with 10 Downtown Office Managers"
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Estimated Effort Level
-              </label>
-              <select
-                value={effortLevel}
-                onChange={(e) => setEffortLevel(e.target.value as any)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
-              >
-                <option value="low">Low (1-3 days)</option>
-                <option value="medium">Medium (1 week)</option>
-                <option value="high">High (2+ weeks)</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Target Participants / Research Sources
-              </label>
-              <input
-                type="text"
-                value={targetParticipants}
-                onChange={(e) => setTargetParticipants(e.target.value)}
-                placeholder="Who you will interview, observe, or test with..."
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Predetermined Success Criteria (Defined Before Testing · FR-014)
-              </label>
-              <input
-                type="text"
-                value={successCriteria}
-                onChange={(e) => setSuccessCriteria(e.target.value)}
-                placeholder="e.g., At least 7 of 10 participants confirm active problem in last 30 days"
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
-              />
-            </div>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Execution Steps (One per line)
-              </label>
-              <textarea
-                rows={3}
-                value={executionStepsText}
-                onChange={(e) => setExecutionStepsText(e.target.value)}
-                placeholder="Click 'Auto-Fill Plan with AI Coach' or enter custom steps..."
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Unbiased Interview Questions or Research Tasks (One per line)
-              </label>
-              <textarea
-                rows={3}
-                value={promptsText}
-                onChange={(e) => setPromptsText(e.target.value)}
-                placeholder="Non-leading behavioral questions or research checklist items..."
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
-              />
-            </div>
-          </div>
-
-          <div className="flex justify-end">
-            <button
-              type="submit"
-              disabled={creating || hypotheses.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-indigo-600 disabled:opacity-50"
-            >
-              <Plus className="h-4 w-4" />
-              <span>{creating ? 'Saving Plan...' : 'Save Experiment Plan'}</span>
-            </button>
-          </div>
-        </form>
+        <button
+          type="button"
+          onClick={() => setDrawerOpen(true)}
+          className="btn-brand inline-flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
+        >
+          <Plus className="h-4 w-4" />
+          <span>New Experiment</span>
+        </button>
       </div>
 
-      {/* Planned & Active Experiments List */}
+      {error && (
+        <div className="pill-risk rounded-xl p-3 text-xs font-semibold">
+          {error}
+        </div>
+      )}
+
       <div className="space-y-4">
         {experiments.length === 0 ? (
-          <div className="rounded-2xl border-2 border-dashed border-slate-200 bg-white p-10 text-center">
-            <p className="text-sm font-semibold text-slate-800">
+          <div className="prism-card rounded-3xl border-dashed p-10 text-center">
+            <p className="text-sm font-semibold text-pri">
               No experiments created yet
             </p>
-            <p className="mt-1 text-xs text-slate-500">
-              Select a hypothesis above and create your first real-world experiment plan.
+            <p className="mt-1 text-xs text-sec">
+              Click &ldquo;New Experiment&rdquo; to design your first real-world
+              validation test.
             </p>
           </div>
         ) : (
           experiments.map((exp) => (
-            <div
-              key={exp._id}
-              className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4"
-            >
+            <div key={exp._id} className="prism-card space-y-4 rounded-2xl p-6">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-md bg-indigo-50 px-2.5 py-0.5 text-xs font-bold text-indigo-700">
-                      Template: {exp.templateSlug.replace(/_/g, ' ')} (v
+                    <span className="pill-brand rounded-md px-2.5 py-0.5 text-xs font-bold">
+                      {exp.templateSlug.replace(/_/g, ' ')} (v
                       {exp.templateVersion || 1})
                     </span>
-                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+                    <span className="pill-neutral rounded-md px-2 py-0.5 text-xs font-medium">
                       Effort: {exp.effortLevel}
                     </span>
                     {exp.criteriaModifiedAfterStart && (
-                      <span
-                        className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800"
-                        title="Success criteria or metrics were modified after execution started (FR-019 Audit Record logged)"
-                      >
+                      <span className="pill-unverified inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 text-xs font-bold">
                         <AlertTriangle className="h-3.5 w-3.5" />
-                        Criteria Modified Post-Start (Audited · FR-019)
+                        Criteria Edited Post-Start (Audited)
                       </span>
                     )}
                   </div>
-                  <h3 className="mt-2 text-base font-bold text-slate-900">
+                  <h3 className="mt-2 text-base font-bold text-pri">
                     {exp.title}
                   </h3>
-                  <p className="mt-0.5 text-xs text-slate-600">{exp.objective}</p>
+                  <p className="mt-0.5 text-xs text-sec">{exp.objective}</p>
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <select
+                  <PrismSelect
                     value={exp.status}
-                    onChange={(e) =>
-                      handleStatusChange(exp._id, e.target.value as ExperimentStatus)
+                    onChange={(val) =>
+                      handleStatusChange(exp._id, val as ExperimentStatus)
                     }
-                    className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-900"
-                  >
-                    <option value="draft">Status: Draft</option>
-                    <option value="ready">Status: Ready</option>
-                    <option value="in_progress">Status: In Progress</option>
-                    <option value="completed">Status: Completed</option>
-                  </select>
+                    options={EXP_STATUS_OPTIONS}
+                    className="w-40"
+                    ariaLabel="Experiment status"
+                  />
                   <button
                     type="button"
                     onClick={() => handleDeleteExperiment(exp._id)}
-                    className="rounded-md p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                    className="rounded-lg p-1.5 text-mut transition hover:text-pri"
+                    title="Delete Experiment"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
               </div>
 
-              {/* Predetermined Success Criteria with FR-019 Audited Edit */}
-              <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-3.5 text-xs">
+              <div className="subtle-bg rounded-2xl border border-def p-3.5 text-xs">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-indigo-950">
+                  <span className="font-bold text-pri">
                     Predetermined Success Criteria:
                   </span>
                   {editingCriteriaExpId !== exp._id && (
@@ -404,11 +265,13 @@ export function ExperimentsTab({
                         setEditingCriteriaExpId(exp._id);
                         setEditedCriteriaValue(exp.successCriteria);
                       }}
-                      className="text-[11px] font-semibold text-indigo-600 hover:underline"
+                      className="text-[11px] font-semibold hover:underline"
+                      style={{ color: 'var(--brand-soft-fg)' }}
                     >
-                      Edit Criteria{' '}
-                      {exp.status === 'in_progress' || exp.status === 'completed'
-                        ? '(Will Log Audit Event · FR-019)'
+                      Edit Criteria
+                      {exp.status === 'in_progress' ||
+                      exp.status === 'completed'
+                        ? ' (Logs Audit Event)'
                         : ''}
                     </button>
                   )}
@@ -420,48 +283,47 @@ export function ExperimentsTab({
                       type="text"
                       value={editedCriteriaValue}
                       onChange={(e) => setEditedCriteriaValue(e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs"
+                      className="input-field w-full rounded-xl px-3 py-1.5 text-xs"
                     />
                     <button
                       type="button"
                       onClick={() => handleSaveModifiedCriteria(exp._id)}
-                      className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white"
+                      className="btn-brand rounded-xl px-3 py-1.5 text-xs font-semibold"
                     >
                       Save
                     </button>
                     <button
                       type="button"
                       onClick={() => setEditingCriteriaExpId(null)}
-                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-600"
+                      className="btn-ghost rounded-xl px-2.5 py-1.5 text-xs"
                     >
                       Cancel
                     </button>
                   </div>
                 ) : (
-                  <p className="mt-1 font-medium text-slate-800">
+                  <p className="mt-1 font-medium text-sec">
                     {exp.successCriteria}
                   </p>
                 )}
               </div>
 
-              {/* Execution Steps & Interview Questions */}
               <div className="grid gap-4 sm:grid-cols-2">
-                <div className="rounded-xl bg-slate-50 p-3.5 text-xs">
-                  <span className="font-bold text-slate-800">
+                <div className="subtle-bg rounded-xl border border-def p-3.5 text-xs">
+                  <span className="font-bold text-pri">
                     Execution Instructions:
                   </span>
-                  <ol className="mt-2 list-decimal space-y-1 pl-4 text-slate-700">
+                  <ol className="mt-2 list-decimal space-y-1 pl-4 text-sec">
                     {(exp.executionSteps || []).map((s: string, i: number) => (
                       <li key={i}>{s}</li>
                     ))}
                   </ol>
                 </div>
 
-                <div className="rounded-xl bg-slate-50 p-3.5 text-xs">
-                  <span className="font-bold text-slate-800">
+                <div className="subtle-bg rounded-xl border border-def p-3.5 text-xs">
+                  <span className="font-bold text-pri">
                     Interview Guide / Research Tasks:
                   </span>
-                  <ul className="mt-2 list-disc space-y-1 pl-4 text-slate-700">
+                  <ul className="mt-2 list-disc space-y-1 pl-4 text-sec">
                     {(exp.interviewOrTaskPrompts || []).map(
                       (q: string, i: number) => (
                         <li key={i}>{q}</li>
@@ -471,18 +333,22 @@ export function ExperimentsTab({
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs">
-                <span className="text-slate-600">
-                  Target Participants: <strong>{exp.targetParticipants}</strong> ·
-                  Verified Evidence Logged:{' '}
-                  <strong className="text-emerald-700">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-def pt-3 text-xs">
+                <span className="text-sec">
+                  Target Participants:{' '}
+                  <strong className="text-pri">{exp.targetParticipants}</strong>{' '}
+                  · Verified Evidence:{' '}
+                  <strong
+                    className="tabular-nums"
+                    style={{ color: 'var(--verified-fg)' }}
+                  >
                     {exp.verifiedEvidenceCount || 0}
                   </strong>
                 </span>
                 <button
                   type="button"
                   onClick={() => onSelectTab('evidence')}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                  className="btn-brand inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold"
                 >
                   <ClipboardList className="h-3.5 w-3.5" />
                   <span>Record Real-World Evidence</span>
@@ -492,6 +358,159 @@ export function ExperimentsTab({
           ))
         )}
       </div>
+
+      <SlideOverDrawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        title="Create Experiment Plan"
+        subtitle="Select a hypothesis and template, or auto-fill with AI Coach"
+      >
+        <form onSubmit={handleCreateExperiment} className="space-y-4">
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={handleLoadTemplateOrAiDraft}
+              disabled={draftingAi || hypotheses.length === 0}
+              className="btn-ghost inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold"
+            >
+              <FlaskConical className="h-3.5 w-3.5" />
+              <span>
+                {draftingAi ? 'Drafting...' : 'Auto-Fill Plan with AI Coach'}
+              </span>
+            </button>
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-sec">
+              1. Hypothesis to Investigate *
+            </label>
+            <PrismSelect
+              value={selectedHypothesisId}
+              onChange={setSelectedHypothesisId}
+              placeholder="Select a hypothesis"
+              options={hypotheses.map((h) => ({
+                value: h._id,
+                label: h.statement,
+                meta: `${h.dimension.toUpperCase()} · ${h.riskScore}/9`,
+              }))}
+              ariaLabel="Linked hypothesis"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-sec">
+                2. Experiment Template *
+              </label>
+              <PrismSelect
+                value={selectedTemplateSlug}
+                onChange={setSelectedTemplateSlug}
+                options={templates.map((t) => ({
+                  value: t.slug,
+                  label: t.name,
+                  meta: t.typicalEffort,
+                }))}
+                ariaLabel="Experiment template"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-sec">
+                Estimated Effort
+              </label>
+              <PrismSelect
+                value={effortLevel}
+                onChange={(val) => setEffortLevel(val as any)}
+                options={EFFORT_OPTIONS}
+                ariaLabel="Effort level"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-sec">
+              Experiment Title
+            </label>
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g., Customer Interviews with 10 Solo Contractors"
+              className="input-field w-full rounded-xl px-3 py-2 text-xs"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-sec">
+              Target Participants / Sources
+            </label>
+            <input
+              type="text"
+              value={targetParticipants}
+              onChange={(e) => setTargetParticipants(e.target.value)}
+              placeholder="Who you will interview, observe, or test with..."
+              className="input-field w-full rounded-xl px-3 py-2 text-xs"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-sec">
+              Predetermined Success Criteria
+            </label>
+            <input
+              type="text"
+              value={successCriteria}
+              onChange={(e) => setSuccessCriteria(e.target.value)}
+              placeholder="e.g., At least 7 of 10 confirm active pain in last 30 days"
+              className="input-field w-full rounded-xl px-3 py-2 text-xs"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-sec">
+              Execution Steps (One per line)
+            </label>
+            <textarea
+              rows={3}
+              value={executionStepsText}
+              onChange={(e) => setExecutionStepsText(e.target.value)}
+              placeholder="Click 'Auto-Fill Plan' or enter custom steps..."
+              className="input-field w-full rounded-xl px-3 py-2 text-xs"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-sec">
+              Interview Questions or Tasks (One per line)
+            </label>
+            <textarea
+              rows={3}
+              value={promptsText}
+              onChange={(e) => setPromptsText(e.target.value)}
+              placeholder="Non-leading behavioral questions..."
+              className="input-field w-full rounded-xl px-3 py-2 text-xs"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 border-t border-def pt-4">
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(false)}
+              className="btn-ghost rounded-xl px-4 py-2 text-xs font-semibold"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={creating || hypotheses.length === 0}
+              className="btn-brand inline-flex items-center gap-1.5 rounded-xl px-5 py-2 text-xs font-semibold"
+            >
+              <Plus className="h-4 w-4" />
+              <span>{creating ? 'Saving...' : 'Save Experiment Plan'}</span>
+            </button>
+          </div>
+        </form>
+      </SlideOverDrawer>
     </div>
   );
 }

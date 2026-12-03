@@ -2,24 +2,21 @@
 
 import {
   AlertTriangle,
+  BarChart3,
   CheckCircle2,
   Eye,
   HelpCircle,
   Scale,
-  Sparkles,
 } from 'lucide-react';
 import React, { useState } from 'react';
-import {
-  api,
-  ExperienceMode,
-  HypothesisStatus,
-} from '../../lib/api';
+import { api, HypothesisStatus } from '../../lib/api';
+import { PrismSelect } from '../ui/PrismSelect';
+import { useToast } from '../ui/ToastProvider';
 
 interface InsightsTabProps {
   project: any;
   hypotheses: any[];
   evidence: any[];
-  experienceMode: ExperienceMode;
   onRefresh: () => Promise<void>;
   onSelectTab: (tab: string) => void;
 }
@@ -27,11 +24,10 @@ interface InsightsTabProps {
 export function InsightsTab({
   project,
   hypotheses,
-  evidence,
-  experienceMode,
   onRefresh,
   onSelectTab,
 }: InsightsTabProps) {
+  const { showToast } = useToast();
   const [selectedHypothesisId, setSelectedHypothesisId] = useState(
     hypotheses[0]?._id || '',
   );
@@ -53,6 +49,7 @@ export function InsightsTab({
         selectedHypothesis._id,
       );
       setAnalysisResult(res);
+      showToast('Evidence analysis complete', 'brand');
     } catch (err: any) {
       setError(err.message || 'Failed to analyze evidence');
     } finally {
@@ -69,8 +66,11 @@ export function InsightsTab({
         status,
       });
       await onRefresh();
+      showToast(`Hypothesis updated to ${status}`, 'verified');
     } catch (err: any) {
-      setError(err.message || 'Could not update hypothesis status');
+      const msg = err.message || 'Could not update hypothesis status';
+      setError(msg);
+      showToast(msg, 'risk');
     } finally {
       setUpdatingStatus(false);
     }
@@ -78,16 +78,16 @@ export function InsightsTab({
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="prism-card rounded-3xl p-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">
-              Evidence Interpretation & Insights (US-09 · FR-021 · BR-03)
+            <h2 className="text-lg font-bold text-pri">
+              Evidence Interpretation &amp; Insights
             </h2>
-            <p className="mt-1 text-xs text-slate-600">
-              {experienceMode === 'beginner'
-                ? 'Beginner Guide: Select a hypothesis to see what your real-world evidence proves, where findings conflict, and what still remains uncertain.'
-                : 'Enforces Business Rule BR-03: Every conclusion strictly separates direct source-linked observations from AI interpretations, conflicting findings (BR-04), and unresolved uncertainties.'}
+            <p className="mt-1 text-xs text-sec">
+              Strictly separates direct source-linked observations from AI
+              interpretations, conflicting findings, and unresolved
+              uncertainties.
             </p>
           </div>
 
@@ -95,69 +95,65 @@ export function InsightsTab({
             type="button"
             onClick={handleAnalyzeEvidence}
             disabled={analyzing || !selectedHypothesis}
-            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-50"
+            className="btn-brand inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold"
           >
-            <Sparkles className="h-4 w-4" />
+            <BarChart3 className="h-4 w-4" />
             <span>
-              {analyzing
-                ? 'Analyzing Evidence...'
-                : 'Analyze Linked Evidence for Hypothesis'}
+              {analyzing ? 'Analyzing Evidence...' : 'Analyze Linked Evidence'}
             </span>
           </button>
         </div>
 
         <div className="mt-4">
-          <label className="block text-xs font-semibold text-slate-700">
+          <label className="mb-1.5 block text-xs font-semibold text-sec">
             Select Hypothesis to Evaluate
           </label>
-          <select
+          <PrismSelect
             value={selectedHypothesis?._id || ''}
-            onChange={(e) => {
-              setSelectedHypothesisId(e.target.value);
+            onChange={(val) => {
+              setSelectedHypothesisId(val);
               setAnalysisResult(null);
             }}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold"
-          >
-            {hypotheses.map((h) => (
-              <option key={h._id} value={h._id}>
-                [{h.status.toUpperCase()} · {h.dimension}] {h.statement} (Verified
-                Evidence: {h.evidenceSummary?.verifiedCount || 0})
-              </option>
-            ))}
-          </select>
+            placeholder="No hypotheses available"
+            options={hypotheses.map((h) => ({
+              value: h._id,
+              label: h.statement,
+              meta: `${h.status.toUpperCase()} · ${h.evidenceSummary?.verifiedCount || 0} verified`,
+            }))}
+            ariaLabel="Hypothesis to evaluate"
+          />
         </div>
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs font-medium text-rose-800">
+        <div className="pill-risk rounded-2xl p-4 text-xs font-semibold">
           {error}
         </div>
       )}
 
-      {/* Structured Analysis Output (US-09: Distinguish observations, interpretations, and uncertainties) */}
       {analysisResult && selectedHypothesis && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+        <div className="prism-card space-y-6 rounded-3xl p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-def pb-4">
             <div>
-              <span className="text-xs font-semibold text-slate-500">
+              <span className="text-xs font-semibold text-mut">
                 Evaluated Hypothesis:
               </span>
-              <h3 className="text-base font-bold text-slate-900">
+              <h3 className="text-base font-bold text-pri">
                 &ldquo;{selectedHypothesis.statement}&rdquo;
               </h3>
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-xs font-medium text-slate-600">
+              <span className="text-xs font-medium text-sec">
                 System Evaluation:
               </span>
               <span
                 className={`rounded-lg px-3 py-1 text-xs font-extrabold uppercase ${
                   analysisResult.recommendedOutcome === 'supported'
-                    ? 'bg-emerald-100 text-emerald-800'
+                    ? 'pill-verified'
                     : analysisResult.recommendedOutcome === 'contradicted'
-                      ? 'bg-rose-100 text-rose-800'
-                      : 'bg-amber-100 text-amber-800'
+                      ? 'pill-risk'
+                      : 'pill-unverified'
                 }`}
               >
                 {analysisResult.recommendedOutcome}
@@ -166,13 +162,15 @@ export function InsightsTab({
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
-            {/* 1. Direct Verified Observations */}
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4">
-              <div className="flex items-center gap-2 text-xs font-bold text-emerald-900">
-                <Eye className="h-4 w-4 text-emerald-700" />
-                <span>1. Direct Verified Observations (Source-Linked Facts)</span>
+            <div className="subtle-bg rounded-2xl border border-def p-4">
+              <div
+                className="flex items-center gap-2 text-xs font-bold"
+                style={{ color: 'var(--verified-fg)' }}
+              >
+                <Eye className="h-4 w-4" />
+                <span>1. Direct Verified Observations</span>
               </div>
-              <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-xs text-slate-800">
+              <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-xs text-pri">
                 {(analysisResult.verifiedObservations || []).map(
                   (obs: string, i: number) => (
                     <li key={i}>{obs}</li>
@@ -181,13 +179,15 @@ export function InsightsTab({
               </ul>
             </div>
 
-            {/* 2. AI Interpretations (Explicitly Disclosed per BR-03) */}
-            <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4">
-              <div className="flex items-center gap-2 text-xs font-bold text-indigo-900">
-                <Scale className="h-4 w-4 text-indigo-700" />
-                <span>2. Disclosed AI Interpretations (BR-03)</span>
+            <div className="subtle-bg rounded-2xl border border-def p-4">
+              <div
+                className="flex items-center gap-2 text-xs font-bold"
+                style={{ color: 'var(--brand-soft-fg)' }}
+              >
+                <Scale className="h-4 w-4" />
+                <span>2. Disclosed AI Interpretations</span>
               </div>
-              <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-xs text-slate-800">
+              <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-xs text-pri">
                 {(analysisResult.aiInterpretations || []).map(
                   (interp: string, i: number) => (
                     <li key={i}>{interp}</li>
@@ -196,18 +196,21 @@ export function InsightsTab({
               </ul>
             </div>
 
-            {/* 3. Conflicting Findings (BR-04) */}
-            <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-4">
-              <div className="flex items-center gap-2 text-xs font-bold text-amber-900">
-                <AlertTriangle className="h-4 w-4 text-amber-700" />
-                <span>3. Conflicting Findings Across Experiments (BR-04)</span>
+            <div className="subtle-bg rounded-2xl border border-def p-4">
+              <div
+                className="flex items-center gap-2 text-xs font-bold"
+                style={{ color: 'var(--unverified-fg)' }}
+              >
+                <AlertTriangle className="h-4 w-4" />
+                <span>3. Conflicting Findings Across Experiments</span>
               </div>
               {(analysisResult.conflictingFindings || []).length === 0 ? (
-                <p className="mt-2 text-xs text-slate-600">
-                  No conflicting verified findings detected across current evidence records.
+                <p className="mt-2 text-xs text-sec">
+                  No conflicting verified findings detected across current
+                  evidence records.
                 </p>
               ) : (
-                <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-xs text-slate-800">
+                <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-xs text-pri">
                   {analysisResult.conflictingFindings.map(
                     (c: string, i: number) => (
                       <li key={i}>{c}</li>
@@ -217,13 +220,12 @@ export function InsightsTab({
               )}
             </div>
 
-            {/* 4. Remaining Uncertainties & Evidence Limitations (FR-021) */}
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
-                <HelpCircle className="h-4 w-4 text-slate-700" />
-                <span>4. Unresolved Uncertainties & Limitations (FR-021)</span>
+            <div className="subtle-bg rounded-2xl border border-def p-4">
+              <div className="flex items-center gap-2 text-xs font-bold text-pri">
+                <HelpCircle className="h-4 w-4 text-mut" />
+                <span>4. Unresolved Uncertainties &amp; Limitations</span>
               </div>
-              <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-xs text-slate-700">
+              <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-xs text-sec">
                 {(analysisResult.remainingUncertainties || []).map(
                   (u: string, i: number) => (
                     <li key={i}>{u}</li>
@@ -233,13 +235,15 @@ export function InsightsTab({
             </div>
           </div>
 
-          {/* Apply Status Decision Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-slate-900 p-4 text-white">
-            <div className="text-xs">
-              <span className="font-semibold text-indigo-300">
+          <div className="elevated-bg flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-def p-4">
+            <div className="text-xs text-sec">
+              <span
+                className="font-semibold"
+                style={{ color: 'var(--brand-soft-fg)' }}
+              >
                 Evaluation Rationale:
               </span>{' '}
-              <span>{analysisResult.rationale}</span>
+              <span className="text-pri">{analysisResult.rationale}</span>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -247,9 +251,11 @@ export function InsightsTab({
                 type="button"
                 disabled={updatingStatus}
                 onClick={() =>
-                  handleApplyRecommendedStatus(analysisResult.recommendedOutcome)
+                  handleApplyRecommendedStatus(
+                    analysisResult.recommendedOutcome,
+                  )
                 }
-                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-500 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-indigo-400"
+                className="btn-brand inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold"
               >
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 <span>
@@ -260,9 +266,9 @@ export function InsightsTab({
               <button
                 type="button"
                 onClick={() => onSelectTab('decision')}
-                className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700"
+                className="btn-ghost rounded-xl px-3 py-1.5 text-xs font-semibold"
               >
-                Proceed to Validation Decision →
+                Proceed to Decision →
               </button>
             </div>
           </div>

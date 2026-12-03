@@ -1,0 +1,3488 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IdeaEvidence — Obsidian Prism Interactive Prototype</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    /* ==========================================================================
+       IDEA EVIDENCE — OBSIDIAN PRISM (DARK + LIGHT TOKENS)
+       ========================================================================== */
+    :root,
+    html[data-theme="dark"] {
+      --bg-canvas: #090A0F;
+      --bg-surface: #11131B;
+      --bg-elevated: #181B27;
+      --bg-glass: rgba(17, 19, 27, 0.82);
+      --bg-subtle: rgba(255, 255, 255, 0.045);
+      --bg-hover: rgba(255, 255, 255, 0.085);
+      --border-default: rgba(255, 255, 255, 0.09);
+      --border-specular: rgba(255, 255, 255, 0.16);
+      --border-strong: rgba(99, 102, 241, 0.55);
+
+      --text-primary: #F8FAFC;
+      --text-secondary: #A1A8BD;
+      --text-muted: #69728C;
+
+      --brand-start: #6366F1;
+      --brand-end: #8B5CF6;
+      --brand-solid: #6366F1;
+      --brand-soft-bg: rgba(99, 102, 241, 0.14);
+      --brand-soft-bd: rgba(99, 102, 241, 0.34);
+      --brand-soft-fg: #A5B4FC;
+
+      --verified-fg: #34D399;
+      --verified-solid: #10B981;
+      --verified-bg: rgba(16, 185, 129, 0.12);
+      --verified-bd: rgba(16, 185, 129, 0.32);
+
+      --unverified-fg: #FBBF24;
+      --unverified-solid: #F59E0B;
+      --unverified-bg: rgba(245, 158, 11, 0.12);
+      --unverified-bd: rgba(245, 158, 11, 0.3);
+
+      --risk-fg: #FB7185;
+      --risk-solid: #F43F5E;
+      --risk-bg: rgba(244, 63, 94, 0.13);
+      --risk-bd: rgba(244, 63, 94, 0.32);
+
+      --card-shadow: 0 12px 32px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      --card-hover-shadow: 0 18px 40px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(99, 102, 241, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      --menu-shadow: 0 18px 42px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(255, 255, 255, 0.1);
+      --btn-glow: 0 6px 20px rgba(99, 102, 241, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      --mesh-a: rgba(99, 102, 241, 0.16);
+      --mesh-b: rgba(16, 185, 129, 0.08);
+      --matrix-hot: rgba(244, 63, 94, 0.08);
+    }
+
+    html[data-theme="light"] {
+      --bg-canvas: #F5F7FC;
+      --bg-surface: #FFFFFF;
+      --bg-elevated: #FFFFFF;
+      --bg-glass: rgba(255, 255, 255, 0.86);
+      --bg-subtle: #EEF1F8;
+      --bg-hover: #E5EAF4;
+      --border-default: rgba(15, 23, 42, 0.09);
+      --border-specular: rgba(15, 23, 42, 0.16);
+      --border-strong: rgba(79, 70, 229, 0.45);
+
+      --text-primary: #0B1020;
+      --text-secondary: #47526D;
+      --text-muted: #76829E;
+
+      --brand-start: #4F46E5;
+      --brand-end: #7C3AED;
+      --brand-solid: #4F46E5;
+      --brand-soft-bg: rgba(79, 70, 229, 0.09);
+      --brand-soft-bd: rgba(79, 70, 229, 0.24);
+      --brand-soft-fg: #4338CA;
+
+      --verified-fg: #047857;
+      --verified-solid: #10B981;
+      --verified-bg: rgba(16, 185, 129, 0.11);
+      --verified-bd: rgba(16, 185, 129, 0.28);
+
+      --unverified-fg: #B45309;
+      --unverified-solid: #F59E0B;
+      --unverified-bg: rgba(245, 158, 11, 0.12);
+      --unverified-bd: rgba(245, 158, 11, 0.28);
+
+      --risk-fg: #BE123C;
+      --risk-solid: #E11D48;
+      --risk-bg: rgba(225, 29, 72, 0.09);
+      --risk-bd: rgba(225, 29, 72, 0.24);
+
+      --card-shadow: 0 2px 6px rgba(15, 23, 42, 0.04), 0 12px 28px rgba(15, 23, 42, 0.05);
+      --card-hover-shadow: 0 10px 30px rgba(79, 70, 229, 0.11), 0 0 0 1px rgba(79, 70, 229, 0.28);
+      --menu-shadow: 0 14px 36px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(15, 23, 42, 0.08);
+      --btn-glow: 0 6px 18px rgba(79, 70, 229, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      --mesh-a: rgba(99, 102, 241, 0.1);
+      --mesh-b: rgba(16, 185, 129, 0.06);
+      --matrix-hot: rgba(225, 29, 72, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      letter-spacing: -0.012em;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 220ms ease, color 220ms ease;
+      overflow-x: hidden;
+    }
+
+    .ambient-bg {
+      background-image:
+        radial-gradient(620px circle at 18% -8%, var(--mesh-a), transparent 62%),
+        radial-gradient(520px circle at 88% 6%, var(--mesh-b), transparent 58%);
+      background-attachment: fixed;
+    }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+    .prism-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      box-shadow: var(--card-shadow);
+      transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms ease, border-color 180ms ease, background-color 220ms ease;
+    }
+    .prism-card-interactive:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--card-hover-shadow);
+      border-color: var(--border-strong);
+    }
+    .prism-glass {
+      background-color: var(--bg-glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-color: var(--border-default);
+    }
+
+    .subtle-bg { background-color: var(--bg-subtle); }
+    .border-def { border-color: var(--border-default); }
+    .text-pri { color: var(--text-primary); }
+    .text-sec { color: var(--text-secondary); }
+    .text-mut { color: var(--text-muted); }
+
+    .btn-brand {
+      background: linear-gradient(135deg, var(--brand-start), var(--brand-end));
+      color: #FFFFFF;
+      box-shadow: var(--btn-glow);
+      transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), filter 150ms ease, box-shadow 150ms ease;
+    }
+    .btn-brand:hover { filter: brightness(1.07); transform: translateY(-1px); }
+    .btn-brand:active { transform: scale(0.98); }
+
+    .seg-track {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 12px;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-default);
+    }
+    .seg-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1;
+      color: var(--text-secondary);
+      transition: background-color 150ms ease, color 150ms ease;
+      white-space: nowrap;
+    }
+    .seg-btn:hover { color: var(--text-primary); }
+    .seg-btn-active {
+      background: linear-gradient(135deg, var(--brand-start), var(--brand-end));
+      color: #FFFFFF !important;
+      box-shadow: 0 2px 8px rgba(99, 102, 241, 0.28);
+    }
+
+    .btn-ghost {
+      background-color: var(--bg-subtle);
+      color: var(--text-primary);
+      border: 1px solid var(--border-default);
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+    .btn-ghost:hover {
+      background-color: var(--bg-hover);
+      border-color: var(--border-specular);
+    }
+
+    .pill-brand { color: var(--brand-soft-fg); background-color: var(--brand-soft-bg); border: 1px solid var(--brand-soft-bd); }
+    .pill-verified { color: var(--verified-fg); background-color: var(--verified-bg); border: 1px solid var(--verified-bd); }
+    .pill-unverified { color: var(--unverified-fg); background-color: var(--unverified-bg); border: 1px solid var(--unverified-bd); }
+    .pill-risk { color: var(--risk-fg); background-color: var(--risk-bg); border: 1px solid var(--risk-bd); }
+    .pill-neutral { color: var(--text-secondary); background-color: var(--bg-subtle); border: 1px solid var(--border-default); }
+
+    .input-field {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-default);
+      color: var(--text-primary);
+      transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+    }
+    .input-field:hover { border-color: var(--border-specular); }
+    .input-field:focus { outline: none; border-color: var(--brand-solid); box-shadow: 0 0 0 3px var(--brand-soft-bg); }
+
+    .prism-select-menu {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-specular);
+      box-shadow: var(--menu-shadow);
+    }
+    .prism-select-option {
+      color: var(--text-secondary);
+      transition: background-color 120ms ease, color 120ms ease;
+    }
+    .prism-select-option:hover { background-color: var(--bg-hover); color: var(--text-primary); }
+    .prism-select-option.is-selected { background-color: var(--brand-soft-bg); color: var(--text-primary); font-weight: 600; }
+
+    .score-pill {
+      height: 28px;
+      min-width: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--border-default);
+      background-color: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 700;
+      transition: all 130ms ease;
+    }
+    .score-pill:hover { border-color: var(--border-specular); color: var(--text-primary); }
+    .score-pill.active-verified {
+      background-color: var(--verified-solid);
+      border-color: var(--verified-solid);
+      color: #FFFFFF;
+      box-shadow: 0 2px 10px rgba(16, 185, 129, 0.32);
+    }
+    .score-pill.active-claimed {
+      background: linear-gradient(135deg, var(--brand-start), var(--brand-end));
+      border-color: var(--brand-solid);
+      color: #FFFFFF;
+      box-shadow: 0 2px 10px rgba(99, 102, 241, 0.3);
+    }
+
+    .survey-option {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-default);
+      transition: all 150ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .survey-option:hover { border-color: var(--brand-solid); background-color: var(--brand-soft-bg); transform: translateX(3px); }
+    .survey-option.selected { border-color: var(--brand-solid); background-color: var(--brand-soft-bg); box-shadow: 0 0 0 1px var(--brand-solid); transform: scale(0.99); }
+
+    .nav-active-pill {
+      background: linear-gradient(135deg, var(--brand-soft-bg), rgba(139, 92, 246, 0.08));
+      border: 1px solid var(--brand-soft-bd);
+      color: var(--text-primary);
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in { animation: fadeSlideUp 200ms cubic-bezier(0.16, 1, 0.3, 1); }
+
+    @keyframes pulseDot {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+      50% { box-shadow: 0 0 0 5px rgba(16, 185, 129, 0); }
+    }
+    .live-dot { animation: pulseDot 2.2s infinite; }
+
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .skeleton {
+      background: linear-gradient(90deg, var(--bg-subtle) 25%, var(--bg-hover) 50%, var(--bg-subtle) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.2s infinite linear;
+    }
+
+    /* Floating Expandable Apple Glassmorphism Left Sidebar */
+    .apple-glass-rail {
+      position: fixed;
+      left: 16px;
+      top: 76px;
+      bottom: 16px;
+      width: 68px;
+      z-index: 35;
+      border-radius: 24px;
+      background: rgba(17, 19, 27, 0.58);
+      backdrop-filter: blur(28px) saturate(190%);
+      -webkit-backdrop-filter: blur(28px) saturate(190%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 24px 56px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      transition: width 240ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 220ms ease, background-color 220ms ease;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    html[data-theme="light"] .apple-glass-rail {
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(15, 23, 42, 0.11);
+      box-shadow: 0 20px 48px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+    }
+    .apple-glass-rail:hover,
+    .apple-glass-rail.is-pinned {
+      width: 246px;
+    }
+    .apple-glass-rail .rail-label,
+    .apple-glass-rail .rail-phase-title,
+    .apple-glass-rail .rail-meta {
+      opacity: 0;
+      transform: translateX(-6px);
+      transition: opacity 170ms ease, transform 200ms ease;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .apple-glass-rail:hover .rail-label,
+    .apple-glass-rail:hover .rail-phase-title,
+    .apple-glass-rail:hover .rail-meta,
+    .apple-glass-rail.is-pinned .rail-label,
+    .apple-glass-rail.is-pinned .rail-phase-title,
+    .apple-glass-rail.is-pinned .rail-meta {
+      opacity: 1;
+      transform: translateX(0);
+      pointer-events: auto;
+    }
+    .apple-glass-rail .rail-phase-divider {
+      height: 1px;
+      background-color: var(--border-default);
+      margin: 6px 12px;
+      transition: opacity 150ms ease;
+    }
+    .apple-glass-rail:hover .rail-phase-divider,
+    .apple-glass-rail.is-pinned .rail-phase-divider {
+      opacity: 0;
+      height: 0;
+      margin: 0;
+    }
+
+    .ws-scroll-shelf {
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-specular) transparent;
+    }
+    .ws-scroll-shelf::-webkit-scrollbar { height: 6px; }
+    .ws-scroll-shelf::-webkit-scrollbar-track { background: transparent; }
+    .ws-scroll-shelf::-webkit-scrollbar-thumb { background: var(--border-specular); border-radius: 999px; }
+
+    /* Mobile 390px Live Frame Simulator */
+    body.mobile-sim { background-image: none; background-color: #050608; }
+    html[data-theme="light"] body.mobile-sim { background-color: #DDE3F0; }
+    body.mobile-sim #app-shell {
+      max-width: 396px;
+      margin: 14px auto 28px auto;
+      min-height: 760px;
+      border-radius: 32px;
+      border: 6px solid #1E2230;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.45);
+      overflow-x: hidden;
+      overflow-y: auto;
+      background-color: var(--bg-canvas);
+      position: relative;
+      padding-bottom: 84px;
+    }
+    body.mobile-sim .desktop-only { display: none !important; }
+    body.mobile-sim .mobile-only { display: flex !important; }
+    body.mobile-sim .mobile-block { display: block !important; }
+    body.mobile-sim .sim-grid-1 { grid-template-columns: 1fr !important; }
+    body.mobile-sim .sim-stack { flex-direction: column !important; align-items: stretch !important; }
+    body.mobile-sim .sim-pad-0 { padding-left: 0 !important; }
+    body.mobile-sim #mobile-bottom-bar { position: sticky; bottom: 0; left: 0; right: 0; }
+    body.mobile-sim #bottom-right-stack {
+      position: sticky;
+      bottom: 72px;
+      right: auto;
+      margin: 0 12px 10px 12px;
+      align-items: flex-end;
+    }
+  </style>
+</head>
+<body class="ambient-bg">
+  <div id="app-shell" class="min-h-screen flex flex-col ambient-bg">
+    <!-- Glassmorphic Universal Navbar -->
+    <header class="sticky top-0 z-30 border-b prism-glass px-3 sm:px-4 py-2.5 sm:py-3">
+      <div class="mx-auto flex max-w-7xl items-center justify-between gap-2 sm:gap-3">
+        <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+          <button id="btn-mobile-menu" class="mobile-only md:hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl btn-ghost" aria-label="Open menu">
+            <i data-lucide="menu" class="h-4 w-4"></i>
+          </button>
+
+          <button id="brand-home-btn" class="flex items-center gap-2 text-left shrink-0">
+            <span class="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl btn-brand">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"></polygon>
+                <line x1="12" y1="22" x2="12" y2="15.5"></line>
+                <polyline points="22 8.5 12 15.5 2 8.5"></polyline>
+              </svg>
+            </span>
+            <span class="text-sm font-bold tracking-tight text-pri">IdeaEvidence</span>
+          </button>
+
+          <!-- Desktop Nav + Workspace Switcher Dropdown -->
+          <nav class="desktop-only hidden md:flex items-center gap-1.5 ml-3">
+            <button id="nav-dashboard" class="rounded-xl px-3 py-1.5 text-xs font-semibold transition">Dashboard</button>
+            <div id="nav-workspace-dd-mount" class="relative"></div>
+            <button id="nav-chat" class="rounded-xl px-3 py-1.5 text-xs font-semibold transition flex items-center gap-1.5">
+              <i data-lucide="message-square" class="h-3.5 w-3.5 text-mut"></i>
+              <span>Chat</span>
+            </button>
+            <button id="nav-survey-trigger" class="rounded-xl px-3 py-1.5 text-xs font-semibold transition flex items-center gap-1.5">
+              <i data-lucide="list-checks" class="h-3.5 w-3.5 text-mut"></i>
+              <span>Idea Assessment</span>
+            </button>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button id="btn-vp-toggle" class="desktop-only hidden sm:inline-flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-semibold btn-ghost" title="Toggle Mobile 390px Frame">
+            <i data-lucide="smartphone" class="h-3.5 w-3.5"></i>
+            <span id="vp-toggle-label">Mobile View</span>
+          </button>
+
+          <button id="btn-cmdk" class="desktop-only hidden lg:inline-flex items-center gap-2 rounded-xl px-2.5 py-2 text-xs text-mut btn-ghost">
+            <i data-lucide="search" class="h-3.5 w-3.5"></i>
+            <span>Jump...</span>
+            <kbd class="mono rounded border border-def px-1 py-0.5 text-[10px]">⌘K</kbd>
+          </button>
+
+          <button id="btn-mobile-theme" class="mobile-only md:hidden h-9 w-9 items-center justify-center rounded-xl btn-ghost" aria-label="Toggle theme">
+            <i id="mob-theme-icon" data-lucide="sun" class="h-4 w-4"></i>
+          </button>
+
+          <button id="btn-top-quicklog" class="btn-brand inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold">
+            <i data-lucide="plus" class="h-3.5 w-3.5"></i>
+            <span class="hidden sm:inline">Log Evidence</span>
+          </button>
+
+          <button id="btn-top-profile" class="desktop-only hidden sm:flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold pill-brand hover:opacity-90 transition" title="Profile & Settings">SY</button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content" class="flex-1 mx-auto w-full max-w-7xl px-3.5 sm:px-6 py-5 sm:py-6"></main>
+
+    <!-- Mobile Sticky Bottom Bar -->
+    <div id="mobile-bottom-bar" class="mobile-only md:hidden fixed bottom-0 left-0 right-0 z-30 hidden items-center justify-around border-t prism-glass px-1.5 py-2">
+      <button data-mob-tab="scorecard" class="mob-tab flex flex-col items-center gap-0.5 rounded-xl px-2.5 py-1 text-[11px] font-medium">
+        <i data-lucide="gauge" class="h-4 w-4"></i>
+        <span>Score</span>
+      </button>
+      <button data-mob-tab="hypotheses" class="mob-tab flex flex-col items-center gap-0.5 rounded-xl px-2.5 py-1 text-[11px] font-medium">
+        <i data-lucide="shield-alert" class="h-4 w-4"></i>
+        <span>Risks</span>
+      </button>
+      <button data-mob-tab="experiments" class="mob-tab flex flex-col items-center gap-0.5 rounded-xl px-2.5 py-1 text-[11px] font-medium">
+        <i data-lucide="flask-conical" class="h-4 w-4"></i>
+        <span>Tests</span>
+      </button>
+      <button data-mob-tab="settings" class="mob-tab flex flex-col items-center gap-0.5 rounded-xl px-2.5 py-1 text-[11px] font-medium">
+        <i data-lucide="settings" class="h-4 w-4"></i>
+        <span>Settings</span>
+      </button>
+      <button id="mob-quick-log-btn" class="btn-brand flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-semibold">
+        <i data-lucide="plus" class="h-3.5 w-3.5"></i>
+        <span>Log</span>
+      </button>
+    </div>
+
+    <!-- Bottom-Right Floating Stack: Survey Corner Dock + Floating AI Coach Launcher -->
+    <div id="bottom-right-stack" class="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-2.5 pointer-events-none">
+      <!-- Survey Corner Dock -->
+      <div id="corner-dock" class="hidden pointer-events-auto w-72 sm:w-80 rounded-2xl prism-card overflow-hidden animate-in">
+        <div class="h-1 w-full subtle-bg">
+          <div id="dock-progress-bar" class="h-full transition-all duration-300" style="background: linear-gradient(90deg, var(--brand-start), var(--verified-solid)); width: 50%;"></div>
+        </div>
+        <div class="p-3.5 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="h-2 w-2 rounded-full live-dot" style="background-color: var(--verified-solid);"></span>
+              <p id="dock-title" class="text-xs font-semibold text-pri tabular-nums">Assessment 50%</p>
+            </div>
+            <p id="dock-next" class="text-[11px] text-mut truncate mt-0.5">Next: Target customer</p>
+          </div>
+          <button id="btn-resume-dock" class="btn-brand shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold">Resume</button>
+        </div>
+      </div>
+
+      <!-- Floating Bottom-Right AI Coach Launcher -->
+      <button id="fab-ai-coach" class="pointer-events-auto btn-brand flex items-center gap-2 rounded-full px-4 py-3 text-xs font-bold shadow-2xl">
+        <i data-lucide="message-square" class="h-4 w-4"></i>
+        <span>AI Coach</span>
+        <span class="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-semibold">@</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Mobile Slide-Over Menu -->
+  <div id="mobile-menu-overlay" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm">
+    <div class="h-full w-72 prism-card p-4 flex flex-col justify-between">
+      <div class="space-y-4">
+        <div class="flex items-center justify-between pb-3.5 border-b border-def">
+          <div class="flex items-center gap-2.5">
+            <span class="flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold pill-brand">SY</span>
+            <div>
+              <div class="text-xs font-bold text-pri">Sajana Yasas</div>
+              <div class="text-[10px] text-mut">Founder · Free MVP</div>
+            </div>
+          </div>
+          <button id="btn-close-mobile-menu" class="rounded-lg p-1.5 text-mut hover:text-pri"><i data-lucide="x" class="h-4 w-4"></i></button>
+        </div>
+
+        <div class="space-y-1">
+          <button id="mob-nav-dashboard" class="w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-pri btn-ghost">
+            <i data-lucide="home" class="h-4 w-4 text-mut"></i> Dashboard
+          </button>
+          <button id="mob-nav-workspace" class="w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-pri btn-ghost">
+            <i data-lucide="layers" class="h-4 w-4 text-mut"></i> Active Workspace
+          </button>
+          <button id="mob-nav-chat" class="w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-pri btn-ghost">
+            <i data-lucide="message-square" class="h-4 w-4 text-mut"></i> Full-Screen Chat
+          </button>
+          <button id="mob-nav-survey" class="w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-pri btn-ghost">
+            <i data-lucide="list-checks" class="h-4 w-4 text-mut"></i> Idea Assessment
+          </button>
+          <button id="mob-nav-settings" class="w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-pri btn-ghost">
+            <i data-lucide="settings" class="h-4 w-4 text-mut"></i> Profile & Settings
+          </button>
+          <button id="mob-nav-archived" class="w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-pri btn-ghost">
+            <i data-lucide="archive" class="h-4 w-4 text-mut"></i> Archived Workspaces
+          </button>
+        </div>
+      </div>
+
+      <div class="space-y-2.5 pt-3 border-t border-def">
+        <div class="seg-track w-full grid grid-cols-2">
+          <button id="mob-theme-dark" class="seg-btn"><i data-lucide="moon" class="h-3.5 w-3.5"></i> Dark</button>
+          <button id="mob-theme-light" class="seg-btn"><i data-lucide="sun" class="h-3.5 w-3.5"></i> Light</button>
+        </div>
+        <button id="mob-nav-desktop" class="w-full flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-sec hover:text-pri">
+          <i data-lucide="monitor" class="h-3.5 w-3.5"></i> Exit Mobile Preview
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Floating Slide-Over Drawer (Hypotheses / Experiments / AI Coach) -->
+  <div id="drawer-overlay" class="hidden fixed inset-0 z-50 flex justify-end bg-black/55 sm:p-3 backdrop-blur-sm">
+    <div class="h-full w-full max-w-lg prism-card sm:rounded-3xl flex flex-col overflow-hidden animate-in">
+      <div class="flex items-center justify-between border-b border-def px-5 sm:px-6 py-4 shrink-0">
+        <div>
+          <h3 id="drawer-title" class="text-base font-bold text-pri">Drawer</h3>
+          <p id="drawer-subtitle" class="text-xs text-mut mt-0.5"></p>
+        </div>
+        <button id="btn-close-drawer" class="rounded-xl p-1.5 text-mut hover:text-pri"><i data-lucide="x" class="h-4 w-4"></i></button>
+      </div>
+      <div id="drawer-content" class="flex-1 overflow-y-auto p-5 sm:p-6"></div>
+    </div>
+  </div>
+
+  <!-- Quick Evidence Capture Modal -->
+  <div id="quicklog-overlay" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/65 sm:p-4 backdrop-blur-sm">
+    <div class="w-full max-w-lg max-h-[90vh] flex flex-col rounded-t-3xl sm:rounded-3xl prism-card overflow-hidden animate-in">
+      <div class="px-5 sm:px-6 pt-5 pb-4 border-b border-def flex items-center justify-between shrink-0">
+        <div>
+          <div class="sm:hidden mx-auto mb-3 h-1 w-10 rounded-full subtle-bg"></div>
+          <h3 class="text-base font-bold text-pri">Quick Evidence Capture</h3>
+          <p class="text-xs text-mut mt-0.5">Verified signals automatically boost your Validation Readiness score</p>
+        </div>
+        <button id="btn-close-quicklog" class="rounded-xl p-1.5 text-mut hover:text-pri"><i data-lucide="x" class="h-4 w-4"></i></button>
+      </div>
+
+      <form id="quicklog-form" class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1">
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-semibold text-sec">What did you hear or observe?</label>
+            <button type="button" id="btn-voice-sim" class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold pill-brand hover:opacity-90 transition">
+              <i data-lucide="mic" class="h-3 w-3"></i>
+              <span>Dictate quote</span>
+            </button>
+          </div>
+          <textarea id="ql-quote" rows="3" required placeholder="e.g. 'I would pay $29/mo today if it turns my WhatsApp voice notes into clean quotes.'" class="w-full rounded-2xl p-3.5 text-sm input-field"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-sec mb-1.5">Signal Direction</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-ql-signal="Supports" class="ql-signal-btn rounded-xl py-2.5 text-xs font-semibold transition">Supports</button>
+            <button type="button" data-ql-signal="Contradicts" class="ql-signal-btn rounded-xl py-2.5 text-xs font-semibold transition">Contradicts</button>
+            <button type="button" data-ql-signal="Mixed" class="ql-signal-btn rounded-xl py-2.5 text-xs font-semibold transition">Mixed</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-semibold text-sec">Evidence Source</label>
+            <span id="ql-provenance-pill" class="rounded-full px-2.5 py-0.5 text-[10px] font-semibold pill-verified">Verified Proof</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-ql-source="Customer Interview" data-verified="true" class="ql-source-btn rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition">Customer Interview</button>
+            <button type="button" data-ql-source="Waitlist / Preorder" data-verified="true" class="ql-source-btn rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition">Waitlist / Preorder</button>
+            <button type="button" data-ql-source="Experiment Result" data-verified="true" class="ql-source-btn rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition">Experiment Result</button>
+            <button type="button" data-ql-source="My Own Note" data-verified="false" class="ql-source-btn rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition">My Own Note</button>
+          </div>
+        </div>
+
+        <details class="rounded-2xl border border-def p-3.5 subtle-bg">
+          <summary class="cursor-pointer text-xs font-semibold text-sec select-none">Link hypothesis & participant (optional)</summary>
+          <div class="mt-3 space-y-2.5">
+            <div id="ql-hyp-dropdown-mount"></div>
+            <input id="ql-who" type="text" placeholder="e.g. Solo Electrician, Colombo" class="w-full rounded-xl px-3 py-2.5 text-xs input-field" />
+          </div>
+        </details>
+
+        <button type="submit" class="btn-brand w-full rounded-2xl py-3 text-sm font-semibold">Save Real-World Signal</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Cmd+K Command Palette -->
+  <div id="cmdk-overlay" class="hidden fixed inset-0 z-50 flex items-start justify-center bg-black/60 pt-20 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl prism-card overflow-hidden animate-in">
+      <div class="flex items-center gap-2.5 border-b border-def px-4 py-3.5">
+        <i data-lucide="search" class="h-4 w-4 text-mut"></i>
+        <input id="cmdk-input" type="text" placeholder="Jump to Scorecard, Risks, Settings, or switch theme..." class="flex-1 bg-transparent text-sm text-pri focus:outline-none" />
+        <kbd class="mono rounded border border-def px-1.5 py-0.5 text-[10px] text-mut">ESC</kbd>
+      </div>
+      <div id="cmdk-list" class="max-h-72 overflow-y-auto p-2 space-y-1"></div>
+    </div>
+  </div>
+
+  <!-- Custom Archive Confirmation Modal -->
+  <div id="confirm-overlay" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-2xl prism-card p-6 animate-in">
+      <h3 class="text-base font-bold text-pri">Archive this workspace?</h3>
+      <p id="confirm-msg" class="mt-1.5 text-xs text-sec leading-relaxed">You can view and restore archived workspaces anytime from Settings.</p>
+      <div class="mt-5 flex items-center justify-end gap-2">
+        <button id="confirm-cancel" class="btn-ghost rounded-xl px-3.5 py-2 text-xs font-semibold">Cancel</button>
+        <button id="confirm-ok" class="rounded-xl px-3.5 py-2 text-xs font-semibold text-white" style="background-color: var(--risk-solid);">Archive</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Toast Container -->
+  <div id="toast-container" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // ---------- Benchmarks ----------
+    const SCORE_BENCHMARKS = {
+      none: null,
+      airbnb: { name: 'Airbnb (2008)', total: 94, dims: { problem: 24, market: 24, readiness: 14, monetization: 18, founder: 14 } },
+      uber: { name: 'Uber (2009)', total: 99, dims: { problem: 24, market: 25, readiness: 15, monetization: 20, founder: 15 } },
+      canva: { name: 'Canva (2012)', total: 100, dims: { problem: 25, market: 25, readiness: 15, monetization: 20, founder: 15 } }
+    };
+
+    // ---------- Application State ----------
+    const state = {
+      theme: 'dark',
+      sidebarPinned: false,
+      mobileSim: false,
+      page: 'workspace', // 'dashboard' | 'workspace' | 'survey'
+      activeTab: 'scorecard', // scorecard | overview | hypotheses | plan | experiments | evidence | insights | decision | settings
+      settingsSection: 'profile', // 'profile' | 'archived' | 'preferences'
+      expandedDim: 'readiness',
+      benchmark: 'airbnb',
+      hypView: 'list',
+      hypFilter: 'All',
+      evFilter: 'All',
+      activeProjectId: 'p1',
+      pendingArchiveId: null,
+      decisionChoice: 'Test Further',
+      coachMode: 'Challenge',
+      coachThinking: false,
+      coachMentionId: 'p1',
+      coachMentionPickerOpen: false,
+      dashChat: [],
+      dashChatThinking: false,
+      editingWsName: false,
+
+      userProfile: {
+        name: 'Sajana Yasas',
+        email: 'sajana@ideaevidence.app',
+        role: 'Founder & Product Builder',
+        location: 'Colombo, Sri Lanka'
+      },
+
+      // 5 Dimensions × 20 Weighted Parameters (Total 100 pts)
+      scoreDimensions: [
+        {
+          id: 'problem',
+          short: 'Problem',
+          name: '1. Concept & Core Problem Understanding',
+          objective: 'Does the idea solve a meaningful, painful, repeatable problem?',
+          max: 25,
+          params: [
+            { id: 'pain', name: 'Pain Intensity', desc: 'How strong is the emotional or functional pain for the user?', max: 6, score: 5, verified: true },
+            { id: 'freq', name: 'Problem Frequency', desc: 'How often does the user encounter the problem?', max: 5, score: 4, verified: true },
+            { id: 'workarounds', name: 'Current Workarounds', desc: 'Are people already hacking solutions?', max: 4, score: 3, verified: true },
+            { id: 'clarity', name: 'Clarity of Idea', desc: 'Can it be explained in 1 simple sentence?', max: 5, score: 4, verified: false },
+            { id: 'whynow', name: '"Why Now" Factor', desc: 'Is there a trend/shift making this urgent now?', max: 5, score: 3, verified: false }
+          ]
+        },
+        {
+          id: 'market',
+          short: 'Market',
+          name: '2. Market & Audience Fit',
+          objective: 'Can you clearly identify, understand, and potentially reach your early adopters?',
+          max: 25,
+          params: [
+            { id: 'niche', name: 'Defined Audience Niche', desc: 'Have you narrowed down the persona? (e.g., solo electricians)', max: 5, score: 4, verified: false },
+            { id: 'emotion', name: 'Emotional Connection', desc: 'Do you understand how this problem makes them feel?', max: 5, score: 4, verified: true },
+            { id: 'behavior', name: 'Observable Online Behavior', desc: 'Can you find this group talking about the problem online?', max: 5, score: 3, verified: false },
+            { id: 'channels', name: 'Communities & Channels', desc: 'Can you identify where they hang out online/offline?', max: 5, score: 3, verified: true },
+            { id: 'signals', name: 'Audience Signal Strength', desc: 'Have you collected real signals (comments, questions, searches)?', max: 5, score: 2, verified: false }
+          ]
+        },
+        {
+          id: 'readiness',
+          short: 'Readiness',
+          name: '3. Validation Readiness',
+          objective: 'Are you positioned to validate interest without building a full MVP?',
+          max: 15,
+          params: [
+            { id: 'landing', name: 'Landing Page Clarity', desc: 'Do you have a 1-page concept with a clear CTA?', max: 5, score: 2, verified: false },
+            { id: 'waitlist', name: 'Waitlist / Email Signup Response', desc: 'Have people signed up or shown micro-commitment?', max: 5, score: 1, verified: false },
+            { id: 'other_sig', name: 'Other Signal Evidence', desc: 'Survey answers, DMs, interviews, polls, lead magnet clicks.', max: 5, score: 3, verified: true }
+          ]
+        },
+        {
+          id: 'monetization',
+          short: 'Monetization',
+          name: '4. Monetization Clarity & Business Model',
+          objective: 'Can this idea make money realistically and sustainably?',
+          max: 20,
+          params: [
+            { id: 'model', name: 'Model Match', desc: 'Is the chosen model a fit for the use case (SaaS, service, etc.)?', max: 5, score: 4, verified: false },
+            { id: 'v2p', name: 'Value-to-Pay Match', desc: 'Is the problem urgent enough to justify payment?', max: 5, score: 2, verified: false },
+            { id: 'mon_chan', name: 'Monetization Channel Feasibility', desc: 'Can you easily reach and convert users for this model?', max: 5, score: 4, verified: true },
+            { id: 'pricing', name: 'Pricing Strategy Logic', desc: 'Have you considered pricing psychology (anchoring, tiers, bundles)?', max: 5, score: 3, verified: false }
+          ]
+        },
+        {
+          id: 'founder',
+          short: 'Founder Fit',
+          name: '5. Founder Fit & Strategic Advantage',
+          objective: 'Are you the right person to build this, and do you have an edge?',
+          max: 15,
+          params: [
+            { id: 'skills', name: 'Skills / Experience Fit', desc: 'Do you already have the skills or access needed to launch?', max: 5, score: 4, verified: false },
+            { id: 'obsession', name: 'Personal Obsession / Insight', desc: 'Do you deeply care or have insider knowledge?', max: 5, score: 5, verified: false },
+            { id: 'diff', name: 'Sustainable Differentiator', desc: 'Do you have a unique insight or execution angle others miss?', max: 5, score: 4, verified: false }
+          ]
+        }
+      ],
+
+      activeThreadId: 't1',
+      chatThreads: [
+        {
+          id: 't1',
+          title: 'FieldNote Pricing & Risk Audit',
+          updated: 'Just now',
+          mentionId: 'p1',
+          ideaSeed: 'FieldNote — Voice CRM for Solo Contractors',
+          messages: [
+            {
+              id: 'm1',
+              role: 'ai',
+              time: 'Just now',
+              mode: 'Challenge',
+              contextUsed: '@FieldNote · Score 67/100 · Weakest: Readiness (6/15)',
+              text: 'Your Concept & Problem pillar is strong (19/25), but Validation Readiness (6/15) and Value-to-Pay Match (2/5) are holding you in "Refine & Explore". Prove $29/mo willingness before building.',
+              card: {
+                type: 'hypothesis',
+                title: 'Suggested Falsifiable Risk (+4 pts upside)',
+                body: 'At least 3 of 5 solo electricians will place a refundable $29 deposit for WhatsApp voice-to-quote automation before the product exists.',
+                meta: 'Monetization · Value-to-Pay Match',
+                applied: false
+              }
+            }
+          ]
+        },
+        {
+          id: 't2',
+          title: 'DentStock Clinic Outreach',
+          updated: 'Yesterday',
+          mentionId: 'p3',
+          ideaSeed: 'DentStock — Clinic Supply Auto-Reorder',
+          messages: [
+            {
+              id: 'm2',
+              role: 'user',
+              text: 'How should I approach local dental clinic managers without sounding like a software salesperson?'
+            },
+            {
+              id: 'm3',
+              role: 'ai',
+              time: 'Yesterday',
+              mode: 'Script',
+              contextUsed: '@DentStock · Score 76/100',
+              text: 'Ask about the last time they ran out of a critical consumable mid-week. Keep it under 3 sentences and ask for 8 minutes.',
+              card: {
+                type: 'script',
+                title: 'DentStock Clinic Outreach Script',
+                body: "Hi [Name] — I'm researching how 2–5 chair dental clinics track weekly supply reorders without spreadsheets. Not selling anything — could I ask 3 quick questions about how you handle restocking?",
+                meta: 'Non-Salesy Discovery',
+                applied: false
+              }
+            }
+          ]
+        }
+      ],
+
+      projects: [
+        {
+          id: 'p1',
+          shortName: 'FieldNote',
+          name: 'FieldNote — Voice CRM for Solo Contractors',
+          phase: 'Test',
+          nextAction: 'Boost Validation Readiness (6/15) with a 1-page waitlist & pricing test',
+          brief: {
+            problem: 'Solo electricians and plumbers lose client quotes across scattered WhatsApp voice notes and paper receipts.',
+            customer: 'Independent tradespeople (1–3 person teams) handling 10+ jobs per week.',
+            solution: 'Forward a 20-second voice note after a job; automatically logs client info, quote, and follow-up text.',
+            differentiator: 'Zero data entry—works natively inside WhatsApp without installing a heavy CRM.',
+            metric: '5 out of 10 interviewed contractors commit to a $29/mo paid pilot.',
+            model: '$29/mo flat subscription per contractor; optional $9/mo invoice sync.',
+            channels: 'Local electrical supply counters, contractor Facebook groups, and peer referrals.'
+          }
+        },
+        {
+          id: 'p2',
+          shortName: 'RoastDrop',
+          name: 'RoastDrop — Hyper-Local Cold Brew Refills',
+          phase: 'Clarify',
+          score: 54,
+          nextAction: 'Complete baseline scoring before brewing batch #1',
+          brief: {
+            problem: 'Remote workers spend $5/day on iced coffee with single-use plastic cups.',
+            customer: 'Remote professionals in urban apartments.',
+            solution: 'Weekly glass-bottle cold brew concentrate refill dropped at the door.',
+            differentiator: 'Zero-waste bottle swap with local roaster beans.',
+            metric: '15 pre-orders from 1 apartment building.',
+            model: '$18/week subscription.',
+            channels: 'Apartment community boards and local Instagram ads.'
+          }
+        },
+        {
+          id: 'p3',
+          shortName: 'DentStock',
+          name: 'DentStock — Clinic Supply Auto-Reorder',
+          phase: 'Test',
+          score: 76,
+          nextAction: 'Verify willingness to connect supplier invoices with 2 clinic managers',
+          brief: {
+            problem: 'Small dental clinics over-order or run out of consumables due to manual spreadsheet tracking.',
+            customer: 'Independent dental practices (2–5 chairs).',
+            solution: 'Barcode scan on cabinet restock triggers automated weekly supplier reorders.',
+            differentiator: 'Works with existing local distributors without switching vendors.',
+            metric: '4 clinics run a 30-day reorder pilot.',
+            model: '$49/mo per clinic.',
+            channels: 'Dental trade associations and supply reps.'
+          }
+        },
+        {
+          id: 'p4',
+          shortName: 'DraftPulse',
+          name: 'DraftPulse — Async Design Critiques for Indie Devs',
+          phase: 'Decide',
+          score: 88,
+          nextAction: 'Launch paid beta preorders to 25 waitlisted founders',
+          brief: {
+            problem: 'Solo developers ship clunky UI because hiring a senior designer is too expensive.',
+            customer: 'Bootstrapped SaaS builders and indie hackers.',
+            solution: 'Submit a staging URL and get a 5-minute annotated Loom UI teardown within 24 hours.',
+            differentiator: 'Fixed $79 credit pack with concrete Tailwind CSS fix snippets.',
+            metric: '10 paid teardowns in first 2 weeks.',
+            model: '$79 one-time or $199/mo unlimited.',
+            channels: 'X/Twitter build-in-public, Indie Hackers, Product Hunt.'
+          }
+        }
+      ],
+
+      archivedProjects: [
+        {
+          id: 'pa1',
+          shortName: 'GymSplit',
+          name: 'GymSplit — Shared Personal Trainer Booking',
+          phase: 'Decide',
+          score: 41,
+          archivedDate: 'Nov 18, 2026',
+          reason: 'Stopped after 6 interviews showed trainers resisted split-fee scheduling.',
+          nextAction: 'Archived — Rework Required',
+          brief: {
+            problem: '1-on-1 personal training is too expensive for college students.',
+            customer: 'Urban gym-goers aged 18–26.',
+            solution: 'Match 2 students with 1 trainer to split session cost 50/50.',
+            differentiator: 'Automated schedule matching.',
+            metric: '10 booked split sessions.',
+            model: '15% booking fee.',
+            channels: 'Local university gyms.'
+          }
+        }
+      ],
+
+      hypotheses: [
+        {
+          id: 'h2',
+          statement: 'Contractors will pay $29/month out of pocket for automated WhatsApp voice-note quote logging.',
+          category: 'Viability',
+          impact: 3,
+          uncertainty: 3,
+          status: 'Unverified',
+          verifiedCount: 0,
+          unverifiedCount: 1
+        },
+        {
+          id: 'h1',
+          statement: 'Solo contractors miss or delay client follow-ups at least twice a week because logging quotes after a job takes too long.',
+          category: 'Desirability',
+          impact: 3,
+          uncertainty: 2,
+          status: 'Testing',
+          verifiedCount: 2,
+          unverifiedCount: 1
+        },
+        {
+          id: 'h3',
+          statement: 'Voice transcription accuracy in noisy job-site environments is reliable enough without manual editing.',
+          category: 'Feasibility',
+          impact: 2,
+          uncertainty: 3,
+          status: 'Unverified',
+          verifiedCount: 0,
+          unverifiedCount: 0
+        },
+        {
+          id: 'h4',
+          statement: 'Trade supply shop counters are a repeatable channel to recruit our first 20 beta contractors.',
+          category: 'Viability',
+          impact: 2,
+          uncertainty: 2,
+          status: 'Testing',
+          verifiedCount: 1,
+          unverifiedCount: 0
+        }
+      ],
+
+      experiments: [
+        {
+          id: 'e1',
+          title: 'Problem & Pricing Discovery Interviews',
+          template: 'Customer Discovery (Mom Test)',
+          hypothesisId: 'h2',
+          status: 'In Progress',
+          target: '5 solo contractors interviewed; 3+ commit to paid pilot',
+          outreach: "Hey [Name] — I'm researching how solo electricians keep track of job quotes and follow-ups without spending evenings on paperwork. Not selling anything—could I grab 10 minutes on the phone this week?",
+          questions: [
+            'Walk me through the last time a client quote or follow-up slipped through the cracks.',
+            'What are you using today to keep track of job notes and invoices?',
+            'If this worked inside WhatsApp for $29/mo, would you put down a refundable deposit to join the beta?'
+          ]
+        },
+        {
+          id: 'e2',
+          title: '1-Page Concept & Waitlist Smoke Test',
+          template: 'Landing Page Smoke Test',
+          hypothesisId: 'h1',
+          status: 'Planned',
+          target: '15+ contractor waitlist signups from 2 supply shop flyers',
+          outreach: "Testing a 1-page WhatsApp voice-to-quote demo for independent contractors — drop your email if you'd like early beta access.",
+          questions: [
+            'Which headline made them scan the QR code?',
+            'Did they leave a phone number or just an email?'
+          ]
+        }
+      ],
+
+      evidence: [
+        {
+          id: 'ev1',
+          hypothesisId: 'h1',
+          quote: '"I lost a $1,400 rewiring job last month because I forgot to text the homeowner back after leaving the site."',
+          signal: 'Supports',
+          source: 'Customer Interview',
+          verified: true,
+          who: 'Ravi K. — Independent Electrician',
+          date: 'Today, 2:15 PM'
+        },
+        {
+          id: 'ev2',
+          hypothesisId: 'h1',
+          quote: '"I already send myself voice notes on WhatsApp, then never listen to them until Sunday night."',
+          signal: 'Supports',
+          source: 'Customer Interview',
+          verified: true,
+          who: 'Marcus T. — Plumbing Contractor',
+          date: 'Yesterday'
+        },
+        {
+          id: 'ev3',
+          hypothesisId: 'h2',
+          quote: 'Competitor CRM tools charge $49–$79/mo, so $29/mo feels like an easy yes for solo tradespeople.',
+          signal: 'Supports',
+          source: 'My Own Note',
+          verified: false,
+          who: 'Founder Assumption',
+          date: '2 days ago'
+        },
+        {
+          id: 'ev4',
+          hypothesisId: 'h4',
+          quote: 'Hardware counter manager agreed to put a 1-page QR flyer next to the contractor checkout desk for 2 weeks.',
+          signal: 'Supports',
+          source: 'Experiment Result',
+          verified: true,
+          who: 'Metro Electrical Supply',
+          date: '3 days ago'
+        }
+      ],
+
+      survey: {
+        docked: false,
+        step: 0,
+        ideaText: 'FieldNote — Voice CRM for Solo Contractors',
+        answers: {},
+        customInputOpen: false,
+        loadingAI: false,
+        aiBranchInserted: false,
+        steps: [
+          {
+            id: 'stage',
+            question: 'Where are you right now with this idea?',
+            helper: 'Sets your baseline Validation Readiness score.',
+            options: [
+              { key: '1', label: 'Just a rough concept in my head', desc: 'Haven’t spoken to potential customers yet' },
+              { key: '2', label: 'Spoken to a few people informally', desc: 'Early interest, no structured proof yet' },
+              { key: '3', label: 'Building a prototype or MVP', desc: 'Need to confirm real demand before launching' },
+              { key: '4', label: 'Already have early users', desc: 'Testing pricing, retention, or a pivot' }
+            ]
+          },
+          {
+            id: 'customer',
+            question: 'Who feels this pain most acutely?',
+            helper: 'Pick the closest fit—or choose "Something else" to generate tailored scenarios.',
+            options: [
+              { key: '1', label: 'Solo freelancers or independent contractors', desc: 'Make their own buying decisions quickly' },
+              { key: '2', label: 'Small business owners (2–20 staff)', desc: 'Care about time saved and direct ROI' },
+              { key: '3', label: 'Everyday consumers', desc: 'High volume, low friction, habit-driven' },
+              { key: '4', label: 'Enterprise teams', desc: 'Longer sales cycle, multiple stakeholders' }
+            ]
+          },
+          {
+            id: 'time',
+            question: 'How much time can you dedicate to testing this week?',
+            helper: 'We’ll prioritize the highest-leverage validation steps for your schedule.',
+            options: [
+              { key: '1', label: '2–3 hours (nights & weekends)', desc: 'Focus on 3 short customer conversations' },
+              { key: '2', label: '5–10 hours this week', desc: 'Interviews + a lightweight landing test' },
+              { key: '3', label: 'Full-time sprint', desc: 'Rapid concierge pilot with live users' }
+            ]
+          }
+        ]
+      },
+
+      quickLog: {
+        signal: 'Supports',
+        source: 'Customer Interview',
+        verified: true,
+        hypothesisId: 'h2'
+      },
+      drawerForm: {
+        hypCategory: 'Desirability',
+        hypImpact: '3',
+        hypUncertainty: '3',
+        expTemplate: 'Customer Discovery (Mom Test)'
+      }
+    };
+
+    // ---------- 100-Point Score Calculations ----------
+    function computeScorecard() {
+      let total = 0, verifiedPts = 0, claimedPts = 0;
+      let weakestDim = null, bestBooster = null;
+
+      const dims = state.scoreDimensions.map(d => {
+        let score = 0, vPts = 0, cPts = 0;
+        d.params.forEach(p => {
+          score += p.score;
+          if (p.verified) vPts += p.score;
+          else cPts += p.score;
+          const gap = p.max - p.score;
+          if (!bestBooster || gap > bestBooster.gap) bestBooster = { dimId: d.id, dimShort: d.short, param: p, gap };
+        });
+        total += score; verifiedPts += vPts; claimedPts += cPts;
+        const info = { ...d, score, verifiedPts: vPts, claimedPts: cPts, ratio: score / d.max };
+        if (!weakestDim || info.ratio < weakestDim.ratio) weakestDim = info;
+        return info;
+      });
+
+      return { total, verifiedPts, claimedPts, dims, verdict: getVerdict(total), weakestDim, bestBooster };
+    }
+
+    function getVerdict(total) {
+      if (total >= 85) return { label: 'Green Light', advice: 'Build a test or launch preorders.', pill: 'pill-verified', color: '#10B981', colorEnd: '#34D399' };
+      if (total >= 70) return { label: 'High Potential', advice: 'Tighten clarity or gather more validation.', pill: 'pill-brand', color: '#6366F1', colorEnd: '#8B5CF6' };
+      if (total >= 50) return { label: 'Refine & Explore', advice: 'Problem may exist, positioning needs proof.', pill: 'pill-unverified', color: '#F59E0B', colorEnd: '#FBBF24' };
+      return { label: 'Rework Required', advice: 'Problem, audience, or model unclear.', pill: 'pill-risk', color: '#F43F5E', colorEnd: '#FB7185' };
+    }
+
+    function getProjectScore(p) {
+      return p.id === state.activeProjectId ? computeScorecard().total : (p.score || 54);
+    }
+
+    // ---------- Helpers ----------
+    function esc(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function showToast(message, tone = 'brand') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const map = { verified: 'pill-verified', unverified: 'pill-unverified', risk: 'pill-risk', brand: 'pill-brand' };
+      el.className = `pointer-events-auto flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold shadow-xl animate-in backdrop-blur-md ${map[tone] || 'pill-brand'}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 200ms ease';
+        setTimeout(() => el.remove(), 220);
+      }, 2800);
+    }
+
+    function getActiveProject() { return state.projects.find(p => p.id === state.activeProjectId) || state.projects[0]; }
+    function totalVerifiedEvidence() { return state.evidence.filter(e => e.verified).length; }
+    function criticalRiskCount() { return state.hypotheses.filter(h => h.impact * h.uncertainty >= 6).length; }
+
+    const STATUS_DOT = {
+      Unverified: 'var(--unverified-solid)',
+      Testing: 'var(--brand-solid)',
+      Supported: 'var(--verified-solid)',
+      Contradicted: 'var(--risk-solid)'
+    };
+
+    // ---------- Custom Dropdown System ----------
+    const dropdownCallbacks = new Map();
+
+    function closeAllDropdowns(exceptId = null) {
+      document.querySelectorAll('.prism-select').forEach(el => {
+        if (exceptId && el.dataset.ddId === exceptId) return;
+        el.querySelector('.prism-select-menu')?.classList.add('hidden');
+        el.querySelector('.dd-chevron')?.classList.remove('rotate-180');
+      });
+    }
+
+    function renderCustomDropdown({ id, value, options, direction = 'down', minWidth = '', triggerClass = '', onSelect }) {
+      dropdownCallbacks.set(id, onSelect);
+      const selected = options.find(o => String(o.value) === String(value)) || options[0];
+      const posClass = direction === 'up' ? 'bottom-full mb-1.5' : 'top-full mt-1.5';
+      return `
+        <div class="prism-select relative ${minWidth}" data-dd-id="${esc(id)}">
+          <button type="button" class="prism-select-trigger w-full flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold ${triggerClass || 'input-field'}">
+            <span class="flex items-center gap-2 min-w-0 truncate">
+              ${selected?.dot ? `<span class="h-2 w-2 rounded-full shrink-0" style="background-color: ${selected.dot};"></span>` : ''}
+              <span class="truncate">${esc(selected?.label || '')}</span>
+            </span>
+            <i data-lucide="chevron-down" class="dd-chevron h-3.5 w-3.5 shrink-0 text-mut transition-transform duration-150"></i>
+          </button>
+          <div class="prism-select-menu hidden absolute z-50 left-0 right-0 ${posClass} min-w-[200px] max-h-64 overflow-y-auto rounded-2xl p-1.5 animate-in">
+            ${options.map(opt => {
+              const isSel = String(opt.value) === String(value);
+              return `
+                <button type="button" data-dd-val="${esc(opt.value)}" class="prism-select-option w-full flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs ${isSel ? 'is-selected' : ''}">
+                  <span class="flex items-center gap-2 min-w-0 truncate">
+                    ${opt.dot ? `<span class="h-2 w-2 rounded-full shrink-0" style="background-color: ${opt.dot};"></span>` : ''}
+                    <span class="truncate">${esc(opt.label)}</span>
+                  </span>
+                  <span class="flex items-center gap-1.5 shrink-0">
+                    ${opt.meta ? `<span class="mono text-[10px] text-mut">${esc(opt.meta)}</span>` : ''}
+                    ${isSel ? `<i data-lucide="check" class="h-3.5 w-3.5 shrink-0" style="color: var(--brand-soft-fg);"></i>` : ''}
+                  </span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function bindCustomDropdowns(root = document) {
+      root.querySelectorAll('.prism-select').forEach(dd => {
+        if (dd.dataset.bound === 'true') return;
+        dd.dataset.bound = 'true';
+        const id = dd.dataset.ddId;
+        const trigger = dd.querySelector('.prism-select-trigger');
+        const menu = dd.querySelector('.prism-select-menu');
+        const chevron = dd.querySelector('.dd-chevron');
+
+        trigger.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const isHidden = menu.classList.contains('hidden');
+          closeAllDropdowns(id);
+          if (isHidden) { menu.classList.remove('hidden'); chevron?.classList.add('rotate-180'); }
+          else { menu.classList.add('hidden'); chevron?.classList.remove('rotate-180'); }
+        });
+
+        dd.querySelectorAll('.prism-select-option').forEach(optBtn => {
+          optBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const val = optBtn.dataset.ddVal;
+            closeAllDropdowns();
+            const cb = dropdownCallbacks.get(id);
+            if (cb) cb(val);
+          });
+        });
+      });
+    }
+
+    function renderRingSVG(score, verdict, size = 66) {
+      const r = (size - 8) / 2;
+      const c = 2 * Math.PI * r;
+      const offset = c - (Math.min(100, score) / 100) * c;
+      const gradId = `scRing_${size}_${score}`;
+      return `
+        <svg width="${size}" height="${size}" class="shrink-0 -rotate-90">
+          <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--bg-hover)" stroke-width="5.5"></circle>
+          <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="url(#${gradId})" stroke-width="5.5" stroke-linecap="round"
+            stroke-dasharray="${c}" stroke-dashoffset="${offset}" style="transition: stroke-dashoffset 450ms cubic-bezier(0.16,1,0.3,1);"></circle>
+          <defs>
+            <linearGradient id="${gradId}" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="${verdict.color}" />
+              <stop offset="100%" stop-color="${verdict.colorEnd}" />
+            </linearGradient>
+          </defs>
+        </svg>
+      `;
+    }
+
+    // ---------- Chart.js Comparison Line Graph ----------
+    let scoreChartInstance = null;
+
+    function renderComparisonLineChart() {
+      const canvas = document.getElementById('score-line-chart');
+      if (!canvas || !window.Chart) return;
+      if (scoreChartInstance) { scoreChartInstance.destroy(); scoreChartInstance = null; }
+
+      const sc = computeScorecard();
+      const bm = SCORE_BENCHMARKS[state.benchmark];
+      const isDark = state.theme === 'dark';
+
+      const labels = sc.dims.map(d => d.short);
+      const userPct = sc.dims.map(d => Math.round((d.score / d.max) * 100));
+      const verifiedPct = sc.dims.map(d => Math.round((d.verifiedPts / d.max) * 100));
+      const bmPct = bm ? sc.dims.map(d => Math.round((bm.dims[d.id] / d.max) * 100)) : null;
+
+      const ctx = canvas.getContext('2d');
+      const userFill = ctx.createLinearGradient(0, 0, 0, 240);
+      userFill.addColorStop(0, isDark ? 'rgba(99, 102, 241, 0.28)' : 'rgba(79, 70, 229, 0.18)');
+      userFill.addColorStop(1, 'rgba(99, 102, 241, 0.0)');
+
+      const verifiedFill = ctx.createLinearGradient(0, 0, 0, 240);
+      verifiedFill.addColorStop(0, isDark ? 'rgba(16, 185, 129, 0.22)' : 'rgba(16, 185, 129, 0.14)');
+      verifiedFill.addColorStop(1, 'rgba(16, 185, 129, 0.0)');
+
+      const datasets = [
+        {
+          label: 'Your Idea',
+          data: userPct,
+          borderColor: isDark ? '#818CF8' : '#4F46E5',
+          backgroundColor: userFill,
+          fill: true,
+          tension: 0.36,
+          borderWidth: 2.8,
+          pointRadius: 4.5,
+          pointHoverRadius: 7,
+          pointBackgroundColor: isDark ? '#11131B' : '#FFFFFF',
+          pointBorderColor: isDark ? '#818CF8' : '#4F46E5',
+          pointBorderWidth: 2.5
+        },
+        {
+          label: 'Verified Proof Only',
+          data: verifiedPct,
+          borderColor: '#10B981',
+          backgroundColor: verifiedFill,
+          fill: true,
+          tension: 0.36,
+          borderWidth: 2.2,
+          pointRadius: 3.5,
+          pointHoverRadius: 6,
+          pointBackgroundColor: '#10B981',
+          pointBorderColor: isDark ? '#11131B' : '#FFFFFF',
+          pointBorderWidth: 1.5
+        }
+      ];
+
+      if (bm && bmPct) {
+        datasets.push({
+          label: bm.name,
+          data: bmPct,
+          borderColor: '#F59E0B',
+          backgroundColor: 'transparent',
+          fill: false,
+          borderDash: [6, 5],
+          tension: 0.36,
+          borderWidth: 2.2,
+          pointRadius: 3.5,
+          pointHoverRadius: 6,
+          pointBackgroundColor: '#F59E0B',
+          pointBorderColor: isDark ? '#11131B' : '#FFFFFF',
+          pointBorderWidth: 1.5
+        });
+      }
+
+      const gridColor = isDark ? 'rgba(255,255,255,0.07)' : 'rgba(15,23,42,0.07)';
+      const tickColor = isDark ? '#94A3B8' : '#64748B';
+
+      scoreChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          onClick: (_evt, elements) => {
+            if (elements && elements.length > 0) {
+              const dim = sc.dims[elements[0].index];
+              if (dim) { state.expandedDim = dim.id; renderAll(); }
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: isDark ? '#181B27' : '#FFFFFF',
+              titleColor: isDark ? '#F8FAFC' : '#0B1020',
+              bodyColor: isDark ? '#CBD5E1' : '#47526D',
+              borderColor: isDark ? 'rgba(255,255,255,0.14)' : 'rgba(15,23,42,0.12)',
+              borderWidth: 1,
+              padding: 12,
+              cornerRadius: 12,
+              displayColors: true,
+              callbacks: {
+                label: (ctxItem) => {
+                  const dim = sc.dims[ctxItem.dataIndex];
+                  if (ctxItem.dataset.label === 'Your Idea') return ` Your Idea: ${dim.score}/${dim.max} (${ctxItem.parsed.y}%)`;
+                  if (ctxItem.dataset.label === 'Verified Proof Only') return ` Verified Only: ${dim.verifiedPts}/${dim.max} (${ctxItem.parsed.y}%)`;
+                  const bVal = bm ? bm.dims[dim.id] : 0;
+                  return ` ${ctxItem.dataset.label}: ${bVal}/${dim.max} (${ctxItem.parsed.y}%)`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: tickColor, font: { size: 11, weight: '600' } } },
+            y: {
+              min: 0, max: 100,
+              grid: { color: gridColor },
+              border: { display: false },
+              ticks: { stepSize: 25, color: tickColor, font: { size: 10 }, callback: (v) => v + '%' }
+            }
+          }
+        }
+      });
+    }
+
+    // ---------- Main Render ----------
+    function renderAll() {
+      renderNavWorkspaceDropdown();
+      renderNavState();
+      syncMobileThemeControls();
+      if (state.page === 'dashboard') renderDashboard();
+      else if (state.page === 'chat') renderFullChatPage();
+      else if (state.page === 'survey') renderDedicatedSurveyPage();
+      else renderWorkspace();
+      renderCornerDock();
+      renderMobileBottomBar();
+      bindCustomDropdowns(document);
+      window.lucide?.createIcons();
+      renderComparisonLineChart();
+    }
+
+    function renderNavWorkspaceDropdown() {
+      const mount = document.getElementById('nav-workspace-dd-mount');
+      if (!mount) return;
+      const active = getActiveProject();
+      const opts = [
+        ...state.projects.map(p => {
+          const s = getProjectScore(p);
+          const v = getVerdict(s);
+          return { value: p.id, label: p.shortName || p.name, meta: `${s}/100`, dot: v.color };
+        }),
+        { value: '__new__', label: '+ Start New Workspace', meta: 'New' }
+      ];
+      mount.innerHTML = renderCustomDropdown({
+        id: 'nav-ws-switcher',
+        value: active.id,
+        options: opts,
+        minWidth: 'min-w-[152px]',
+        triggerClass: state.page === 'workspace' ? 'nav-active-pill py-1.5' : 'btn-ghost py-1.5',
+        onSelect: (val) => {
+          if (val === '__new__') { openDedicatedSurvey(true); return; }
+          state.activeProjectId = val;
+          state.coachMentionId = val;
+          state.page = 'workspace';
+          renderAll();
+          showToast(`Switched to ${getActiveProject().shortName}`, 'brand');
+        }
+      });
+    }
+
+    function renderNavState() {
+      const nd = document.getElementById('nav-dashboard');
+      const nc = document.getElementById('nav-chat');
+      const ns = document.getElementById('nav-survey-trigger');
+      nd.className = `rounded-xl px-3 py-1.5 text-xs font-semibold transition ${state.page === 'dashboard' ? 'nav-active-pill' : 'text-sec hover:text-pri'}`;
+      if (nc) nc.className = `rounded-xl px-3 py-1.5 text-xs font-semibold transition flex items-center gap-1.5 ${state.page === 'chat' ? 'nav-active-pill' : 'text-sec hover:text-pri'}`;
+      ns.className = `rounded-xl px-3 py-1.5 text-xs font-semibold transition flex items-center gap-1.5 ${state.page === 'survey' ? 'nav-active-pill' : 'text-sec hover:text-pri'}`;
+      const fab = document.getElementById('fab-ai-coach');
+      if (fab) fab.classList.toggle('hidden', state.page === 'chat');
+    }
+
+    function syncMobileThemeControls() {
+      const icon = document.getElementById('mob-theme-icon');
+      if (icon) icon.setAttribute('data-lucide', state.theme === 'dark' ? 'sun' : 'moon');
+      const md = document.getElementById('mob-theme-dark');
+      const ml = document.getElementById('mob-theme-light');
+      if (md && ml) {
+        md.className = `seg-btn ${state.theme === 'dark' ? 'seg-btn-active' : ''}`;
+        ml.className = `seg-btn ${state.theme === 'light' ? 'seg-btn-active' : ''}`;
+      }
+    }
+
+    function renderMobileBottomBar() {
+      const bar = document.getElementById('mobile-bottom-bar');
+      if (state.page === 'workspace') { bar.classList.remove('hidden'); bar.classList.add('flex'); }
+      else { bar.classList.add('hidden'); bar.classList.remove('flex'); }
+      document.querySelectorAll('.mob-tab').forEach(btn => {
+        btn.style.color = btn.dataset.mobTab === state.activeTab ? 'var(--brand-soft-fg)' : 'var(--text-muted)';
+      });
+    }
+
+    function generateSystemWorkspaceName(ideaText) {
+      const clean = (ideaText || '').trim();
+      const low = clean.toLowerCase();
+      if (low.includes('cold brew') || low.includes('coffee')) return { shortName: 'BrewLoop', name: 'BrewLoop — Local Cold Brew Refills' };
+      if (low.includes('dental') || low.includes('clinic')) return { shortName: 'DentFlow', name: 'DentFlow — Clinic Inventory Tracker' };
+      if (low.includes('voice') || low.includes('contractor') || low.includes('electrician')) return { shortName: 'QuotePulse', name: 'QuotePulse — Voice CRM for Contractors' };
+      const words = clean.replace(/[^a-zA-Z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length > 3);
+      const base = words[0] ? (words[0][0].toUpperCase() + words[0].slice(1, 9)) : 'Venture';
+      const shortName = base + 'Lab';
+      const subtitle = clean.length > 42 ? clean.slice(0, 42) + '...' : (clean || 'New Validation Project');
+      return { shortName, name: `${shortName} — ${subtitle}` };
+    }
+
+    // ---------- Dashboard (Agent Prompt Bar + Scrollable Workspaces Below) ----------
+    function getActiveThread() {
+      return state.chatThreads.find(t => t.id === state.activeThreadId) || state.chatThreads[0];
+    }
+
+    function startNewChatFromPrompt(initialPrompt = '') {
+      const clean = (initialPrompt || '').trim();
+      const newId = 't' + Date.now();
+      const title = clean ? (clean.length > 36 ? clean.slice(0, 36) + '...' : clean) : 'New Idea Chat';
+      const newThread = {
+        id: newId,
+        title,
+        updated: 'Just now',
+        mentionId: state.activeProjectId,
+        ideaSeed: clean || getActiveProject().name,
+        messages: []
+      };
+      state.chatThreads.unshift(newThread);
+      state.activeThreadId = newId;
+      state.coachMentionId = newThread.mentionId;
+      if (clean) {
+        state.survey.ideaText = clean;
+        newThread.messages.push({ id: 'u' + Date.now(), role: 'user', text: clean });
+        state.coachThinking = true;
+      }
+      state.page = 'chat';
+      renderAll();
+
+      if (clean) {
+        setTimeout(() => {
+          state.coachThinking = false;
+          newThread.messages.push({
+            id: 'a' + Date.now(),
+            role: 'ai',
+            time: 'Just now',
+            mode: 'Challenge',
+            contextUsed: 'New Idea Discovery',
+            text: `Interesting direction! Before we score this idea, who is the exact person feeling this pain most today, and what workaround are they currently paying for or hacking together?`,
+            card: {
+              type: 'survey',
+              title: 'Ready when you are',
+              body: 'Reply normally here to explore your idea further, or jump straight into the 3-question precision survey whenever you want to generate your workspace.',
+              meta: 'Step 2 · Assessment',
+              applied: false
+            }
+          });
+          renderAll();
+        }, 520);
+      }
+    }
+
+    function renderDashboard() {
+      const main = document.getElementById('main-content');
+      const verified = totalVerifiedEvidence();
+
+      main.innerHTML = `
+        <div class="mx-auto max-w-5xl space-y-8 py-3 sm:py-5 animate-in">
+          <!-- Clean Prompt Bar -> Launches Dedicated Full-Screen Chat Page -->
+          <section class="mx-auto max-w-2xl text-center">
+            <span class="inline-flex items-center rounded-full px-3 py-1 text-[11px] font-semibold pill-brand mb-3.5">
+              100-Point Precision Startup Validation
+            </span>
+            <h1 class="text-2xl sm:text-4xl font-bold tracking-tight text-pri">Score & prove your startup idea.</h1>
+            <p class="mt-2 text-xs sm:text-sm text-sec">Start a full-screen conversation about your idea—then move smoothly to your assessment and workspace.</p>
+
+            <form id="dash-chat-form" class="mt-6 rounded-3xl prism-card p-3.5 text-left">
+              <textarea id="first-idea-input" rows="3" required placeholder="e.g. A WhatsApp voice-note assistant that turns job-site voice memos into client quotes for solo contractors..." class="w-full resize-none bg-transparent p-2 text-sm text-pri focus:outline-none"></textarea>
+              <div class="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-def pt-3">
+                <span class="text-[11px] text-mut">Opens dedicated full-screen chat · 100% Free</span>
+                <button type="submit" class="btn-brand inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold">
+                  <span>Start Chat</span>
+                  <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+                </button>
+              </div>
+            </form>
+
+            <div class="mt-3.5 flex flex-wrap items-center justify-center gap-2">
+              <button data-sample-idea="Voice CRM for solo electricians who lose quotes on WhatsApp" class="sample-idea-chip rounded-full px-3.5 py-1.5 text-xs font-medium btn-ghost">Voice CRM for solo contractors</button>
+              <button data-sample-idea="Weekly zero-waste cold brew bottle refill for apartment buildings" class="sample-idea-chip rounded-full px-3.5 py-1.5 text-xs font-medium btn-ghost">Local cold-brew refills</button>
+              <button data-sample-idea="Automated inventory tracker for small dental clinics" class="sample-idea-chip rounded-full px-3.5 py-1.5 text-xs font-medium btn-ghost">Dental clinic inventory tracker</button>
+            </div>
+          </section>
+
+          <!-- Scrollable Workspaces Shelf Directly Below Prompt Bar -->
+          <section class="space-y-3.5 pt-2">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <h2 class="text-sm font-bold text-pri">Your Workspaces <span class="mono text-xs text-mut font-normal">(${state.projects.length})</span></h2>
+                <p class="text-xs text-mut">Scroll horizontally to jump back into any active project</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button id="shelf-prev" class="btn-ghost flex h-8 w-8 items-center justify-center rounded-xl" aria-label="Scroll left">
+                  <i data-lucide="chevron-left" class="h-4 w-4"></i>
+                </button>
+                <button id="shelf-next" class="btn-ghost flex h-8 w-8 items-center justify-center rounded-xl" aria-label="Scroll right">
+                  <i data-lucide="chevron-right" class="h-4 w-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <div id="workspaces-shelf" class="ws-scroll-shelf flex gap-3.5 overflow-x-auto pb-3 snap-x snap-mandatory">
+              ${state.projects.map(p => {
+                const isPrimary = p.id === 'p1';
+                const pScore = getProjectScore(p);
+                const pVerdict = getVerdict(pScore);
+                return `
+                  <div class="snap-start shrink-0 w-[276px] sm:w-[320px] rounded-3xl prism-card prism-card-interactive p-5 flex flex-col justify-between gap-4">
+                    <div class="space-y-3">
+                      <div class="flex items-start justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                          <div class="relative flex items-center justify-center">
+                            ${renderRingSVG(pScore, pVerdict, 48)}
+                            <span class="absolute mono text-[11px] font-bold text-pri tabular-nums">${pScore}</span>
+                          </div>
+                          <div>
+                            <span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${pVerdict.pill}">${pVerdict.label}</span>
+                            <div class="text-[11px] text-mut mt-1">Phase: ${esc(p.phase)}</div>
+                          </div>
+                        </div>
+                        <button data-archive-id="${p.id}" class="btn-archive-proj rounded-lg p-1.5 text-mut hover:text-pri transition" title="Archive workspace">
+                          <i data-lucide="archive" class="h-3.5 w-3.5"></i>
+                        </button>
+                      </div>
+                      <div>
+                        <h3 class="text-sm font-bold text-pri leading-snug">${esc(p.name)}</h3>
+                        <p class="mt-1.5 text-xs text-sec line-clamp-2">${esc(p.nextAction)}</p>
+                      </div>
+                    </div>
+                    <div class="flex items-center justify-between border-t border-def pt-3.5 text-xs tabular-nums">
+                      <span class="text-mut">${isPrimary ? state.hypotheses.length + ' risks · ' + verified + ' verified' : '3 risks · active'}</span>
+                      <button data-open-proj="${p.id}" class="btn-open-proj inline-flex items-center gap-1 font-semibold hover:underline" style="color: var(--brand-soft-fg);">
+                        <span>Open</span><i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+                      </button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </section>
+        </div>
+      `;
+
+      const inputEl = document.getElementById('first-idea-input');
+      document.getElementById('dash-chat-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        startNewChatFromPrompt(inputEl.value.trim());
+      });
+      inputEl?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          startNewChatFromPrompt(inputEl.value.trim());
+        }
+      });
+      document.querySelectorAll('.sample-idea-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (inputEl) { inputEl.value = btn.dataset.sampleIdea; inputEl.focus(); }
+        });
+      });
+      document.getElementById('shelf-prev')?.addEventListener('click', () => document.getElementById('workspaces-shelf')?.scrollBy({ left: -330, behavior: 'smooth' }));
+      document.getElementById('shelf-next')?.addEventListener('click', () => document.getElementById('workspaces-shelf')?.scrollBy({ left: 330, behavior: 'smooth' }));
+      document.querySelectorAll('.btn-open-proj').forEach(btn => {
+        btn.addEventListener('click', () => { state.activeProjectId = btn.dataset.openProj; state.coachMentionId = btn.dataset.openProj; state.page = 'workspace'; renderAll(); });
+      });
+      document.querySelectorAll('.btn-archive-proj').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.pendingArchiveId = btn.dataset.archiveId;
+          const p = state.projects.find(x => x.id === state.pendingArchiveId);
+          document.getElementById('confirm-msg').textContent = `Archive "${p?.name}"? You can view and restore it anytime under Settings → Archived Workspaces.`;
+          document.getElementById('confirm-overlay').classList.remove('hidden');
+        });
+      });
+    }
+
+    // ---------- Dedicated Full-Screen Chat Page (Gemini / Claude / ChatGPT Style) ----------
+    function renderMessageBubbleHtml(m) {
+      if (m.role === 'user') {
+        return `
+          <div class="flex justify-end animate-in">
+            <div class="max-w-[82%] rounded-2xl rounded-br-md px-4 py-3 text-xs sm:text-sm font-medium btn-brand leading-relaxed">${esc(m.text)}</div>
+          </div>
+        `;
+      }
+      const c = m.card;
+      return `
+        <div class="space-y-2 animate-in">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="flex h-6 w-6 items-center justify-center rounded-lg btn-brand text-[10px] font-bold">IE</span>
+              <span class="text-xs font-bold text-pri">Validation Coach</span>
+              <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold pill-unverified">Unverified AI</span>
+            </div>
+            <span class="text-[10px] text-mut">${esc(m.time || 'Now')}</span>
+          </div>
+          <div class="rounded-2xl rounded-tl-md border border-def p-4 space-y-3" style="background-color: var(--bg-elevated);">
+            ${m.contextUsed ? `
+              <div class="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[10px] font-medium pill-neutral">
+                <i data-lucide="layers" class="h-3 w-3"></i>
+                <span>${esc(m.contextUsed)}</span>
+              </div>
+            ` : ''}
+            <p class="text-xs sm:text-sm text-pri leading-relaxed">${esc(m.text)}</p>
+            ${c ? `
+              <div class="rounded-xl border border-def p-3.5 subtle-bg space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-bold text-pri">${esc(c.title)}</span>
+                  <span class="mono text-[10px] text-mut">${esc(c.meta)}</span>
+                </div>
+                <p class="text-xs text-sec leading-relaxed">${esc(c.body)}</p>
+                <div class="flex flex-wrap items-center gap-2 pt-1">
+                  ${c.type === 'survey' ? `
+                    <button type="button" data-card-act="go-survey" data-msg-id="${m.id}" class="coach-card-btn btn-brand inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold">
+                      <span>Continue to Survey Page</span>
+                      <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+                    </button>
+                  ` : ''}
+                  ${c.type === 'hypothesis' ? `
+                    <button type="button" data-card-act="add-hyp" data-msg-id="${m.id}" class="coach-card-btn ${c.applied ? 'pill-verified' : 'btn-brand'} inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-semibold" ${c.applied ? 'disabled' : ''}>
+                      <i data-lucide="${c.applied ? 'check' : 'plus'}" class="h-3 w-3"></i>
+                      <span>${c.applied ? 'Added to Risk Board' : 'Add to Risk Board'}</span>
+                    </button>
+                  ` : ''}
+                  ${c.type === 'script' ? `
+                    <button type="button" data-card-act="copy-script" data-msg-id="${m.id}" class="coach-card-btn btn-brand inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-semibold">
+                      <i data-lucide="copy" class="h-3 w-3"></i><span>Copy Outreach Script</span>
+                    </button>
+                  ` : ''}
+                  ${c.type === 'experiment' ? `
+                    <button type="button" data-card-act="add-exp" data-msg-id="${m.id}" class="coach-card-btn ${c.applied ? 'pill-verified' : 'btn-brand'} inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-semibold" ${c.applied ? 'disabled' : ''}>
+                      <i data-lucide="${c.applied ? 'check' : 'flask-conical'}" class="h-3 w-3"></i>
+                      <span>${c.applied ? 'Experiment Created' : 'Create Experiment'}</span>
+                    </button>
+                  ` : ''}
+                  ${c.type === 'log' ? `
+                    <button type="button" data-card-act="open-log" data-msg-id="${m.id}" class="coach-card-btn btn-brand inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-semibold">
+                      <i data-lucide="plus" class="h-3 w-3"></i><span>Log Customer Quote</span>
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function bindChatCardActions(root, onAfter) {
+      root.querySelectorAll('.coach-card-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const act = btn.dataset.cardAct;
+          const thread = getActiveThread();
+          const msg = thread.messages.find(x => x.id === btn.dataset.msgId);
+          if (!msg || !msg.card) return;
+          if (act === 'go-survey') {
+            state.survey.ideaText = thread.ideaSeed || thread.title;
+            closeDrawer();
+            openDedicatedSurvey(true);
+            return;
+          }
+          if (act === 'add-hyp') {
+            state.hypotheses.unshift({ id: 'h' + Date.now(), statement: msg.card.body, category: 'Viability', impact: 3, uncertainty: 3, status: 'Unverified', verifiedCount: 0, unverifiedCount: 0 });
+            msg.card.applied = true;
+            showToast('Hypothesis added to your Risk Board', 'verified');
+          } else if (act === 'add-exp') {
+            state.experiments.unshift({ id: 'e' + Date.now(), title: msg.card.title, template: 'Pre-Order / Deposit Test', hypothesisId: state.hypotheses[0]?.id || 'h2', status: 'Planned', target: '3 of 5 commit deposit', outreach: "Hey [Name] — testing a manual pilot this week. Want to try it?", questions: ['Would you pay for this?', 'What is missing?'] });
+            msg.card.applied = true;
+            showToast('Experiment created', 'verified');
+          } else if (act === 'copy-script') {
+            if (navigator.clipboard?.writeText) navigator.clipboard.writeText(msg.card.body).catch(() => {});
+            else { const ta = document.createElement('textarea'); ta.value = msg.card.body; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+            showToast('Outreach script copied', 'verified');
+          } else if (act === 'open-log') {
+            closeDrawer(); openQuickLog(); return;
+          }
+          if (onAfter) onAfter();
+        });
+      });
+    }
+
+    function renderFullChatPage() {
+      const main = document.getElementById('main-content');
+      const thread = getActiveThread();
+      const mentioned = state.projects.find(p => p.id === (thread.mentionId || state.coachMentionId)) || getActiveProject();
+      const threadOptions = state.chatThreads.map(t => ({ value: t.id, label: t.title, meta: t.updated }));
+
+      main.innerHTML = `
+        <div class="flex gap-5 h-[calc(100vh-118px)] min-h-[560px] animate-in">
+          <!-- Left Chat History Sidebar (Desktop) -->
+          <aside class="desktop-only hidden lg:flex w-64 shrink-0 flex-col rounded-3xl prism-card p-3.5 justify-between overflow-hidden">
+            <div class="flex flex-col min-h-0 space-y-3">
+              <button id="fullchat-new-btn" class="btn-brand w-full flex items-center justify-center gap-2 rounded-2xl py-2.5 text-xs font-semibold">
+                <i data-lucide="plus" class="h-4 w-4"></i>
+                <span>New Chat</span>
+              </button>
+
+              <div class="text-[10px] font-bold uppercase tracking-widest text-mut px-2 pt-1">Recent Conversations</div>
+              <div class="flex-1 overflow-y-auto space-y-1 pr-0.5">
+                ${state.chatThreads.map(t => {
+                  const active = t.id === thread.id;
+                  return `
+                    <button data-thread-id="${t.id}" class="fullchat-thread-btn w-full text-left rounded-xl px-3 py-2.5 transition ${active ? 'nav-active-pill' : 'hover:bg-white/5'}">
+                      <div class="text-xs font-semibold text-pri truncate">${esc(t.title)}</div>
+                      <div class="flex items-center justify-between text-[10px] text-mut mt-0.5">
+                        <span>${t.messages.length} msgs</span>
+                        <span>${esc(t.updated)}</span>
+                      </div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-def">
+              <button id="fullchat-to-corner" class="btn-ghost w-full flex items-center justify-center gap-2 rounded-xl py-2 text-xs font-semibold">
+                <i data-lucide="minimize-2" class="h-3.5 w-3.5"></i>
+                <span>Minimize to Corner</span>
+              </button>
+            </div>
+          </aside>
+
+          <!-- Full-Height Claude / Gemini Style Chat Canvas -->
+          <section class="flex-1 min-w-0 flex flex-col rounded-3xl prism-card overflow-hidden">
+            <!-- Top Bar -->
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-def px-4 sm:px-6 py-3.5 shrink-0">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="h-2 w-2 rounded-full live-dot shrink-0" style="background-color: var(--verified-solid);"></span>
+                <h1 class="text-sm font-bold text-pri truncate">${esc(thread.title)}</h1>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <div class="mobile-block lg:hidden w-40">
+                  ${renderCustomDropdown({
+                    id: 'mob-thread-dd',
+                    value: thread.id,
+                    options: threadOptions,
+                    onSelect: (val) => { state.activeThreadId = val; renderAll(); }
+                  })}
+                </div>
+                <button id="fullchat-go-survey" class="btn-ghost inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold">
+                  <span>Continue to Survey</span>
+                  <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+                </button>
+                <button id="fullchat-min-top" class="btn-ghost flex h-8 w-8 items-center justify-center rounded-xl" title="Open in corner drawer">
+                  <i data-lucide="minimize-2" class="h-3.5 w-3.5"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Scrollable Message Stream -->
+            <div id="fullchat-stream" class="flex-1 overflow-y-auto px-4 sm:px-8 py-6">
+              <div class="mx-auto max-w-3xl space-y-5">
+                ${thread.messages.length === 0 ? `
+                  <div class="py-16 text-center space-y-3">
+                    <span class="inline-flex h-12 w-12 items-center justify-center rounded-2xl btn-brand text-sm font-bold">IE</span>
+                    <h2 class="text-xl font-bold text-pri">What are we validating today?</h2>
+                    <p class="text-xs sm:text-sm text-sec max-w-md mx-auto">Chat naturally about a brand-new startup idea, or tag an existing workspace with <strong>@</strong> to audit risks and draft outreach.</p>
+                  </div>
+                ` : thread.messages.map(renderMessageBubbleHtml).join('')}
+
+                ${state.coachThinking ? `
+                  <div class="space-y-2 animate-in">
+                    <div class="flex items-center gap-2 text-xs font-semibold" style="color: var(--brand-soft-fg);">
+                      <span class="h-2 w-2 rounded-full live-dot" style="background-color: var(--brand-solid);"></span>
+                      <span>Thinking with @${esc(mentioned.shortName)} context...</span>
+                    </div>
+                    <div class="rounded-2xl border border-def p-4 space-y-2 subtle-bg">
+                      <div class="h-3 w-2/3 rounded skeleton"></div>
+                      <div class="h-3 w-full rounded skeleton"></div>
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+
+            <!-- Pinned Bottom Floating Composer -->
+            <div class="border-t border-def px-4 sm:px-8 py-4 shrink-0" style="background-color: var(--bg-surface);">
+              <div class="mx-auto max-w-3xl relative space-y-2.5">
+                ${state.coachMentionPickerOpen ? `
+                  <div class="absolute bottom-full left-0 w-72 mb-2 rounded-2xl prism-select-menu p-2 space-y-1 z-50 animate-in">
+                    <div class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-mut">Mention a Workspace</div>
+                    ${state.projects.map(p => {
+                      const s = getProjectScore(p);
+                      const isSel = p.id === mentioned.id;
+                      return `
+                        <button type="button" data-fc-mention="${p.id}" class="fc-mention-btn prism-select-option w-full flex items-center justify-between rounded-xl px-2.5 py-2 text-xs ${isSel ? 'is-selected' : ''}">
+                          <span class="font-semibold">@${esc(p.shortName)}</span>
+                          <span class="mono text-[10px] text-mut">${s}/100</span>
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+                ` : ''}
+
+                <form id="fullchat-form" class="rounded-2xl border border-def p-2.5 space-y-2 input-field">
+                  <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+                    <div class="flex items-center gap-1.5">
+                      <button type="button" id="fc-toggle-mention" class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold pill-brand hover:opacity-90 transition">
+                        <span>@${esc(mentioned.shortName)}</span>
+                        <i data-lucide="chevron-down" class="h-3 w-3"></i>
+                      </button>
+                      <div class="seg-track">
+                        ${['Challenge', 'Script', 'Synthesize'].map(m => `
+                          <button type="button" data-fc-mode="${m}" class="fc-mode-btn seg-btn ${state.coachMode === m ? 'seg-btn-active' : ''}">${m}</button>
+                        `).join('')}
+                      </div>
+                    </div>
+                  </div>
+                  <div class="flex items-end gap-2">
+                    <textarea id="fullchat-input" rows="2" required placeholder="Message your validation coach about @${esc(mentioned.shortName)} or a new idea..." class="flex-1 resize-none bg-transparent px-2 py-1.5 text-sm text-pri focus:outline-none"></textarea>
+                    <button type="submit" class="btn-brand flex h-9 w-9 shrink-0 items-center justify-center rounded-xl" aria-label="Send message">
+                      <i data-lucide="arrow-up" class="h-4 w-4"></i>
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </section>
+        </div>
+      `;
+
+      const stream = document.getElementById('fullchat-stream');
+      if (stream) stream.scrollTop = stream.scrollHeight;
+
+      const sendFullChat = (text) => {
+        if (!text || state.coachThinking) return;
+        if (thread.messages.length === 0) {
+          thread.title = text.length > 36 ? text.slice(0, 36) + '...' : text;
+          thread.ideaSeed = text;
+          state.survey.ideaText = text;
+        }
+        state.coachMentionPickerOpen = false;
+        thread.messages.push({ id: 'u' + Date.now(), role: 'user', text });
+        thread.updated = 'Just now';
+        state.coachThinking = true;
+        renderAll();
+
+        setTimeout(() => {
+          state.coachThinking = false;
+          const userCount = thread.messages.filter(x => x.role === 'user').length;
+          if (userCount >= 2 && thread.messages[0]?.role === 'user') {
+            thread.messages.push({
+              id: 'a' + Date.now(),
+              role: 'ai',
+              time: 'Just now',
+              mode: state.coachMode,
+              contextUsed: `@${mentioned.shortName} · Ready for Assessment`,
+              text: 'Great clarity—I have what I need to calibrate your 100-point scorecard. Continue to the dedicated survey page whenever you are ready, or keep chatting here.',
+              card: {
+                type: 'survey',
+                title: 'Move to Dedicated Survey Page',
+                body: 'Answer 3 quick precision questions to automatically create your named workspace and scorecard.',
+                meta: 'Next Step',
+                applied: false
+              }
+            });
+          } else {
+            thread.messages.push(buildCoachReply(text, state.coachMode, mentioned));
+          }
+          renderAll();
+        }, 550);
+      };
+
+      document.getElementById('fullchat-new-btn')?.addEventListener('click', () => startNewChatFromPrompt(''));
+      document.querySelectorAll('.fullchat-thread-btn').forEach(btn => {
+        btn.addEventListener('click', () => { state.activeThreadId = btn.dataset.threadId; renderAll(); });
+      });
+      const minimizeToCorner = () => { state.page = 'workspace'; renderAll(); openAIChatDrawer(); };
+      document.getElementById('fullchat-to-corner')?.addEventListener('click', minimizeToCorner);
+      document.getElementById('fullchat-min-top')?.addEventListener('click', minimizeToCorner);
+      document.getElementById('fullchat-go-survey')?.addEventListener('click', () => {
+        state.survey.ideaText = thread.ideaSeed || thread.title;
+        openDedicatedSurvey(true);
+      });
+      document.getElementById('fc-toggle-mention')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.coachMentionPickerOpen = !state.coachMentionPickerOpen;
+        renderAll();
+      });
+      document.querySelectorAll('.fc-mention-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          thread.mentionId = btn.dataset.fcMention;
+          state.coachMentionId = btn.dataset.fcMention;
+          state.coachMentionPickerOpen = false;
+          renderAll();
+        });
+      });
+      document.querySelectorAll('.fc-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => { state.coachMode = btn.dataset.fcMode; renderAll(); });
+      });
+
+      const fcInput = document.getElementById('fullchat-input');
+      document.getElementById('fullchat-form')?.addEventListener('submit', (e) => { e.preventDefault(); sendFullChat(fcInput.value.trim()); });
+      fcInput?.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendFullChat(fcInput.value.trim()); } });
+      bindChatCardActions(main, () => renderAll());
+    }
+
+    // ---------- Dedicated Full-Page Idea Assessment (Not a Popup!) ----------
+    function openDedicatedSurvey(reset = false) {
+      if (reset) {
+        state.survey.step = 0;
+        state.survey.answers = {};
+        state.survey.customInputOpen = false;
+        state.survey.loadingAI = false;
+        if (state.survey.aiBranchInserted) {
+          state.survey.steps = state.survey.steps.filter(s => s.id !== 'ai_custom_branch');
+          state.survey.aiBranchInserted = false;
+        }
+      }
+      state.survey.docked = false;
+      state.page = 'survey';
+      renderAll();
+    }
+
+    function dockSurvey() {
+      state.survey.docked = true;
+      state.page = 'workspace';
+      renderAll();
+      showToast('Assessment paused — resume anytime from the bottom-right dock', 'brand');
+    }
+
+    function renderCornerDock() {
+      const dock = document.getElementById('corner-dock');
+      if (!state.survey.docked || state.page === 'survey') { dock.classList.add('hidden'); return; }
+      const total = state.survey.steps.length;
+      const pct = Math.max(20, Math.round((state.survey.step / total) * 100));
+      const nextQ = state.survey.steps[state.survey.step]?.question || 'Finish assessment';
+      document.getElementById('dock-progress-bar').style.width = `${pct}%`;
+      document.getElementById('dock-title').textContent = `Assessment ${pct}%`;
+      document.getElementById('dock-next').textContent = `Next: ${nextQ}`;
+      dock.classList.remove('hidden');
+    }
+
+    function renderDedicatedSurveyPage() {
+      const main = document.getElementById('main-content');
+      const total = state.survey.steps.length;
+      const idx = state.survey.step;
+      const pct = idx >= total ? 100 : Math.round(((idx + 1) / total) * 100);
+
+      let innerHtml = '';
+      if (state.survey.loadingAI) {
+        innerHtml = `
+          <div class="space-y-4 py-6">
+            <div class="flex items-center gap-2 text-xs font-semibold" style="color: var(--brand-soft-fg);">
+              <span class="h-2 w-2 rounded-full live-dot" style="background-color: var(--verified-solid);"></span>
+              <span>Generating tailored scenarios for your custom answer...</span>
+            </div>
+            <div class="h-7 w-3/4 rounded-xl skeleton"></div>
+            <div class="space-y-3 pt-2">
+              <div class="h-16 w-full rounded-2xl skeleton"></div>
+              <div class="h-16 w-full rounded-2xl skeleton"></div>
+              <div class="h-16 w-full rounded-2xl skeleton"></div>
+            </div>
+          </div>
+        `;
+      } else if (idx >= total) {
+        const sc = computeScorecard();
+        innerHtml = `
+          <div class="py-10 text-center space-y-5 animate-in">
+            <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl pill-verified">
+              <i data-lucide="check" class="h-7 w-7"></i>
+            </div>
+            <div>
+              <span class="inline-block rounded-full px-3 py-1 text-xs font-bold ${sc.verdict.pill} mb-2">Baseline Score: ${sc.total}/100 · ${sc.verdict.label}</span>
+              <h2 class="text-2xl font-bold text-pri">${esc(generateSystemWorkspaceName(state.survey.ideaText).shortName)} is Ready</h2>
+              <p class="mt-2 text-sm text-sec max-w-md mx-auto">We named your workspace <strong>${esc(generateSystemWorkspaceName(state.survey.ideaText).name)}</strong> based on your idea—you can rename it anytime inside the workspace.</p>
+            </div>
+            <button id="btn-finish-survey" class="btn-brand rounded-2xl px-6 py-3 text-sm font-semibold">Open Validation Workspace →</button>
+          </div>
+        `;
+      } else {
+        const step = state.survey.steps[idx];
+        innerHtml = `
+          <div class="space-y-6 animate-in">
+            <div>
+              ${step.aiGenerated ? `<span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold pill-verified mb-2.5">Tailored Scenarios</span>` : ''}
+              <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-pri">${esc(step.question)}</h1>
+              <p class="mt-2 text-sm text-sec">${esc(step.helper)}</p>
+            </div>
+
+            <div class="space-y-3">
+              ${step.options.map(opt => `
+                <button data-opt-key="${opt.key}" data-opt-label="${esc(opt.label)}" class="survey-option w-full rounded-2xl p-4 text-left flex items-start gap-3.5">
+                  <span class="mono mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-def text-xs font-bold text-mut">${opt.key}</span>
+                  <div>
+                    <div class="text-sm sm:text-base font-semibold text-pri">${esc(opt.label)}</div>
+                    <div class="text-xs text-mut mt-0.5">${esc(opt.desc)}</div>
+                  </div>
+                </button>
+              `).join('')}
+            </div>
+
+            <div class="pt-1">
+              ${!state.survey.customInputOpen ? `
+                <button id="btn-survey-custom" class="text-xs font-semibold hover:underline" style="color: var(--brand-soft-fg);">
+                  Something else... (generate custom scenarios)
+                </button>
+              ` : `
+                <div class="rounded-2xl border border-def p-4 space-y-3 subtle-bg">
+                  <label class="block text-xs font-semibold text-pri">Describe your specific situation:</label>
+                  <input id="survey-custom-input" type="text" placeholder="e.g. Selling directly to university student clubs" class="w-full rounded-xl px-3.5 py-2.5 text-sm input-field" />
+                  <div class="flex justify-end gap-2">
+                    <button id="btn-cancel-custom" class="btn-ghost rounded-xl px-3.5 py-2 text-xs font-semibold">Cancel</button>
+                    <button id="btn-submit-custom" class="btn-brand rounded-xl px-4 py-2 text-xs font-semibold">Generate Scenarios →</button>
+                  </div>
+                </div>
+              `}
+            </div>
+          </div>
+        `;
+      }
+
+      main.innerHTML = `
+        <div class="mx-auto max-w-2xl py-4 sm:py-8 space-y-6 animate-in">
+          <!-- Dedicated Page Top Progress Bar -->
+          <div class="flex items-center justify-between gap-4">
+            <button id="survey-back-btn" class="btn-ghost flex h-9 w-9 shrink-0 items-center justify-center rounded-xl disabled:opacity-30" ${idx === 0 ? 'disabled' : ''} aria-label="Previous question">
+              <i data-lucide="arrow-left" class="h-4 w-4"></i>
+            </button>
+            <div class="flex-1">
+              <div class="flex items-center justify-between text-xs font-medium text-mut mb-1.5 tabular-nums">
+                <span>${idx >= total ? 'Assessment Complete' : `Question ${idx + 1} of ${total}`}</span>
+                <span class="font-bold text-pri">${pct}%</span>
+              </div>
+              <div class="h-2 w-full rounded-full subtle-bg overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-300" style="background: linear-gradient(90deg, var(--brand-start), var(--verified-solid)); width: ${pct}%;"></div>
+              </div>
+            </div>
+            <button id="survey-pause-link" class="btn-ghost rounded-xl px-3 py-2 text-xs font-semibold shrink-0">Pause & Dock</button>
+          </div>
+
+          <!-- Dedicated Question Card -->
+          <div class="rounded-3xl prism-card p-6 sm:p-8">
+            ${innerHtml}
+          </div>
+
+          <div class="flex items-center justify-between text-xs text-mut px-1">
+            <span>Idea: <strong class="text-sec">${esc(state.survey.ideaText)}</strong></span>
+            <span class="hidden sm:inline">Press keys <kbd class="mono rounded border border-def px-1.5 py-0.5 text-[10px]">1</kbd>–<kbd class="mono rounded border border-def px-1.5 py-0.5 text-[10px]">4</kbd> to select</span>
+          </div>
+        </div>
+      `;
+
+      // Bind dedicated survey page events
+      document.getElementById('survey-back-btn')?.addEventListener('click', () => {
+        if (state.survey.step > 0) { state.survey.step -= 1; state.survey.customInputOpen = false; renderAll(); }
+      });
+      document.getElementById('survey-pause-link')?.addEventListener('click', dockSurvey);
+      document.getElementById('btn-finish-survey')?.addEventListener('click', () => {
+        const gen = generateSystemWorkspaceName(state.survey.ideaText);
+        const newId = 'p' + Date.now();
+        state.projects.unshift({
+          id: newId,
+          shortName: gen.shortName,
+          name: gen.name,
+          phase: 'Clarify',
+          score: computeScorecard().total,
+          nextAction: 'Review baseline scorecard and test your riskiest assumption',
+          brief: {
+            problem: state.survey.ideaText,
+            customer: state.survey.answers.customer || 'Early adopters',
+            solution: state.survey.ideaText,
+            differentiator: 'Focused validation-first execution',
+            metric: '5 real-world customer confirmations',
+            model: 'To be validated',
+            channels: 'Direct outreach & niche communities'
+          }
+        });
+        state.activeProjectId = newId;
+        state.coachMentionId = newId;
+        state.dashChat = [];
+        state.survey.docked = false;
+        state.page = 'workspace';
+        state.activeTab = 'scorecard';
+        renderAll();
+        showToast(`Workspace "${gen.shortName}" created — click the pencil icon to rename anytime`, 'verified');
+      });
+
+      const step = state.survey.steps[idx];
+      if (step) {
+        document.querySelectorAll('.survey-option').forEach(btn => {
+          btn.addEventListener('click', () => {
+            btn.classList.add('selected');
+            state.survey.answers[step.id] = btn.dataset.optLabel;
+            state.survey.customInputOpen = false;
+            setTimeout(() => { state.survey.step += 1; renderAll(); }, 180);
+          });
+        });
+        document.getElementById('btn-survey-custom')?.addEventListener('click', () => { state.survey.customInputOpen = true; renderAll(); document.getElementById('survey-custom-input')?.focus(); });
+        document.getElementById('btn-cancel-custom')?.addEventListener('click', () => { state.survey.customInputOpen = false; renderAll(); });
+        document.getElementById('btn-submit-custom')?.addEventListener('click', () => {
+          const customVal = document.getElementById('survey-custom-input').value.trim() || 'A niche local community';
+          state.survey.answers[step.id] = customVal;
+          state.survey.customInputOpen = false;
+          state.survey.loadingAI = true;
+          renderAll();
+          setTimeout(() => {
+            state.survey.loadingAI = false;
+            if (!state.survey.aiBranchInserted) {
+              state.survey.steps.splice(state.survey.step + 1, 0, {
+                id: 'ai_custom_branch',
+                aiGenerated: true,
+                question: `How can you reach "${customVal}" for 5 quick conversations?`,
+                helper: 'Generated dynamically from your custom input.',
+                options: [
+                  { key: '1', label: 'Direct warm introductions', desc: 'Message 5 people you already know in this niche' },
+                  { key: '2', label: 'Niche online community or Discord', desc: 'Post a non-salesy question to spark replies' },
+                  { key: '3', label: 'In-person where they gather', desc: 'Campus hubs, meetups, or local venues' }
+                ]
+              });
+              state.survey.aiBranchInserted = true;
+            }
+            state.survey.step += 1;
+            renderAll();
+          }, 650);
+        });
+      }
+    }
+
+    // ---------- Universal 3-Phase Workspace ----------
+    const phases = [
+      {
+        label: '1. CLARIFY',
+        items: [
+          { id: 'scorecard', name: 'Validation Score', icon: 'gauge', done: () => computeScorecard().total >= 70, badge: () => `${computeScorecard().total}` },
+          { id: 'overview', name: 'Idea Brief', icon: 'file-text', done: () => true, badge: () => '' },
+          { id: 'hypotheses', name: 'Hypotheses & Risks', icon: 'shield-alert', done: () => state.hypotheses.length > 0, badge: () => String(state.hypotheses.length) }
+        ]
+      },
+      {
+        label: '2. TEST',
+        items: [
+          { id: 'plan', name: 'Validation Plan', icon: 'compass', done: () => true, badge: () => '2' },
+          { id: 'experiments', name: 'Experiments', icon: 'flask-conical', done: () => state.experiments.length > 0, badge: () => String(state.experiments.length) },
+          { id: 'evidence', name: 'Evidence Vault', icon: 'database', done: () => totalVerifiedEvidence() > 0, badge: () => `${totalVerifiedEvidence()}✓` }
+        ]
+      },
+      {
+        label: '3. DECIDE',
+        items: [
+          { id: 'insights', name: 'Insights', icon: 'lightbulb', done: () => false, badge: () => '' },
+          { id: 'decision', name: 'Decision & Report', icon: 'check-circle-2', done: () => false, badge: () => '' }
+        ]
+      }
+    ];
+
+    function renderWorkspace() {
+      const main = document.getElementById('main-content');
+      const proj = getActiveProject();
+      const allViewOptions = [
+        ...phases.flatMap(ph => ph.items.map(it => ({ value: it.id, label: `${ph.label.split(' ')[1]} · ${it.name}` }))),
+        { value: 'settings', label: 'Account · Profile, Archived & Settings' }
+      ];
+      const padClass = state.sidebarPinned ? 'lg:pl-[256px]' : 'lg:pl-[82px]';
+
+      main.innerHTML = `
+        <!-- Floating Expandable Apple Glassmorphism Left Sidebar -->
+        <aside id="apple-sidebar" class="desktop-only hidden lg:flex apple-glass-rail ${state.sidebarPinned ? 'is-pinned' : ''} p-2.5 justify-between">
+          <div class="space-y-4 overflow-y-auto overflow-x-hidden pr-0.5">
+            <div class="pb-2 border-b border-def">
+              <button id="btn-pin-sidebar" class="w-full flex items-center gap-3 rounded-xl px-2.5 py-2 text-xs text-mut hover:text-pri hover:bg-white/10 transition" title="${state.sidebarPinned ? 'Collapse sidebar' : 'Pin sidebar open'}">
+                <i data-lucide="${state.sidebarPinned ? 'panel-left-close' : 'panel-left-open'}" class="h-4 w-4 shrink-0"></i>
+                <span class="rail-label text-[10px] font-bold uppercase tracking-widest">${state.sidebarPinned ? 'Collapse' : 'Pin Sidebar'}</span>
+              </button>
+            </div>
+
+            ${phases.map((ph, pIdx) => `
+              <div>
+                ${pIdx > 0 ? '<div class="rail-phase-divider"></div>' : ''}
+                <div class="rail-phase-title px-2.5 mb-1.5 text-[10px] font-bold uppercase tracking-widest text-mut">${ph.label}</div>
+                <div class="space-y-1">
+                  ${ph.items.map(it => {
+                    const active = it.id === state.activeTab;
+                    const badge = it.badge();
+                    return `
+                      <button data-ws-tab="${it.id}" title="${it.name}" class="ws-tab-btn w-full flex items-center justify-between rounded-xl px-2.5 py-2 text-xs transition ${active ? 'nav-active-pill font-bold' : 'text-sec hover:text-pri hover:bg-white/5 font-medium'}">
+                        <span class="flex items-center gap-3 min-w-0">
+                          <i data-lucide="${it.icon}" class="h-4 w-4 shrink-0" style="color: ${active ? 'var(--brand-soft-fg)' : 'var(--text-muted)'};"></i>
+                          <span class="rail-label truncate">${it.name}</span>
+                        </span>
+                        <span class="rail-meta flex items-center gap-1.5 shrink-0">
+                          ${badge ? `<span class="mono text-[11px] text-mut tabular-nums">${badge}</span>` : ''}
+                          ${it.done() ? `<span class="h-1.5 w-1.5 rounded-full" style="background-color: var(--verified-solid);"></span>` : ''}
+                        </span>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Sidebar Bottom Utility Stack: Light/Dark Mode + Settings (Profile & Archived) -->
+          <div class="pt-2.5 border-t border-def space-y-1">
+            <button id="rail-toggle-theme" title="Switch Light / Dark Mode" class="w-full flex items-center justify-between rounded-xl px-2.5 py-2 text-xs font-medium text-sec hover:text-pri hover:bg-white/5 transition">
+              <span class="flex items-center gap-3 min-w-0">
+                <i data-lucide="${state.theme === 'dark' ? 'sun' : 'moon'}" class="h-4 w-4 shrink-0 text-mut"></i>
+                <span class="rail-label truncate">${state.theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
+              </span>
+              <span class="rail-meta rounded-md px-1.5 py-0.5 text-[10px] pill-neutral">${state.theme === 'dark' ? 'Dark' : 'Light'}</span>
+            </button>
+
+            <button data-ws-tab="settings" title="Settings, Profile & Archived" class="ws-tab-btn w-full flex items-center justify-between rounded-xl px-2.5 py-2 text-xs transition ${state.activeTab === 'settings' ? 'nav-active-pill font-bold' : 'text-sec hover:text-pri hover:bg-white/5 font-medium'}">
+              <span class="flex items-center gap-3 min-w-0">
+                <i data-lucide="settings" class="h-4 w-4 shrink-0" style="color: ${state.activeTab === 'settings' ? 'var(--brand-soft-fg)' : 'var(--text-muted)'};"></i>
+                <span class="rail-label truncate">Settings</span>
+              </span>
+              <span class="rail-meta mono text-[10px] text-mut">${state.archivedProjects.length}</span>
+            </button>
+          </div>
+        </aside>
+
+        <!-- Main Workspace Content Area -->
+        <div class="${padClass} sim-pad-0 transition-all duration-200">
+          <!-- Slim 1-Row Workspace Header -->
+          <div class="mb-5 flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-def">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 text-xs text-mut mb-0.5">
+                <button id="ws-back-dash" class="hover:text-pri transition">Workspaces</button>
+                <span>/</span>
+                <span class="font-semibold" style="color: var(--brand-soft-fg);">${state.activeTab === 'settings' ? 'Account & Settings' : `Phase 2 · ${esc(proj.phase)}`}</span>
+              </div>
+              ${state.activeTab === 'settings' ? `
+                <h1 class="text-base sm:text-xl font-bold tracking-tight text-pri truncate">Profile, Archived Workspaces & Settings</h1>
+              ` : state.editingWsName ? `
+                <form id="rename-ws-form" class="flex items-center gap-2 mt-0.5">
+                  <input id="rename-ws-input" type="text" required value="${esc(proj.name)}" class="rounded-xl px-3 py-1.5 text-sm font-bold input-field w-64 sm:w-80" />
+                  <button type="submit" class="btn-brand rounded-xl px-3 py-1.5 text-xs font-semibold">Save</button>
+                  <button type="button" id="btn-cancel-rename" class="btn-ghost rounded-xl px-2.5 py-1.5 text-xs font-semibold">Cancel</button>
+                </form>
+              ` : `
+                <div class="flex items-center gap-2 min-w-0">
+                  <h1 class="text-base sm:text-xl font-bold tracking-tight text-pri truncate">${esc(proj.name)}</h1>
+                  <button id="btn-start-rename" class="rounded-lg p-1.5 text-mut hover:text-pri hover:bg-white/10 transition shrink-0" title="Rename workspace">
+                    <i data-lucide="pencil" class="h-3.5 w-3.5"></i>
+                  </button>
+                </div>
+              `}
+            </div>
+
+            ${state.activeTab !== 'settings' ? `
+              <div class="flex flex-wrap items-center gap-2 text-xs tabular-nums">
+                <span class="rounded-full px-2.5 py-1 font-semibold pill-risk">${criticalRiskCount()} Critical Risks</span>
+                <span class="rounded-full px-2.5 py-1 font-semibold pill-verified">${totalVerifiedEvidence()} Verified Proof</span>
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- Mobile Custom View Switcher -->
+          <div class="mobile-block lg:hidden mb-4">
+            ${renderCustomDropdown({
+              id: 'mobile-view-dd',
+              value: state.activeTab,
+              options: allViewOptions,
+              onSelect: (val) => { state.activeTab = val; renderAll(); }
+            })}
+          </div>
+
+          <div id="ws-panel" class="min-w-0 animate-in">
+            ${renderWorkspaceTab(state.activeTab)}
+          </div>
+        </div>
+      `;
+
+      bindWorkspaceEvents();
+    }
+
+    function renderWorkspaceTab(tab) {
+      const proj = getActiveProject();
+      const sc = computeScorecard();
+
+      if (tab === 'scorecard') {
+        const bm = SCORE_BENCHMARKS[state.benchmark];
+        const booster = sc.bestBooster;
+
+        return `
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start sim-grid-1">
+            <!-- Left Primary Column (8 cols): Comparison Line Graph + 20-Parameter Accordion -->
+            <div class="xl:col-span-8 space-y-5">
+              <div class="rounded-3xl prism-card p-4 sm:p-5 flex flex-col justify-between gap-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 class="text-sm font-bold text-pri">Your Idea vs. Benchmark Curve</h2>
+                    <p class="text-[11px] text-mut mt-0.5">Hover any node for exact scores · Click a point to inspect that dimension</p>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-3 text-[11px] text-mut">
+                    <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full" style="background-color: var(--brand-solid);"></span>Your Idea</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full" style="background-color: var(--verified-solid);"></span>Verified Only</span>
+                    ${bm ? `<span class="inline-flex items-center gap-1.5"><span class="h-0.5 w-3 rounded-full bg-amber-400"></span>${bm.name}</span>` : ''}
+                  </div>
+                </div>
+                <div class="relative h-56 sm:h-64 w-full">
+                  <canvas id="score-line-chart"></canvas>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 border-t border-def pt-3">
+                  <span class="text-[11px] font-semibold text-mut">Compare against benchmark:</span>
+                  <div class="seg-track">
+                    ${[['none', 'Off'], ['airbnb', 'Airbnb 94'], ['uber', 'Uber 99'], ['canva', 'Canva 100']].map(([key, lbl]) => `
+                      <button data-bm-key="${key}" class="bm-btn seg-btn ${state.benchmark === key ? 'seg-btn-active' : ''}">${lbl}</button>
+                    `).join('')}
+                  </div>
+                </div>
+              </div>
+
+              <!-- 5-Dimension × 20-Parameter Accordion -->
+              <div class="space-y-3">
+                ${sc.dims.map(d => {
+                  const isOpen = state.expandedDim === d.id;
+                  return `
+                    <div class="rounded-2xl prism-card overflow-hidden">
+                      <button data-dim-toggle="${d.id}" class="dim-toggle-btn w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-4 text-left hover:bg-white/[0.02] transition">
+                        <div class="min-w-0">
+                          <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs sm:text-sm font-bold text-pri">${esc(d.name)}</span>
+                            <span class="mono rounded-full px-2 py-0.5 text-[11px] font-bold pill-neutral tabular-nums">${d.score} / ${d.max}</span>
+                          </div>
+                          <p class="text-[11px] sm:text-xs text-mut mt-0.5 truncate">${esc(d.objective)}</p>
+                        </div>
+                        <i data-lucide="chevron-down" class="h-4 w-4 shrink-0 text-mut transition-transform duration-150 ${isOpen ? 'rotate-180' : ''}"></i>
+                      </button>
+
+                      ${isOpen ? `
+                        <div class="border-t border-def px-4 sm:px-5 py-4 space-y-3">
+                          ${d.params.map(p => `
+                            <div class="rounded-2xl border border-def p-3.5 subtle-bg flex flex-wrap items-center justify-between gap-3">
+                              <div class="space-y-1 flex-1 min-w-[180px]">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                  <span class="text-xs font-bold text-pri">${esc(p.name)}</span>
+                                  <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold ${p.verified ? 'pill-verified' : 'pill-unverified'}">${p.verified ? 'Evidence-Backed' : 'Self-Assessed'}</span>
+                                </div>
+                                <p class="text-[11px] text-sec">${esc(p.desc)}</p>
+                              </div>
+
+                              <div class="flex flex-wrap items-center gap-1.5">
+                                <div class="flex flex-wrap items-center gap-1">
+                                  ${Array.from({ length: p.max + 1 }, (_, n) => `
+                                    <button type="button" data-score-dim="${d.id}" data-score-param="${p.id}" data-score-val="${n}"
+                                      class="score-pill-btn score-pill mono ${p.score === n ? (p.verified ? 'active-verified' : 'active-claimed') : ''}">${n}</button>
+                                  `).join('')}
+                                </div>
+                                ${p.score <= 2 ? `
+                                  <button type="button" data-param-to-risk="${esc(p.name + ': ' + p.desc)}" class="param-to-risk-btn rounded-lg px-2.5 py-1.5 text-[11px] font-semibold pill-risk hover:opacity-90 transition">+ Risk</button>
+                                ` : ''}
+                              </div>
+                            </div>
+                          `).join('')}
+                        </div>
+                      ` : ''}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Right Executive Column (4 cols): Score Card + 5 Pillars + Booster -->
+            <div class="xl:col-span-4 space-y-4 xl:sticky xl:top-20">
+              <div class="rounded-3xl prism-card p-5 space-y-4">
+                <div class="flex items-center gap-4">
+                  <div class="relative flex items-center justify-center">
+                    ${renderRingSVG(sc.total, sc.verdict, 72)}
+                    <div class="absolute text-center">
+                      <div class="mono text-base font-bold text-pri tabular-nums leading-none">${sc.total}</div>
+                      <div class="text-[9px] text-mut">/100</div>
+                    </div>
+                  </div>
+                  <div class="space-y-1 min-w-0">
+                    <span class="inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold ${sc.verdict.pill}">${sc.verdict.label}</span>
+                    <p class="text-xs text-sec leading-snug">${sc.verdict.advice}</p>
+                    <div class="text-[11px] text-mut tabular-nums">
+                      <strong style="color: var(--verified-fg);">${sc.verifiedPts} verified</strong> · ${sc.claimedPts} self-assessed
+                    </div>
+                  </div>
+                </div>
+
+                <div class="space-y-2 border-t border-def pt-3.5">
+                  ${sc.dims.map(d => {
+                    const pct = Math.round((d.score / d.max) * 100);
+                    const isWeak = d.id === sc.weakestDim.id;
+                    return `
+                      <button data-pillar-jump="${d.id}" class="pillar-jump-btn w-full rounded-xl border border-def p-2.5 text-left transition hover:border-indigo-400 subtle-bg">
+                        <div class="flex items-center justify-between text-[11px] mb-1.5">
+                          <span class="font-semibold ${isWeak ? 'text-pri' : 'text-sec'}">${d.short}</span>
+                          <span class="mono font-bold tabular-nums ${isWeak ? '' : 'text-pri'}" style="${isWeak ? 'color: var(--unverified-fg);' : ''}">${d.score}/${d.max}</span>
+                        </div>
+                        <div class="h-1.5 w-full rounded-full overflow-hidden" style="background-color: var(--bg-hover);">
+                          <div class="h-full rounded-full transition-all duration-300" style="width: ${pct}%; background-color: ${pct >= 80 ? 'var(--verified-solid)' : pct >= 55 ? 'var(--brand-solid)' : 'var(--unverified-solid)'};"></div>
+                        </div>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <div class="rounded-3xl prism-card p-5 space-y-3.5">
+                <div class="flex items-center justify-between">
+                  <span class="rounded-full px-2.5 py-0.5 text-[10px] font-bold pill-unverified">Highest-Leverage Booster</span>
+                  <span class="mono text-xs font-bold" style="color: var(--verified-fg);">+${booster.gap} pts</span>
+                </div>
+                <div>
+                  <h3 class="text-sm font-bold text-pri leading-snug">${esc(booster.param.name)}</h3>
+                  <p class="text-xs text-sec mt-1 leading-relaxed">${esc(booster.param.desc)}</p>
+                </div>
+                <div class="space-y-2 pt-1">
+                  <button id="btn-booster-to-risk" class="btn-brand w-full rounded-xl py-2.5 text-xs font-semibold">+ Turn into Risk Hypothesis</button>
+                  <button id="btn-booster-audit" class="btn-ghost w-full rounded-xl py-2 text-xs font-semibold">Ask Coach to Audit Score</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (tab === 'settings') {
+        return `
+          <div class="space-y-5 max-w-4xl">
+            <div class="seg-track">
+              <button data-set-sec="profile" class="set-sec-btn seg-btn ${state.settingsSection === 'profile' ? 'seg-btn-active' : ''}">
+                <i data-lucide="user" class="h-3.5 w-3.5"></i><span>Profile</span>
+              </button>
+              <button data-set-sec="archived" class="set-sec-btn seg-btn ${state.settingsSection === 'archived' ? 'seg-btn-active' : ''}">
+                <i data-lucide="archive" class="h-3.5 w-3.5"></i><span>Archived Workspaces (${state.archivedProjects.length})</span>
+              </button>
+              <button data-set-sec="preferences" class="set-sec-btn seg-btn ${state.settingsSection === 'preferences' ? 'seg-btn-active' : ''}">
+                <i data-lucide="sliders" class="h-3.5 w-3.5"></i><span>Appearance</span>
+              </button>
+            </div>
+
+            ${state.settingsSection === 'profile' ? `
+              <div class="rounded-3xl prism-card p-6 space-y-5">
+                <div class="flex flex-wrap items-center gap-4">
+                  <span class="flex h-14 w-14 items-center justify-center rounded-2xl text-lg font-bold btn-brand">SY</span>
+                  <div>
+                    <h2 class="text-base font-bold text-pri">${esc(state.userProfile.name)}</h2>
+                    <p class="text-xs text-sec">${esc(state.userProfile.email)} · ${esc(state.userProfile.location)}</p>
+                    <span class="inline-block mt-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold pill-verified">Active Founder Account</span>
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-def">
+                  <div>
+                    <label class="block text-xs font-semibold text-sec mb-1.5">Full Name</label>
+                    <input id="prof-name" type="text" value="${esc(state.userProfile.name)}" class="w-full rounded-xl px-3.5 py-2.5 text-sm input-field" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-sec mb-1.5">Role / Focus</label>
+                    <input id="prof-role" type="text" value="${esc(state.userProfile.role)}" class="w-full rounded-xl px-3.5 py-2.5 text-sm input-field" />
+                  </div>
+                </div>
+                <div class="flex justify-end">
+                  <button id="btn-save-profile" class="btn-brand rounded-xl px-4 py-2 text-xs font-semibold">Save Profile</button>
+                </div>
+              </div>
+            ` : state.settingsSection === 'archived' ? `
+              <div class="space-y-3">
+                ${state.archivedProjects.length === 0 ? `
+                  <div class="rounded-3xl prism-card p-8 text-center text-xs text-mut">No archived workspaces right now.</div>
+                ` : state.archivedProjects.map(ap => {
+                  const v = getVerdict(ap.score || 45);
+                  return `
+                    <div class="rounded-2xl prism-card p-5 flex flex-wrap items-center justify-between gap-4">
+                      <div class="space-y-1.5 min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <span class="rounded-full px-2.5 py-0.5 text-[10px] font-bold ${v.pill}">Score ${ap.score || 45}/100</span>
+                          <span class="text-[11px] text-mut">Archived ${esc(ap.archivedDate || 'Recently')}</span>
+                        </div>
+                        <h3 class="text-sm font-bold text-pri">${esc(ap.name)}</h3>
+                        <p class="text-xs text-sec">${esc(ap.reason || ap.nextAction)}</p>
+                      </div>
+                      <button data-restore-id="${ap.id}" class="btn-restore-ws btn-brand rounded-xl px-4 py-2 text-xs font-semibold shrink-0">Restore Workspace</button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            ` : `
+              <div class="rounded-3xl prism-card p-6 space-y-4">
+                <div>
+                  <h2 class="text-base font-bold text-pri">Appearance & Theme</h2>
+                  <p class="text-xs text-sec mt-0.5">Switch seamlessly between Obsidian Prism Dark and Light modes</p>
+                </div>
+                <div class="seg-track">
+                  <button id="set-theme-dark" class="seg-btn ${state.theme === 'dark' ? 'seg-btn-active' : ''}"><i data-lucide="moon" class="h-3.5 w-3.5"></i> Dark Mode</button>
+                  <button id="set-theme-light" class="seg-btn ${state.theme === 'light' ? 'seg-btn-active' : ''}"><i data-lucide="sun" class="h-3.5 w-3.5"></i> Light Mode</button>
+                </div>
+              </div>
+            `}
+          </div>
+        `;
+      }
+
+      if (tab === 'overview') {
+        return `
+          <div class="space-y-5">
+            <div class="rounded-2xl prism-card p-5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="text-[10px] font-bold uppercase tracking-widest" style="color: var(--brand-soft-fg);">Next Recommended Action</div>
+                <p class="text-sm font-semibold text-pri mt-1">${esc(proj.nextAction)}</p>
+              </div>
+              <button data-jump-tab="scorecard" class="jump-tab-btn btn-brand rounded-xl px-4 py-2 text-xs font-semibold">Open Scorecard →</button>
+            </div>
+            <div class="rounded-3xl prism-card p-5 sm:p-6 space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h2 class="text-base font-bold text-pri">Idea Brief</h2>
+                  <p class="text-xs text-mut">Clean defaults with expandable advanced canvas fields</p>
+                </div>
+                <span class="mono rounded-full px-2.5 py-0.5 text-[11px] font-semibold pill-brand">v2</span>
+              </div>
+              <div class="grid grid-cols-1 gap-3.5">
+                ${[
+                  ['Customer Pain', proj.brief.problem],
+                  ['Target Customer', proj.brief.customer],
+                  ['Proposed Solution', proj.brief.solution],
+                  ['Key Differentiator', proj.brief.differentiator],
+                  ['Success Metric', proj.brief.metric]
+                ].map(([label, val]) => `
+                  <div>
+                    <label class="block text-xs font-semibold text-sec mb-1">${label}</label>
+                    <input type="text" value="${esc(val)}" class="w-full rounded-xl px-3.5 py-2.5 text-sm input-field" />
+                  </div>
+                `).join('')}
+              </div>
+              <details class="rounded-2xl border border-def p-4 subtle-bg">
+                <summary class="cursor-pointer text-xs font-bold text-pri">Advanced Canvas Fields (Revenue Model & Channels)</summary>
+                <div class="mt-3 space-y-3">
+                  <div>
+                    <label class="block text-xs font-semibold text-sec mb-1">Revenue Model</label>
+                    <input type="text" value="${esc(proj.brief.model)}" class="w-full rounded-xl px-3.5 py-2 text-sm input-field" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-sec mb-1">Acquisition Channels</label>
+                    <input type="text" value="${esc(proj.brief.channels)}" class="w-full rounded-xl px-3.5 py-2 text-sm input-field" />
+                  </div>
+                </div>
+              </details>
+            </div>
+          </div>
+        `;
+      }
+
+      if (tab === 'hypotheses') {
+        const filtered = state.hypotheses
+          .filter(h => state.hypFilter === 'All' || h.category === state.hypFilter)
+          .sort((a, b) => (b.impact * b.uncertainty) - (a.impact * a.uncertainty));
+        const statusOptions = ['Unverified', 'Testing', 'Supported', 'Contradicted'].map(st => ({ value: st, label: st, dot: STATUS_DOT[st] }));
+
+        return `
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-lg font-bold tracking-tight text-pri">Hypotheses & Risks</h2>
+                <p class="text-xs text-sec">Draft assumptions remain Unverified until backed by real-world evidence</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2.5">
+                <div class="seg-track">
+                  <button id="btn-hyp-list" class="seg-btn ${state.hypView === 'list' ? 'seg-btn-active' : ''}" title="List View">
+                    <i data-lucide="list" class="h-3.5 w-3.5"></i><span>List</span>
+                  </button>
+                  <button id="btn-hyp-matrix" class="seg-btn ${state.hypView === 'matrix' ? 'seg-btn-active' : ''}" title="3×3 Matrix View">
+                    <i data-lucide="layout-grid" class="h-3.5 w-3.5"></i><span>Matrix</span>
+                  </button>
+                </div>
+                <button id="btn-add-hyp" class="btn-brand inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold">
+                  <i data-lucide="plus" class="h-3.5 w-3.5"></i> Add Hypothesis
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              ${['All', 'Desirability', 'Feasibility', 'Viability'].map(cat => `
+                <button data-hyp-filter="${cat}" class="hyp-filter-btn rounded-full px-3.5 py-1 text-xs font-semibold transition ${state.hypFilter === cat ? 'pill-brand' : 'pill-neutral hover:text-pri'}">${cat}</button>
+              `).join('')}
+            </div>
+
+            ${state.hypView === 'list' ? `
+              <div class="space-y-3">
+                ${filtered.map(h => {
+                  const score = h.impact * h.uncertainty;
+                  const isCrit = score >= 6;
+                  const meterPct = Math.min(100, Math.round((h.verifiedCount / 3) * 100));
+                  return `
+                    <div class="rounded-2xl prism-card prism-card-interactive p-4 sm:p-5 space-y-3.5">
+                      <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div class="space-y-2 flex-1 min-w-[200px]">
+                          <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="mono rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums ${isCrit ? 'pill-risk' : 'pill-neutral'}">Risk ${score}/9</span>
+                            <span class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold pill-neutral">${h.category}</span>
+                            <span class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${h.status === 'Supported' ? 'pill-verified' : h.status === 'Unverified' ? 'pill-unverified' : h.status === 'Contradicted' ? 'pill-risk' : 'pill-brand'}">${h.status}</span>
+                          </div>
+                          <p class="text-sm font-semibold text-pri leading-relaxed">${esc(h.statement)}</p>
+                        </div>
+                        ${renderCustomDropdown({
+                          id: `hyp-status-${h.id}`,
+                          value: h.status,
+                          options: statusOptions,
+                          minWidth: 'min-w-[144px]',
+                          onSelect: (next) => {
+                            if (next === 'Supported' && h.verifiedCount === 0) {
+                              showToast('Log at least 1 Verified customer signal before marking Supported', 'unverified');
+                              return;
+                            }
+                            h.status = next;
+                            showToast(`Hypothesis marked ${next}`, next === 'Supported' ? 'verified' : next === 'Contradicted' ? 'risk' : 'brand');
+                            renderAll();
+                          }
+                        })}
+                      </div>
+                      <div class="flex flex-wrap items-center justify-between gap-3 border-t border-def pt-3.5 text-xs">
+                        <div class="flex items-center gap-3 flex-1 min-w-[160px]">
+                          <div class="h-2 w-28 sm:w-32 rounded-full subtle-bg overflow-hidden">
+                            <div class="h-full rounded-full transition-all duration-300" style="background: linear-gradient(90deg, var(--brand-start), var(--verified-solid)); width: ${meterPct}%;"></div>
+                          </div>
+                          <span class="text-sec tabular-nums"><strong class="text-pri">${h.verifiedCount}</strong> verified · ${h.unverifiedCount} unverified</span>
+                        </div>
+                        <button data-quicklog-hyp="${h.id}" class="btn-log-for-hyp text-xs font-semibold hover:underline" style="color: var(--brand-soft-fg);">+ Log evidence</button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            ` : renderRiskMatrix(filtered)}
+          </div>
+        `;
+      }
+
+      if (tab === 'plan') {
+        return `
+          <div class="space-y-4">
+            <div>
+              <h2 class="text-lg font-bold text-pri">Validation Plan</h2>
+              <p class="text-xs text-sec">Matched directly to your lowest-scoring dimensions</p>
+            </div>
+            <div class="rounded-3xl prism-card p-6 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="rounded-full px-3 py-0.5 text-[11px] font-semibold pill-verified">94% Context Match</span>
+                <span class="text-xs text-mut">Boosts Readiness & Monetization</span>
+              </div>
+              <h3 class="text-base font-bold text-pri">Customer Interviews + 1-Page Waitlist Smoke Test</h3>
+              <p class="text-xs text-sec leading-relaxed">Directly targets your lowest parameters (Waitlist Signup Response and Value-to-Pay Match) without writing MVP code.</p>
+              <button data-jump-tab="experiments" class="jump-tab-btn btn-brand rounded-xl px-4 py-2 text-xs font-semibold">Open Linked Experiments →</button>
+            </div>
+          </div>
+        `;
+      }
+
+      if (tab === 'experiments') {
+        return `
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-lg font-bold text-pri">Experiments</h2>
+                <p class="text-xs text-sec">Built-in outreach scripts & interview cheat sheets lower social friction</p>
+              </div>
+              <button id="btn-new-exp" class="btn-brand inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold">
+                <i data-lucide="plus" class="h-3.5 w-3.5"></i> New Experiment
+              </button>
+            </div>
+            <div class="space-y-3">
+              ${state.experiments.map(exp => `
+                <div class="rounded-2xl prism-card p-5 space-y-3.5">
+                  <div class="flex items-center gap-2">
+                    <span class="rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${exp.status === 'In Progress' ? 'pill-verified' : 'pill-neutral'}">${exp.status}</span>
+                    <span class="text-xs text-mut">${esc(exp.template)}</span>
+                  </div>
+                  <h3 class="text-sm font-bold text-pri">${esc(exp.title)}</h3>
+                  <p class="text-xs text-sec"><strong class="text-pri">Pass criteria:</strong> ${esc(exp.target)}</p>
+                  <details class="rounded-2xl border border-def p-3.5 subtle-bg">
+                    <summary class="cursor-pointer text-xs font-bold text-pri">Outreach Script & Interview Cheat Sheet</summary>
+                    <div class="mt-3 space-y-3 text-xs">
+                      <div class="rounded-xl border border-def p-3" style="background-color: var(--bg-surface);">
+                        <div class="flex items-center justify-between mb-1.5">
+                          <span class="font-bold text-pri">Copy-Paste Outreach</span>
+                          <button data-copy-text="${esc(exp.outreach)}" class="btn-copy-script font-semibold hover:underline" style="color: var(--brand-soft-fg);">Copy</button>
+                        </div>
+                        <p class="text-sec leading-relaxed">${esc(exp.outreach)}</p>
+                      </div>
+                      <ol class="list-decimal pl-4 space-y-1 text-sec">
+                        ${exp.questions.map(q => `<li>${esc(q)}</li>`).join('')}
+                      </ol>
+                    </div>
+                  </details>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      if (tab === 'evidence') {
+        const list = state.evidence.filter(e => state.evFilter === 'All' ? true : state.evFilter === 'Verified' ? e.verified : !e.verified);
+        return `
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-lg font-bold text-pri">Evidence Vault</h2>
+                <p class="text-xs text-sec">Verified signals automatically unlock Validation Readiness points</p>
+              </div>
+              <button id="btn-ev-quicklog" class="btn-brand inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold">
+                <i data-lucide="plus" class="h-3.5 w-3.5"></i> Log Evidence
+              </button>
+            </div>
+            <div class="flex items-center gap-2">
+              ${['All', 'Verified', 'Unverified'].map(f => `
+                <button data-ev-filter="${f}" class="ev-filter-btn rounded-full px-3.5 py-1 text-xs font-semibold transition ${state.evFilter === f ? 'pill-brand' : 'pill-neutral hover:text-pri'}">${f}</button>
+              `).join('')}
+            </div>
+            <div class="space-y-3">
+              ${list.map(ev => `
+                <div class="rounded-2xl prism-card p-5 space-y-2.5">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5">
+                      <span class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${ev.verified ? 'pill-verified' : 'pill-unverified'}">${ev.verified ? 'Verified Proof' : 'Unverified'}</span>
+                      <span class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${ev.signal === 'Contradicts' ? 'pill-risk' : 'pill-neutral'}">${ev.signal}</span>
+                      <span class="text-xs text-mut">${esc(ev.source)}</span>
+                    </div>
+                    <span class="text-[11px] text-mut">${esc(ev.date)}</span>
+                  </div>
+                  <p class="text-sm text-pri leading-relaxed">${esc(ev.quote)}</p>
+                  <div class="text-xs text-mut">${esc(ev.who)}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      if (tab === 'insights') {
+        return `
+          <div class="space-y-4">
+            <div>
+              <h2 class="text-lg font-bold text-pri">Insights Synthesis</h2>
+              <p class="text-xs text-sec">Verified facts never mix with AI speculation</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sim-grid-1">
+              <div class="rounded-2xl prism-card p-5">
+                <span class="rounded-full px-2.5 py-0.5 text-[10px] font-bold pill-verified">Verified Observations</span>
+                <p class="mt-3 text-xs text-sec leading-relaxed">2 independent contractors confirmed losing follow-ups via WhatsApp voice notes, and a local supply store agreed to host beta flyers.</p>
+              </div>
+              <div class="rounded-2xl prism-card p-5">
+                <span class="rounded-full px-2.5 py-0.5 text-[10px] font-bold pill-unverified">AI Interpretation (Unverified)</span>
+                <p class="mt-3 text-xs text-sec leading-relaxed">Problem clarity is strong (19/25), but Validation Readiness (6/15) must rise before committing engineering hours.</p>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="space-y-4">
+          <div>
+            <h2 class="text-lg font-bold text-pri">Decision & Verdict</h2>
+            <p class="text-xs text-sec">Grounded in your live ${sc.total}/100 validation score and verified signals</p>
+          </div>
+          <div class="rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 ${sc.verdict.pill}">
+            <span class="text-xs font-medium"><strong>Current Verdict (${sc.total}/100 · ${sc.verdict.label}):</strong> ${sc.verdict.advice}</span>
+            <button data-jump-tab="scorecard" class="jump-tab-btn btn-ghost rounded-xl px-3 py-1.5 text-xs font-semibold">Review Scorecard</button>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            ${['Proceed', 'Pivot', 'Test Further', 'Stop'].map(opt => `
+              <button data-dec="${opt}" class="dec-btn rounded-2xl p-4 text-left text-xs font-bold transition ${state.decisionChoice === opt ? 'btn-brand' : 'prism-card text-pri hover:border-indigo-400'}">${opt}</button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRiskMatrix(items) {
+      const cells = [];
+      for (let u = 3; u >= 1; u--) {
+        for (let im = 1; im <= 3; im++) {
+          const hot = u * im >= 6;
+          const matches = items.filter(h => h.uncertainty === u && h.impact === im);
+          cells.push(`
+            <div class="rounded-2xl border border-def p-2.5 sm:p-3 min-h-[108px] flex flex-col gap-2" style="background-color: ${hot ? 'var(--matrix-hot)' : 'var(--bg-subtle)'};">
+              <div class="flex items-center justify-between text-[10px] mono text-mut">
+                <span>U${u}×I${im}</span>
+                ${hot ? '<span class="font-bold" style="color: var(--risk-fg);">Test First</span>' : ''}
+              </div>
+              ${matches.map(h => `
+                <button data-matrix-hyp="${h.id}" class="matrix-chip w-full rounded-xl prism-card prism-card-interactive p-2 text-left text-[11px] font-semibold text-pri line-clamp-2">
+                  ${esc(h.statement)}
+                </button>
+              `).join('')}
+            </div>
+          `);
+        }
+      }
+      return `
+        <div class="rounded-3xl prism-card p-4 sm:p-5 overflow-x-auto">
+          <div class="min-w-[320px]">
+            <div class="flex items-center justify-between text-[11px] font-semibold text-mut mb-3">
+              <span>↑ Higher Uncertainty</span>
+              <span>Higher Impact →</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2">${cells.join('')}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function bindWorkspaceEvents() {
+      document.getElementById('ws-back-dash')?.addEventListener('click', () => { state.page = 'dashboard'; renderAll(); });
+      document.getElementById('btn-start-rename')?.addEventListener('click', () => {
+        state.editingWsName = true;
+        renderAll();
+        const inp = document.getElementById('rename-ws-input');
+        inp?.focus();
+        inp?.select();
+      });
+      document.getElementById('btn-cancel-rename')?.addEventListener('click', () => { state.editingWsName = false; renderAll(); });
+      document.getElementById('rename-ws-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const nextName = document.getElementById('rename-ws-input').value.trim();
+        if (nextName) {
+          const cur = getActiveProject();
+          cur.name = nextName;
+          cur.shortName = nextName.split('—')[0].trim().slice(0, 18) || nextName.slice(0, 18);
+          showToast(`Workspace renamed to "${cur.shortName}"`, 'verified');
+        }
+        state.editingWsName = false;
+        renderAll();
+      });
+      document.getElementById('btn-pin-sidebar')?.addEventListener('click', () => { state.sidebarPinned = !state.sidebarPinned; renderAll(); });
+      document.getElementById('rail-toggle-theme')?.addEventListener('click', () => setTheme(state.theme === 'dark' ? 'light' : 'dark'));
+
+      document.querySelectorAll('.ws-tab-btn, .jump-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => { state.activeTab = btn.dataset.wsTab || btn.dataset.jumpTab; renderAll(); });
+      });
+
+      document.querySelectorAll('.pillar-jump-btn').forEach(btn => {
+        btn.addEventListener('click', () => { state.activeTab = 'scorecard'; state.expandedDim = btn.dataset.pillarJump; renderAll(); });
+      });
+      document.querySelectorAll('.bm-btn').forEach(btn => {
+        btn.addEventListener('click', () => { state.benchmark = btn.dataset.bmKey; renderAll(); });
+      });
+      document.querySelectorAll('.dim-toggle-btn').forEach(btn => {
+        btn.addEventListener('click', () => { state.expandedDim = state.expandedDim === btn.dataset.dimToggle ? null : btn.dataset.dimToggle; renderAll(); });
+      });
+      document.querySelectorAll('.score-pill-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const dim = state.scoreDimensions.find(d => d.id === btn.dataset.scoreDim);
+          const param = dim?.params.find(p => p.id === btn.dataset.scoreParam);
+          if (!param) return;
+          param.score = Number(btn.dataset.scoreVal);
+          const sc = computeScorecard();
+          renderAll();
+          showToast(`Validation Score updated: ${sc.total}/100 (${sc.verdict.label})`, sc.total >= 85 ? 'verified' : 'brand');
+        });
+      });
+      document.querySelectorAll('.param-to-risk-btn').forEach(btn => {
+        btn.addEventListener('click', () => openAddHypothesisDrawer(`Validate weak area — ${btn.dataset.paramToRisk}`));
+      });
+      document.getElementById('btn-booster-to-risk')?.addEventListener('click', () => {
+        const b = computeScorecard().bestBooster;
+        openAddHypothesisDrawer(`Prove ${b.param.name}: ${b.param.desc}`);
+      });
+      document.getElementById('btn-booster-audit')?.addEventListener('click', () => openAIChatDrawer('Audit my validation score'));
+
+      // Settings events
+      document.querySelectorAll('.set-sec-btn').forEach(btn => {
+        btn.addEventListener('click', () => { state.settingsSection = btn.dataset.setSec; renderAll(); });
+      });
+      document.getElementById('btn-save-profile')?.addEventListener('click', () => {
+        state.userProfile.name = document.getElementById('prof-name').value.trim() || state.userProfile.name;
+        state.userProfile.role = document.getElementById('prof-role').value.trim() || state.userProfile.role;
+        renderAll();
+        showToast('Profile saved', 'verified');
+      });
+      document.querySelectorAll('.btn-restore-ws').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.restoreId;
+          const idx = state.archivedProjects.findIndex(x => x.id === id);
+          if (idx !== -1) {
+            const [restored] = state.archivedProjects.splice(idx, 1);
+            state.projects.unshift(restored);
+            renderAll();
+            showToast(`Restored "${restored.shortName || restored.name}" to active workspaces`, 'verified');
+          }
+        });
+      });
+      document.getElementById('set-theme-dark')?.addEventListener('click', () => setTheme('dark'));
+      document.getElementById('set-theme-light')?.addEventListener('click', () => setTheme('light'));
+
+      // Hypotheses & other views
+      document.getElementById('btn-hyp-list')?.addEventListener('click', () => { state.hypView = 'list'; renderAll(); });
+      document.getElementById('btn-hyp-matrix')?.addEventListener('click', () => { state.hypView = 'matrix'; renderAll(); });
+      document.querySelectorAll('.hyp-filter-btn').forEach(btn => btn.addEventListener('click', () => { state.hypFilter = btn.dataset.hypFilter; renderAll(); }));
+      document.querySelectorAll('.ev-filter-btn').forEach(btn => btn.addEventListener('click', () => { state.evFilter = btn.dataset.evFilter; renderAll(); }));
+      document.getElementById('btn-add-hyp')?.addEventListener('click', () => openAddHypothesisDrawer());
+      document.getElementById('btn-new-exp')?.addEventListener('click', openNewExperimentDrawer);
+      document.getElementById('btn-ev-quicklog')?.addEventListener('click', () => openQuickLog());
+      document.querySelectorAll('.btn-log-for-hyp').forEach(btn => btn.addEventListener('click', () => openQuickLog(btn.dataset.quicklogHyp)));
+      document.querySelectorAll('.matrix-chip').forEach(btn => btn.addEventListener('click', () => openQuickLog(btn.dataset.matrixHyp)));
+      document.querySelectorAll('.btn-copy-script').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const text = btn.dataset.copyText;
+          if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).catch(() => {});
+          else { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+          showToast('Outreach script copied', 'verified');
+        });
+      });
+      document.querySelectorAll('.dec-btn').forEach(btn => {
+        btn.addEventListener('click', () => { state.decisionChoice = btn.dataset.dec; showToast(`Decision updated to ${state.decisionChoice}`, 'brand'); renderAll(); });
+      });
+    }
+
+    // ---------- Slide-Over Drawers ----------
+    function openDrawer(title, subtitle, html, onBind) {
+      document.getElementById('drawer-title').textContent = title;
+      document.getElementById('drawer-subtitle').textContent = subtitle;
+      const content = document.getElementById('drawer-content');
+      content.innerHTML = html;
+      document.getElementById('drawer-overlay').classList.remove('hidden');
+      bindCustomDropdowns(content);
+      if (onBind) onBind();
+      window.lucide?.createIcons();
+    }
+
+    function closeDrawer() { document.getElementById('drawer-overlay').classList.add('hidden'); }
+
+    function openAddHypothesisDrawer(existingStatement = '') {
+      const renderForm = (stmtVal = '') => {
+        openDrawer(
+          'Add Testable Hypothesis',
+          'Keeps the board clean while you define a new risk',
+          `
+            <form id="add-hyp-form" class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-sec mb-1.5">Assumption Statement</label>
+                <textarea id="new-hyp-stmt" rows="3" required placeholder="e.g. Contractors prefer forwarding a WhatsApp audio clip over opening a standalone app." class="w-full rounded-2xl p-3.5 text-sm input-field">${esc(stmtVal)}</textarea>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-sec mb-1.5">Category</label>
+                  ${renderCustomDropdown({
+                    id: 'dd-new-hyp-cat',
+                    value: state.drawerForm.hypCategory,
+                    options: [{ value: 'Desirability', label: 'Desirability' }, { value: 'Viability', label: 'Viability' }, { value: 'Feasibility', label: 'Feasibility' }],
+                    onSelect: (val) => { const cur = document.getElementById('new-hyp-stmt')?.value || ''; state.drawerForm.hypCategory = val; renderForm(cur); }
+                  })}
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-sec mb-1.5">Impact</label>
+                  ${renderCustomDropdown({
+                    id: 'dd-new-hyp-imp',
+                    value: state.drawerForm.hypImpact,
+                    options: [{ value: '3', label: '3 · High' }, { value: '2', label: '2 · Medium' }, { value: '1', label: '1 · Low' }],
+                    onSelect: (val) => { const cur = document.getElementById('new-hyp-stmt')?.value || ''; state.drawerForm.hypImpact = val; renderForm(cur); }
+                  })}
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-sec mb-1.5">Uncertainty</label>
+                  ${renderCustomDropdown({
+                    id: 'dd-new-hyp-unc',
+                    value: state.drawerForm.hypUncertainty,
+                    options: [{ value: '3', label: '3 · High' }, { value: '2', label: '2 · Medium' }, { value: '1', label: '1 · Low' }],
+                    onSelect: (val) => { const cur = document.getElementById('new-hyp-stmt')?.value || ''; state.drawerForm.hypUncertainty = val; renderForm(cur); }
+                  })}
+                </div>
+              </div>
+              <div class="rounded-2xl p-3.5 text-xs pill-unverified">
+                New hypotheses always begin as <strong>Unverified</strong> until backed by real-world customer evidence.
+              </div>
+              <button type="submit" class="btn-brand w-full rounded-2xl py-3 text-sm font-semibold">Save Hypothesis</button>
+            </form>
+          `,
+          () => {
+            document.getElementById('add-hyp-form').addEventListener('submit', (e) => {
+              e.preventDefault();
+              const stmt = document.getElementById('new-hyp-stmt').value.trim();
+              if (!stmt) return;
+              state.hypotheses.unshift({
+                id: 'h' + Date.now(), statement: stmt, category: state.drawerForm.hypCategory,
+                impact: Number(state.drawerForm.hypImpact), uncertainty: Number(state.drawerForm.hypUncertainty),
+                status: 'Unverified', verifiedCount: 0, unverifiedCount: 0
+              });
+              closeDrawer(); state.activeTab = 'hypotheses'; renderAll();
+              showToast('Hypothesis added to your risk board', 'verified');
+            });
+          }
+        );
+      };
+      renderForm(existingStatement);
+    }
+
+    function openNewExperimentDrawer() {
+      const renderExpForm = (titleVal = '', targetVal = '') => {
+        openDrawer(
+          'New Validation Experiment',
+          'Lock in pass criteria before talking to customers',
+          `
+            <form id="add-exp-form" class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-sec mb-1.5">Experiment Title</label>
+                <input id="new-exp-title" type="text" required value="${esc(titleVal)}" placeholder="e.g. 5-Contractor Pre-Order Deposit Test" class="w-full rounded-xl px-3.5 py-2.5 text-sm input-field" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-sec mb-1.5">Template</label>
+                ${renderCustomDropdown({
+                  id: 'dd-new-exp-tpl',
+                  value: state.drawerForm.expTemplate,
+                  options: [
+                    { value: 'Customer Discovery (Mom Test)', label: 'Customer Discovery (Mom Test)' },
+                    { value: 'Wizard of Oz / Concierge', label: 'Wizard of Oz / Concierge' },
+                    { value: 'Landing Page Smoke Test', label: 'Landing Page Smoke Test' },
+                    { value: 'Pre-Order / Deposit Test', label: 'Pre-Order / Deposit Test' }
+                  ],
+                  onSelect: (val) => {
+                    const t = document.getElementById('new-exp-title')?.value || '';
+                    const tg = document.getElementById('new-exp-target')?.value || '';
+                    state.drawerForm.expTemplate = val;
+                    renderExpForm(t, tg);
+                  }
+                })}
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-sec mb-1.5">Pass Criteria</label>
+                <input id="new-exp-target" type="text" required value="${esc(targetVal)}" placeholder="e.g. 3 of 5 contractors pay $29 refundable deposit" class="w-full rounded-xl px-3.5 py-2.5 text-sm input-field" />
+              </div>
+              <button type="submit" class="btn-brand w-full rounded-2xl py-3 text-sm font-semibold">Create Experiment</button>
+            </form>
+          `,
+          () => {
+            document.getElementById('add-exp-form').addEventListener('submit', (e) => {
+              e.preventDefault();
+              state.experiments.unshift({
+                id: 'e' + Date.now(), title: document.getElementById('new-exp-title').value.trim(),
+                template: state.drawerForm.expTemplate, hypothesisId: state.hypotheses[0]?.id || 'h1',
+                status: 'Planned', target: document.getElementById('new-exp-target').value.trim(),
+                outreach: "Hey — quick question about how you currently handle job-site quotes. Mind if I ask 2 quick questions?",
+                questions: ['What happened the last time this broke down?', 'Would you pay to fix it this week?']
+              });
+              closeDrawer(); renderAll();
+              showToast('Experiment added', 'verified');
+            });
+          }
+        );
+      };
+      renderExpForm();
+    }
+
+    // ---------- Dynamic AI Coach with @ Workspace Mention ----------
+    function buildCoachReply(promptText, mode, mentionedProj) {
+      const sc = computeScorecard();
+      const targetProj = mentionedProj || getActiveProject();
+      const pScore = getProjectScore(targetProj);
+      const tag = `@${targetProj.shortName || targetProj.name}`;
+      const lower = promptText.toLowerCase();
+
+      if (lower.includes('dm') || lower.includes('outreach') || lower.includes('script') || mode === 'Script') {
+        return {
+          id: 'm' + Date.now(), role: 'ai', time: 'Just now', mode,
+          contextUsed: `${tag} · Score ${pScore}/100`,
+          text: `Here is a zero-pitch outreach message tailored to ${targetProj.shortName}'s target audience (${targetProj.brief.customer}):`,
+          card: {
+            type: 'script', title: `${targetProj.shortName} Outreach Script`,
+            body: `Hey [Name] — quick question. I'm researching how ${targetProj.brief.customer.toLowerCase()} currently handle this: ${targetProj.brief.problem.toLowerCase()} Not selling anything — could I grab 8 minutes this week?`,
+            meta: 'Non-Salesy Discovery', applied: false
+          }
+        };
+      }
+      if (lower.includes('audit') || lower.includes('score') || lower.includes('pricing') || mode === 'Challenge') {
+        return {
+          id: 'm' + Date.now(), role: 'ai', time: 'Just now', mode,
+          contextUsed: `${tag} · ${pScore}/100 · Weakest: ${sc.weakestDim.short}`,
+          text: `Auditing ${tag}: your next highest-leverage move is "${sc.bestBooster.param.name}" (+${sc.bestBooster.gap} pts available). Don't build features until real users prove willingness to pay.`,
+          card: {
+            type: 'experiment', title: `48-Hour ${targetProj.shortName} Validation Test`,
+            body: `Run a fast micro-commitment test for ${targetProj.shortName} targeting "${sc.bestBooster.param.name}" to convert self-assessed points into verified proof.`,
+            meta: 'Pre-Order / Waitlist Test', applied: false
+          }
+        };
+      }
+      return {
+        id: 'm' + Date.now(), role: 'ai', time: 'Just now', mode,
+        contextUsed: `${tag} · ${pScore}/100`,
+        text: `${tag} is currently at ${pScore}/100 (${getVerdict(pScore).label}). You need ${Math.max(0, 85 - pScore)} more points to reach Green Light (85+).`,
+        card: {
+          type: 'log', title: `Log Verified Signal for ${targetProj.shortName}`,
+          body: 'Log 1 real customer interview or waitlist signup to raise your Validation Readiness score automatically.',
+          meta: 'Evidence Gate Active', applied: false
+        }
+      };
+    }
+
+    function openAIChatDrawer(autoPrompt = '') {
+      const renderChat = () => {
+        const thread = getActiveThread();
+        const mentioned = state.projects.find(p => p.id === (thread.mentionId || state.coachMentionId)) || getActiveProject();
+        const threadOptions = [
+          ...state.chatThreads.map(t => ({ value: t.id, label: t.title, meta: t.updated })),
+          { value: '__new_thread__', label: '+ Start New Chat', meta: 'New' }
+        ];
+
+        openDrawer(
+          'AI Validation Coach',
+          'Synced with your full-screen chats · Switch thread or expand anytime',
+          `
+            <div class="flex flex-col h-full gap-3.5">
+              <!-- Thread Switcher + Expand to Full Screen Bar -->
+              <div class="flex items-center gap-2 shrink-0">
+                <div class="flex-1 min-w-0">
+                  ${renderCustomDropdown({
+                    id: 'dd-drawer-thread',
+                    value: thread.id,
+                    options: threadOptions,
+                    onSelect: (val) => {
+                      if (val === '__new_thread__') { closeDrawer(); startNewChatFromPrompt(''); return; }
+                      state.activeThreadId = val;
+                      renderChat();
+                    }
+                  })}
+                </div>
+                <button type="button" id="btn-expand-fullchat" class="btn-ghost inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold shrink-0" title="Open in Full Screen">
+                  <i data-lucide="maximize-2" class="h-3.5 w-3.5"></i>
+                  <span>Full Screen</span>
+                </button>
+              </div>
+
+              <!-- Mode Bar -->
+              <div class="seg-track w-full grid grid-cols-3 shrink-0">
+                ${['Challenge', 'Script', 'Synthesize'].map(m => `
+                  <button type="button" data-coach-mode="${m}" class="coach-mode-btn seg-btn ${state.coachMode === m ? 'seg-btn-active' : ''}">${m}</button>
+                `).join('')}
+              </div>
+
+              <!-- Message Stream -->
+              <div id="coach-stream" class="flex-1 overflow-y-auto space-y-4 pr-1">
+                ${thread.messages.map(renderMessageBubbleHtml).join('')}
+
+                ${state.coachThinking ? `
+                  <div class="space-y-2 animate-in">
+                    <div class="flex items-center gap-2 text-xs font-semibold" style="color: var(--brand-soft-fg);">
+                      <span class="h-2 w-2 rounded-full live-dot" style="background-color: var(--brand-solid);"></span>
+                      <span>Reading @${esc(mentioned.shortName)} context...</span>
+                    </div>
+                    <div class="rounded-2xl border border-def p-4 space-y-2 subtle-bg">
+                      <div class="h-3 w-2/3 rounded skeleton"></div>
+                      <div class="h-3 w-full rounded skeleton"></div>
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+
+              <!-- Composer with @ Mention Workspace Popover -->
+              <div class="relative pt-3 border-t border-def space-y-2.5 shrink-0">
+                ${state.coachMentionPickerOpen ? `
+                  <div class="absolute bottom-full left-0 right-0 mb-2 rounded-2xl prism-select-menu p-2 space-y-1 z-50 animate-in">
+                    <div class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-mut">Mention a Workspace</div>
+                    ${state.projects.map(p => {
+                      const s = getProjectScore(p);
+                      const isSel = p.id === mentioned.id;
+                      return `
+                        <button type="button" data-pick-mention="${p.id}" class="pick-mention-btn prism-select-option w-full flex items-center justify-between rounded-xl px-2.5 py-2 text-xs ${isSel ? 'is-selected' : ''}">
+                          <span class="font-semibold">@${esc(p.shortName)} <span class="text-mut font-normal">— ${esc(p.phase)}</span></span>
+                          <span class="mono text-[10px] text-mut">${s}/100</span>
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+                ` : ''}
+
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" data-quick-prompt="Audit @${esc(mentioned.shortName)} validation score" class="coach-quick-chip rounded-full px-2.5 py-1 text-[11px] font-medium btn-ghost">Audit @${esc(mentioned.shortName)}</button>
+                  <button type="button" data-quick-prompt="Write outreach DM for @${esc(mentioned.shortName)}" class="coach-quick-chip rounded-full px-2.5 py-1 text-[11px] font-medium btn-ghost">Outreach DM</button>
+                </div>
+
+                <form id="coach-chat-form" class="rounded-2xl border border-def p-2 space-y-2 input-field">
+                  <div class="flex items-center justify-between gap-2 px-1">
+                    <button type="button" id="btn-toggle-mention" class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold pill-brand hover:opacity-90 transition">
+                      <span>@${esc(mentioned.shortName)}</span>
+                      <i data-lucide="chevron-down" class="h-3 w-3"></i>
+                    </button>
+                    <span class="text-[10px] text-mut">Tag any workspace</span>
+                  </div>
+                  <div class="flex items-end gap-2">
+                    <textarea id="coach-chat-input" rows="1" required placeholder="Ask about @${esc(mentioned.shortName)}..." class="flex-1 resize-none bg-transparent px-2 py-1.5 text-xs text-pri focus:outline-none"></textarea>
+                    <button type="submit" class="btn-brand flex h-8 w-8 shrink-0 items-center justify-center rounded-xl" aria-label="Send message">
+                      <i data-lucide="arrow-up" class="h-4 w-4"></i>
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          `,
+          () => {
+            const stream = document.getElementById('coach-stream');
+            if (stream) stream.scrollTop = stream.scrollHeight;
+
+            const sendCoachMessage = (text) => {
+              if (!text || state.coachThinking) return;
+              const targetProj = state.projects.find(p => p.id === (thread.mentionId || state.coachMentionId)) || getActiveProject();
+              state.coachMentionPickerOpen = false;
+              thread.messages.push({ id: 'u' + Date.now(), role: 'user', text });
+              thread.updated = 'Just now';
+              state.coachThinking = true;
+              renderChat();
+              setTimeout(() => {
+                state.coachThinking = false;
+                thread.messages.push(buildCoachReply(text, state.coachMode, targetProj));
+                renderChat();
+              }, 520);
+            };
+
+            document.getElementById('btn-expand-fullchat')?.addEventListener('click', () => {
+              closeDrawer();
+              state.page = 'chat';
+              renderAll();
+            });
+            document.getElementById('btn-toggle-mention')?.addEventListener('click', (e) => {
+              e.stopPropagation();
+              state.coachMentionPickerOpen = !state.coachMentionPickerOpen;
+              renderChat();
+            });
+            document.querySelectorAll('.pick-mention-btn').forEach(btn => {
+              btn.addEventListener('click', () => {
+                thread.mentionId = btn.dataset.pickMention;
+                state.coachMentionId = btn.dataset.pickMention;
+                state.coachMentionPickerOpen = false;
+                renderChat();
+              });
+            });
+            document.querySelectorAll('.coach-mode-btn').forEach(btn => btn.addEventListener('click', () => { state.coachMode = btn.dataset.coachMode; renderChat(); }));
+            document.querySelectorAll('.coach-quick-chip').forEach(btn => btn.addEventListener('click', () => sendCoachMessage(btn.dataset.quickPrompt)));
+            bindChatCardActions(document.getElementById('drawer-content'), () => { renderAll(); renderChat(); });
+
+            const inputEl = document.getElementById('coach-chat-input');
+            inputEl?.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendCoachMessage(inputEl.value.trim()); }
+            });
+            document.getElementById('coach-chat-form')?.addEventListener('submit', (e) => { e.preventDefault(); sendCoachMessage(inputEl.value.trim()); });
+
+            if (autoPrompt) {
+              const promptToSend = autoPrompt; autoPrompt = '';
+              setTimeout(() => sendCoachMessage(promptToSend), 120);
+            }
+          }
+        );
+      };
+      renderChat();
+    }
+
+    // ---------- Quick Evidence Capture ----------
+    function renderQuickLogHypDropdown() {
+      const mount = document.getElementById('ql-hyp-dropdown-mount');
+      if (!mount) return;
+      mount.innerHTML = renderCustomDropdown({
+        id: 'dd-ql-hyp',
+        value: state.quickLog.hypothesisId,
+        options: state.hypotheses.map(h => ({ value: h.id, label: h.statement, dot: STATUS_DOT[h.status] })),
+        direction: 'up',
+        onSelect: (val) => { state.quickLog.hypothesisId = val; renderQuickLogHypDropdown(); }
+      });
+      bindCustomDropdowns(mount);
+      window.lucide?.createIcons();
+    }
+
+    function openQuickLog(preselectHypId) {
+      state.quickLog.hypothesisId = preselectHypId || state.hypotheses[0]?.id || 'h2';
+      document.getElementById('ql-quote').value = '';
+      document.getElementById('ql-who').value = '';
+      syncQuickLogButtons();
+      renderQuickLogHypDropdown();
+      document.getElementById('quicklog-overlay').classList.remove('hidden');
+      document.getElementById('ql-quote').focus();
+    }
+
+    function syncQuickLogButtons() {
+      document.querySelectorAll('.ql-signal-btn').forEach(btn => {
+        btn.className = `ql-signal-btn rounded-xl py-2.5 text-xs font-semibold transition ${btn.dataset.qlSignal === state.quickLog.signal ? 'btn-brand' : 'btn-ghost'}`;
+      });
+      document.querySelectorAll('.ql-source-btn').forEach(btn => {
+        btn.className = `ql-source-btn rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition ${btn.dataset.qlSource === state.quickLog.source ? 'nav-active-pill' : 'btn-ghost'}`;
+      });
+      const pill = document.getElementById('ql-provenance-pill');
+      pill.textContent = state.quickLog.verified ? 'Verified Proof' : 'Unverified Note';
+      pill.className = `rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${state.quickLog.verified ? 'pill-verified' : 'pill-unverified'}`;
+    }
+
+    // ---------- Cmd+K Palette ----------
+    const cmdActions = [
+      { label: 'Go to Validation Scorecard', hint: 'Score', run: () => { state.page = 'workspace'; state.activeTab = 'scorecard'; renderAll(); } },
+      { label: 'Open Profile, Archived & Settings', hint: 'Account', run: () => { state.page = 'workspace'; state.activeTab = 'settings'; renderAll(); } },
+      { label: 'Switch Dark / Light Theme', hint: 'Theme', run: () => setTheme(state.theme === 'dark' ? 'light' : 'dark') },
+      { label: 'Go to Dashboard', hint: 'Hub', run: () => { state.page = 'dashboard'; renderAll(); } },
+      { label: 'Go to Hypotheses & Risks', hint: 'Clarify', run: () => { state.page = 'workspace'; state.activeTab = 'hypotheses'; renderAll(); } },
+      { label: 'Open AI Validation Coach', hint: '@Coach', run: () => openAIChatDrawer() },
+      { label: 'Quick Log Evidence', hint: 'Capture', run: () => openQuickLog() },
+      { label: 'Open Dedicated Idea Assessment Page', hint: 'Setup', run: () => openDedicatedSurvey(true) }
+    ];
+
+    function openCmdK() {
+      document.getElementById('cmdk-overlay').classList.remove('hidden');
+      const input = document.getElementById('cmdk-input');
+      input.value = ''; renderCmdK(''); input.focus();
+    }
+
+    function renderCmdK(query) {
+      const list = document.getElementById('cmdk-list');
+      const filtered = cmdActions.filter(a => a.label.toLowerCase().includes(query.toLowerCase()));
+      list.innerHTML = filtered.map((a, i) => `
+        <button data-cmd-idx="${i}" class="cmdk-item w-full flex items-center justify-between rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-pri hover:bg-white/5 transition">
+          <span>${esc(a.label)}</span>
+          <span class="rounded-md px-2 py-0.5 text-[10px] pill-brand">${a.hint}</span>
+        </button>
+      `).join('') || `<div class="p-4 text-center text-xs text-mut">No matching commands</div>`;
+      list.querySelectorAll('.cmdk-item').forEach(btn => {
+        btn.addEventListener('click', () => { document.getElementById('cmdk-overlay').classList.add('hidden'); filtered[Number(btn.dataset.cmdIdx)].run(); });
+      });
+    }
+
+    // ---------- Theme & Mobile Frame ----------
+    function setTheme(theme) {
+      state.theme = theme;
+      document.documentElement.setAttribute('data-theme', theme);
+      renderAll();
+      showToast(`Switched to ${theme === 'dark' ? 'Dark' : 'Light'} Mode`, 'brand');
+    }
+
+    function setMobileSim(isMobile) {
+      state.mobileSim = isMobile;
+      document.body.classList.toggle('mobile-sim', isMobile);
+      document.getElementById('vp-toggle-label').textContent = isMobile ? 'Desktop View' : 'Mobile View';
+      renderAll();
+    }
+
+    // ---------- Global Event Listeners ----------
+    document.addEventListener('click', () => closeAllDropdowns());
+    document.getElementById('btn-vp-toggle').addEventListener('click', () => setMobileSim(!state.mobileSim));
+    document.getElementById('btn-top-quicklog').addEventListener('click', () => openQuickLog());
+    document.getElementById('btn-cmdk').addEventListener('click', openCmdK);
+    document.getElementById('btn-top-profile').addEventListener('click', () => { state.page = 'workspace'; state.activeTab = 'settings'; state.settingsSection = 'profile'; renderAll(); });
+    document.getElementById('fab-ai-coach').addEventListener('click', () => openAIChatDrawer());
+
+    document.getElementById('brand-home-btn').addEventListener('click', () => { state.page = 'dashboard'; renderAll(); });
+    document.getElementById('nav-dashboard').addEventListener('click', () => { state.page = 'dashboard'; renderAll(); });
+    document.getElementById('nav-chat').addEventListener('click', () => { state.page = 'chat'; renderAll(); });
+    document.getElementById('nav-survey-trigger').addEventListener('click', () => openDedicatedSurvey(true));
+    document.getElementById('btn-mobile-theme').addEventListener('click', () => setTheme(state.theme === 'dark' ? 'light' : 'dark'));
+
+    document.getElementById('btn-mobile-menu').addEventListener('click', () => document.getElementById('mobile-menu-overlay').classList.remove('hidden'));
+    document.getElementById('btn-close-mobile-menu').addEventListener('click', () => document.getElementById('mobile-menu-overlay').classList.add('hidden'));
+    document.getElementById('mob-nav-dashboard').addEventListener('click', () => { document.getElementById('mobile-menu-overlay').classList.add('hidden'); state.page = 'dashboard'; renderAll(); });
+    document.getElementById('mob-nav-workspace').addEventListener('click', () => { document.getElementById('mobile-menu-overlay').classList.add('hidden'); state.page = 'workspace'; renderAll(); });
+    document.getElementById('mob-nav-chat').addEventListener('click', () => { document.getElementById('mobile-menu-overlay').classList.add('hidden'); state.page = 'chat'; renderAll(); });
+    document.getElementById('mob-nav-survey').addEventListener('click', () => { document.getElementById('mobile-menu-overlay').classList.add('hidden'); openDedicatedSurvey(true); });
+    document.getElementById('mob-nav-settings').addEventListener('click', () => { document.getElementById('mobile-menu-overlay').classList.add('hidden'); state.page = 'workspace'; state.activeTab = 'settings'; state.settingsSection = 'profile'; renderAll(); });
+    document.getElementById('mob-nav-archived').addEventListener('click', () => { document.getElementById('mobile-menu-overlay').classList.add('hidden'); state.page = 'workspace'; state.activeTab = 'settings'; state.settingsSection = 'archived'; renderAll(); });
+    document.getElementById('mob-theme-dark').addEventListener('click', () => setTheme('dark'));
+    document.getElementById('mob-theme-light').addEventListener('click', () => setTheme('light'));
+    document.getElementById('mob-nav-desktop').addEventListener('click', () => { document.getElementById('mobile-menu-overlay').classList.add('hidden'); setMobileSim(false); });
+
+    document.querySelectorAll('.mob-tab').forEach(btn => {
+      btn.addEventListener('click', () => { state.page = 'workspace'; state.activeTab = btn.dataset.mobTab; renderAll(); });
+    });
+    document.getElementById('mob-quick-log-btn').addEventListener('click', () => openQuickLog());
+    document.getElementById('btn-resume-dock').addEventListener('click', () => openDedicatedSurvey(false));
+
+    document.getElementById('btn-close-drawer').addEventListener('click', closeDrawer);
+    document.getElementById('drawer-overlay').addEventListener('click', (e) => { if (e.target.id === 'drawer-overlay') closeDrawer(); });
+
+    document.getElementById('btn-close-quicklog').addEventListener('click', () => document.getElementById('quicklog-overlay').classList.add('hidden'));
+    document.getElementById('quicklog-overlay').addEventListener('click', (e) => { if (e.target.id === 'quicklog-overlay') document.getElementById('quicklog-overlay').classList.add('hidden'); });
+    document.getElementById('btn-voice-sim').addEventListener('click', () => {
+      document.getElementById('ql-quote').value = '"If it works inside WhatsApp and turns my voice notes into clean quotes in 10 seconds, I would pay $29/mo today."';
+      showToast('Voice note transcribed', 'verified');
+    });
+    document.querySelectorAll('.ql-signal-btn').forEach(btn => btn.addEventListener('click', () => { state.quickLog.signal = btn.dataset.qlSignal; syncQuickLogButtons(); }));
+    document.querySelectorAll('.ql-source-btn').forEach(btn => btn.addEventListener('click', () => { state.quickLog.source = btn.dataset.qlSource; state.quickLog.verified = btn.dataset.verified === 'true'; syncQuickLogButtons(); }));
+    document.getElementById('quicklog-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const quote = document.getElementById('ql-quote').value.trim();
+      if (!quote) return;
+      const hypId = state.quickLog.hypothesisId;
+      const who = document.getElementById('ql-who').value.trim() || (state.quickLog.verified ? 'Field Interview Participant' : 'Founder Note');
+      state.evidence.unshift({ id: 'ev' + Date.now(), hypothesisId: hypId, quote, signal: state.quickLog.signal, source: state.quickLog.source, verified: state.quickLog.verified, who, date: 'Just now' });
+      const hyp = state.hypotheses.find(h => h.id === hypId);
+      if (hyp) { if (state.quickLog.verified) hyp.verifiedCount += 1; else hyp.unverifiedCount += 1; }
+      if (state.quickLog.verified) {
+        const readDim = state.scoreDimensions.find(d => d.id === 'readiness');
+        const targetParam = state.quickLog.source === 'Waitlist / Preorder' ? readDim?.params.find(p => p.id === 'waitlist') : readDim?.params.find(p => p.id === 'other_sig');
+        if (targetParam) { targetParam.verified = true; if (targetParam.score < targetParam.max) targetParam.score += 1; }
+      }
+      document.getElementById('quicklog-overlay').classList.add('hidden');
+      const sc = computeScorecard();
+      renderAll();
+      showToast(state.quickLog.verified ? `Verified proof saved · Score rose to ${sc.total}/100` : 'Unverified note logged', state.quickLog.verified ? 'verified' : 'unverified');
+    });
+
+    document.getElementById('confirm-cancel').addEventListener('click', () => document.getElementById('confirm-overlay').classList.add('hidden'));
+    document.getElementById('confirm-ok').addEventListener('click', () => {
+      if (state.pendingArchiveId && state.projects.length > 1) {
+        const idx = state.projects.findIndex(p => p.id === state.pendingArchiveId);
+        if (idx !== -1) {
+          const [archived] = state.projects.splice(idx, 1);
+          archived.archivedDate = 'Today';
+          archived.score = getProjectScore(archived);
+          state.archivedProjects.unshift(archived);
+          state.activeProjectId = state.projects[0].id;
+          showToast(`Archived "${archived.shortName}" — restore anytime in Settings`, 'brand');
+        }
+      } else {
+        showToast('Keep at least one active workspace', 'unverified');
+      }
+      document.getElementById('confirm-overlay').classList.add('hidden');
+      renderAll();
+    });
+
+    document.getElementById('cmdk-input').addEventListener('input', (e) => renderCmdK(e.target.value));
+    document.getElementById('cmdk-overlay').addEventListener('click', (e) => { if (e.target.id === 'cmdk-overlay') document.getElementById('cmdk-overlay').classList.add('hidden'); });
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdK(); return; }
+      if (e.key === 'Escape') {
+        closeAllDropdowns();
+        document.getElementById('cmdk-overlay').classList.add('hidden');
+        document.getElementById('quicklog-overlay').classList.add('hidden');
+        document.getElementById('confirm-overlay').classList.add('hidden');
+        closeDrawer();
+        return;
+      }
+      if (state.page === 'survey' && !state.survey.customInputOpen && !state.survey.loadingAI && ['1','2','3','4'].includes(e.key)) {
+        document.querySelector(`.survey-option[data-opt-key="${e.key}"]`)?.click();
+      }
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
