@@ -11,7 +11,7 @@ export function SilkFabricBackground({ theme, variant = 'hero' }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const targetLightRef = useRef<number>(theme === 'light' ? 1.0 : 0.0);
   const targetWorkspaceRef = useRef<number>(variant === 'workspace' ? 1.0 : 0.0);
-  const [webglUnavailable, setWebglUnavailable] = useState(false);
+  const [webglReady, setWebglReady] = useState(false);
 
   useEffect(() => {
     targetWorkspaceRef.current = variant === 'workspace' ? 1.0 : 0.0;
@@ -27,30 +27,48 @@ export function SilkFabricBackground({ theme, variant = 'hero' }: Props) {
   }, [theme]);
 
   useEffect(() => {
+    if (variant === 'workspace') {
+      setWebglReady(false);
+      return;
+    }
+
+    const isMobileOrCoarse =
+      typeof window !== 'undefined' &&
+      (window.innerWidth < 768 ||
+        window.matchMedia('(pointer: coarse)').matches);
+
+    if (isMobileOrCoarse) {
+      return;
+    }
+
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const readThemeLight = (): number => {
-      if (theme) return theme === 'light' ? 1.0 : 0.0;
-      return document.documentElement.getAttribute('data-theme') === 'light'
-        ? 1.0
-        : 0.0;
-    };
+    let cancelled = false;
+    let cleanupFn: (() => void) | null = null;
 
-    targetLightRef.current = readThemeLight();
+    const initWebgl = () => {
+      if (cancelled) return;
+      const readThemeLight = (): number => {
+        if (theme) return theme === 'light' ? 1.0 : 0.0;
+        return document.documentElement.getAttribute('data-theme') === 'light'
+          ? 1.0
+          : 0.0;
+      };
 
-    const gl = canvas.getContext('webgl', {
-      antialias: false,
-      alpha: false,
-      depth: false,
-      stencil: false,
-      powerPreference: 'low-power',
-    });
+      targetLightRef.current = readThemeLight();
 
-    if (!gl) {
-      setWebglUnavailable(true);
-      return;
-    }
+      const gl = canvas.getContext('webgl', {
+        antialias: false,
+        alpha: false,
+        depth: false,
+        stencil: false,
+        powerPreference: 'low-power',
+      });
+
+      if (!gl) {
+        return;
+      }
 
     const vertSrc = `
       attribute vec2 p;
@@ -141,7 +159,6 @@ export function SilkFabricBackground({ theme, variant = 'hero' }: Props) {
     if (!vs || !fs || !prog) {
       if (vs) gl.deleteShader(vs);
       if (fs) gl.deleteShader(fs);
-      setWebglUnavailable(true);
       return;
     }
 
@@ -152,10 +169,10 @@ export function SilkFabricBackground({ theme, variant = 'hero' }: Props) {
       gl.deleteProgram(prog);
       gl.deleteShader(vs);
       gl.deleteShader(fs);
-      setWebglUnavailable(true);
       return;
     }
     gl.useProgram(prog);
+    setWebglReady(true);
 
     const buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -196,9 +213,8 @@ export function SilkFabricBackground({ theme, variant = 'hero' }: Props) {
     };
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      canvas.width = Math.max(1, Math.floor(window.innerWidth * dpr * 0.75));
-      canvas.height = Math.max(1, Math.floor(window.innerHeight * dpr * 0.75));
+      canvas.width = Math.max(1, Math.floor(window.innerWidth * 0.5));
+      canvas.height = Math.max(1, Math.floor(window.innerHeight * 0.5));
       gl.viewport(0, 0, canvas.width, canvas.height);
       if (reducedMotion) {
         renderFrame(2.0, targetLightRef.current, targetWorkspaceRef.current);
@@ -222,7 +238,7 @@ export function SilkFabricBackground({ theme, variant = 'hero' }: Props) {
 
     if (reducedMotion) {
       renderFrame(2.0, currentLight, currentWorkspace);
-      return () => {
+      cleanupFn = () => {
         observer.disconnect();
         window.removeEventListener('resize', resize);
         if (buf) gl.deleteBuffer(buf);
@@ -230,9 +246,20 @@ export function SilkFabricBackground({ theme, variant = 'hero' }: Props) {
         gl.deleteShader(vs);
         gl.deleteShader(fs);
       };
+      return;
     }
 
+    let lastDraw = 0;
     const tick = (now: number) => {
+      if (!document.hidden) {
+        raf = requestAnimationFrame(tick);
+      } else {
+        raf = 0;
+        return;
+      }
+      if (now - lastDraw < 42) return;
+      lastDraw = now;
+
       const dt = Math.min(0.05, Math.max(0, (now - lastTimestamp) / 1000));
       lastTimestamp = now;
       // Gently slow cloth ripple speed in calm workspace mode
@@ -254,11 +281,6 @@ export function SilkFabricBackground({ theme, variant = 'hero' }: Props) {
       }
 
       renderFrame(elapsed, currentLight, currentWorkspace);
-      if (!document.hidden) {
-        raf = requestAnimationFrame(tick);
-      } else {
-        raf = 0;
-      }
     };
 
     const handleVisibilityChange = () => {
@@ -278,7 +300,7 @@ export function SilkFabricBackground({ theme, variant = 'hero' }: Props) {
       raf = requestAnimationFrame(tick);
     }
 
-    return () => {
+    cleanupFn = () => {
       if (raf) cancelAnimationFrame(raf);
       observer.disconnect();
       window.removeEventListener('resize', resize);
@@ -288,30 +310,35 @@ export function SilkFabricBackground({ theme, variant = 'hero' }: Props) {
       gl.deleteShader(vs);
       gl.deleteShader(fs);
     };
-  }, [theme]);
+    };
 
-  if (webglUnavailable) {
-    return (
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none fixed inset-0 -z-10 transition-opacity duration-500 ${
-          variant === 'hero' ? 'opacity-100' : 'opacity-35'
-        }`}
-        style={{
-          background:
-            'radial-gradient(120% 90% at 15% 10%, rgba(111, 140, 250, 0.12), transparent 55%), radial-gradient(100% 80% at 85% 90%, rgba(34, 176, 122, 0.08), transparent 55%), var(--bg-canvas)',
-        }}
-      />
-    );
-  }
+    const timer = window.setTimeout(initWebgl, 450);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      cleanupFn?.();
+    };
+  }, [theme, variant]);
 
   return (
-    <canvas
-      ref={canvasRef}
+    <div
       aria-hidden="true"
-      className={`pointer-events-none fixed inset-0 -z-10 h-full w-full transition-opacity duration-500 ${
+      className={`pointer-events-none fixed inset-0 -z-10 ${
         variant === 'hero' ? 'opacity-100' : 'opacity-35'
       }`}
-    />
+      style={{
+        background:
+          'radial-gradient(120% 90% at 15% 10%, rgba(111, 140, 250, 0.12), transparent 55%), radial-gradient(100% 80% at 85% 90%, rgba(34, 176, 122, 0.08), transparent 55%), var(--bg-canvas)',
+      }}
+    >
+      {variant === 'hero' && (
+        <canvas
+          ref={canvasRef}
+          className={`hidden h-full w-full transition-opacity duration-500 md:block ${
+            webglReady ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+      )}
+    </div>
   );
 }

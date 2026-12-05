@@ -125,9 +125,7 @@ function AssessmentContent() {
   const handleOptionClick = (optId: string) => {
     if (submitting) return;
     setSelectedOptId(optId);
-    setTimeout(() => {
-      submitSelection(optId);
-    }, 180);
+    void submitSelection(optId);
   };
 
   // Keyboard shortcuts 1-4 for numbered cards
@@ -141,9 +139,7 @@ function AssessmentContent() {
         if (!target) return;
         if (customScenarios) {
           setSelectedOptId(target.id);
-          setTimeout(() => {
-            submitSelection(undefined, `${customTopicLabel}: ${target.title}`);
-          }, 180);
+          void submitSelection(undefined, `${customTopicLabel}: ${target.title}`);
         } else {
           handleOptionClick(target.id);
         }
@@ -212,10 +208,6 @@ function AssessmentContent() {
     }
   };
 
-  if (authLoading || loading) {
-    return <WorkspaceSkeleton />;
-  }
-
   // Completion Handoff Screen
   if (completedProjectInfo) {
     const verdict = getVerdict(completedProjectInfo.scorePercent);
@@ -260,9 +252,10 @@ function AssessmentContent() {
   }
 
   const pct = surveyState?.completionPercentage || 10;
+  const isInitialLoading = (authLoading || loading) && !node;
 
   return (
-    <div className="animate-in mx-auto max-w-2xl px-4 py-6 sm:py-10">
+    <div className="mx-auto max-w-2xl px-4 py-6 sm:py-10">
       {/* Top Bar: Back, Progress %, Pause & Dock */}
       <div className="mb-8 space-y-3">
         <div className="flex items-center justify-between">
@@ -346,13 +339,12 @@ function AssessmentContent() {
                   key={sc.id}
                   type="button"
                   onClick={() => {
+                    if (submitting) return;
                     setSelectedOptId(sc.id);
-                    setTimeout(() => {
-                      submitSelection(
-                        undefined,
-                        `${customTopicLabel}: ${sc.title}`,
-                      );
-                    }, 180);
+                    void submitSelection(
+                      undefined,
+                      `${customTopicLabel}: ${sc.title}`,
+                    );
                   }}
                   className={`survey-option flex w-full items-start gap-3.5 rounded-2xl p-4 text-left ${
                     selectedOptId === sc.id ? 'selected' : ''
@@ -517,8 +509,24 @@ function AssessmentContent() {
             </div>
 
             <div className="flex items-center justify-between border-t border-def pt-4 text-[12.5px] text-mut">
-              <span>Tip: Press keys 1–4 to pick faster</span>
-              <span>Click any option to advance</span>
+              <span className="hidden sm:inline">Tip: Press keys 1–4 to pick faster</span>
+              <span>{submitting ? 'Saving answer…' : 'Tap any option to advance'}</span>
+            </div>
+          </div>
+        ) : isInitialLoading ? (
+          <div className="space-y-5 py-2">
+            <div>
+              <h1 className="text-2xl font-semibold tracking-tight text-pri sm:text-3xl">
+                Step-by-Step Idea Assessment
+              </h1>
+              <p className="mt-2 text-sm text-sec">
+                Preparing your personalized validation questions…
+              </p>
+            </div>
+            <div className="space-y-3 pt-1">
+              <div className="skeleton h-16 w-full rounded-2xl" />
+              <div className="skeleton h-16 w-full rounded-2xl" />
+              <div className="skeleton h-16 w-full rounded-2xl" />
             </div>
           </div>
         ) : null}

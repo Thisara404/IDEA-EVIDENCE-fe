@@ -6,6 +6,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from 'react';
 import { api } from '../lib/api';
@@ -17,6 +18,8 @@ interface AppShellContextValue {
   archivedProjects: any[];
   activeProjectId: string | null;
   setActiveProjectId: (id: string | null) => void;
+  projectsLoaded: boolean;
+  shellHydrated: boolean;
   refreshProjects: () => Promise<void>;
 
   surveyState: any | null;
@@ -80,20 +83,45 @@ export function AppShellProvider({ children }: { children: React.ReactNode }) {
     null,
   );
   const [authModalReason, setAuthModalReason] = useState('');
+  const [projectsLoaded, setProjectsLoaded] = useState(false);
+  const [shellHydrated, setShellHydrated] = useState(false);
+
+  const projectsPromiseRef = useRef<Promise<void> | null>(null);
+  const threadsPromiseRef = useRef<Promise<any[]> | null>(null);
+  const threadsLoadedRef = useRef(false);
 
   const refreshProjects = useCallback(async () => {
     if (!user) return;
-    try {
-      const list = await api.projects.list(true);
-      setProjects(list || []);
-      const actives = (list || []).filter((p: any) => p.status !== 'archived');
-      setActiveProjectId((prev) => {
-        if (prev && actives.some((a: any) => a._id === prev)) return prev;
-        return actives[0]?._id || null;
-      });
-    } catch {
-      // ignore if unauthenticated
-    }
+    if (projectsPromiseRef.current) return projectsPromiseRef.current;
+    const req = (async () => {
+      try {
+        const list = await api.projects.list(true);
+        const safeList = list || [];
+        setProjects(safeList);
+        if (typeof window !== 'undefined') {
+          try {
+            localStorage.setItem(
+              'idea_evidence_projects_cache',
+              JSON.stringify({ userId: user.id, projects: safeList }),
+            );
+          } catch {
+            // ignore storage errors
+          }
+        }
+        const actives = safeList.filter((p: any) => p.status !== 'archived');
+        setActiveProjectId((prev) => {
+          if (prev && actives.some((a: any) => a._id === prev)) return prev;
+          return actives[0]?._id || null;
+        });
+      } catch {
+        // ignore if unauthenticated
+      } finally {
+        setProjectsLoaded(true);
+        projectsPromiseRef.current = null;
+      }
+    })();
+    projectsPromiseRef.current = req;
+    return req;
   }, [user]);
 
   const refreshSurvey = useCallback(async () => {
@@ -108,71 +136,190 @@ export function AppShellProvider({ children }: { children: React.ReactNode }) {
 
   const refreshThreads = useCallback(async (): Promise<any[]> => {
     if (!user) return [];
-    try {
-      const list = await api.chat.listThreads();
-      setChatThreads(list || []);
-      setActiveThreadId((prev) => {
-        if (prev && (list || []).some((t: any) => t._id === prev)) return prev;
-        return list?.[0]?._id || null;
-      });
-      return list || [];
-    } catch {
-      return [];
-    }
+    if (threadsPromiseRef.current) return threadsPromiseRef.current;
+    const req = (async () => {
+      try {
+        const list = await api.chat.listThreads();
+        const safeThreads = list || [];
+        setChatThreads(safeThreads);
+        if (typeof window !== 'undefined') {
+          try {
+            localStorage.setItem(
+              'idea_evidence_threads_cache',
+              JSON.stringify({ userId: user.id, threads: safeThreads }),
+            );
+          } catch {
+            // ignore storage errors
+          }
+        }
+        setActiveThreadId((prev) => {
+          if (prev && safeThreads.some((t: any) => t._id === prev)) return prev;
+          return safeThreads[0]?._id || null;
+        });
+        return safeThreads;
+      } catch {
+        return [];
+      } finally {
+        threadsLoadedRef.current = true;
+        threadsPromiseRef.current = null;
+      }
+    })();
+    threadsPromiseRef.current = req;
+    return req;
   }, [user]);
 
   useEffect(() => {
+    let active = true;
+    let deferredTimer: number | null = null;
+
     if (user) {
       setAuthModalMode(null);
       setAuthModalReason('');
-      refreshProjects();
-      refreshSurvey();
-      refreshThreads();
+      setShellHydrated(false);
+
+      let hadCachedProjects = false;
+      if (typeof window !== 'undefined') {
+        try {
+          const rawProj =
+            localStorage.getItem('idea_evidence_projects_cache') ||
+            sessionStorage.getItem('idea_evidence_projects_cache');
+          if (rawProj) {
+            const parsed = JSON.parse(rawProj);
+            if (parsed?.userId === user.id && Array.isArray(parsed.projects)) {
+              const cachedList = parsed.projects;
+              const actives = cachedList.filter((p: any) => p.status !== 'archived');
+              setProjects(cachedList);
+              setActiveProjectId((prev) => {
+                if (prev && actives.some((a: any) => a._id === prev)) return prev;
+                return actives[0]?._id || null;
+              });
+              setProjectsLoaded(true);
+              hadCachedProjects = true;
+            }
+          }
+          const rawThreads = localStorage.getItem('idea_evidence_threads_cache');
+          if (rawThreads) {
+            const parsedThreads = JSON.parse(rawThreads);
+            if (
+              parsedThreads?.userId === user.id &&
+              Array.isArray(parsedThreads.threads)
+            ) {
+              setChatThreads(parsedThreads.threads);
+              setActiveThreadId((prev) => {
+                if (
+                  prev &&
+                  parsedThreads.threads.some((t: any) => t._id === prev)
+                ) {
+                  return prev;
+                }
+                return parsedThreads.threads[0]?._id || null;
+              });
+            }
+          }
+        } catch {
+          // ignore corrupted cache
+        }
+      }
+      if (!hadCachedProjects) {
+        setProjectsLoaded(false);
+      }
+
+      const onChatRoute =
+        typeof window !== 'undefined' &&
+        window.location.pathname.startsWith('/chat');
+      const onAssessmentRoute =
+        typeof window !== 'undefined' &&
+        window.location.pathname === '/assessment';
+
+      const projPromise = refreshProjects();
+      const immediateJobs: Promise<any>[] = [projPromise];
+      if (onAssessmentRoute) immediateJobs.push(refreshSurvey());
+      if (onChatRoute) immediateJobs.push(refreshThreads());
+
+      Promise.all(immediateJobs).finally(() => {
+        if (active) setShellHydrated(true);
+      });
+
+      if (!onAssessmentRoute) {
+        deferredTimer = window.setTimeout(() => {
+          if (!active) return;
+          void refreshSurvey();
+          router.prefetch('/dashboard');
+          router.prefetch('/chat');
+        }, 2000);
+      }
     } else {
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.removeItem('idea_evidence_projects_cache');
+          localStorage.removeItem('idea_evidence_threads_cache');
+          sessionStorage.removeItem('idea_evidence_projects_cache');
+        } catch {
+          // ignore
+        }
+      }
+      threadsLoadedRef.current = false;
       setProjects([]);
       setActiveProjectId(null);
       setSurveyState(null);
       setChatThreads([]);
       setActiveThreadId(null);
       setCoachDrawerOpen(false);
+      setProjectsLoaded(false);
+      setShellHydrated(false);
     }
+    return () => {
+      active = false;
+      if (deferredTimer !== null) {
+        window.clearTimeout(deferredTimer);
+      }
+    };
   }, [user, refreshProjects, refreshSurvey, refreshThreads]);
 
-  // Keep activeProjectId synced when visiting /projects/[id]
+  // Keep activeProjectId synced when visiting /projects/[id] and load threads on demand when opening /chat
   useEffect(() => {
     if (pathname?.startsWith('/projects/')) {
       const id = pathname.split('/')[2];
       if (id) setActiveProjectId(id);
     }
-  }, [pathname]);
+    if (user && pathname?.startsWith('/chat') && !threadsLoadedRef.current) {
+      void refreshThreads();
+    }
+  }, [pathname, user, refreshThreads]);
 
   const openCoachDrawer = useCallback(
     async (threadId?: string) => {
-      let targetThreadId = threadId || activeThreadId || chatThreads[0]?._id;
+      const targetThreadId = threadId || activeThreadId || chatThreads[0]?._id;
       if (threadId) {
         setActiveThreadId(threadId);
-      } else if (chatThreads.length === 0 && user) {
-        try {
-          const created = await api.chat.createThread({
-            mentionProjectId: activeProjectId || undefined,
-          });
-          setChatThreads([created]);
-          setActiveThreadId(created._id);
-          targetThreadId = created._id;
-        } catch {
-          // ignore
-        }
       }
 
-      // On mobile/tablet (< lg), always use the single unified chat view instead of a mini drawer.
+      // On mobile/tablet (< lg), navigate immediately so taps feel instant; /chat creates a thread if needed.
       if (typeof window !== 'undefined' && window.innerWidth < 1024) {
         router.push(targetThreadId ? `/chat/${targetThreadId}` : '/chat');
         return;
       }
 
       setCoachDrawerOpen(true);
+
+      let threadsList = chatThreads;
+      if (!threadsLoadedRef.current && user) {
+        threadsList = await refreshThreads();
+      }
+
+      if (!targetThreadId && threadsList.length === 0 && user) {
+        try {
+          const created = await api.chat.createThread({
+            mentionProjectId: activeProjectId || undefined,
+          });
+          setChatThreads([created]);
+          setActiveThreadId(created._id);
+        } catch {
+          // ignore
+        }
+      }
     },
-    [activeThreadId, chatThreads, user, activeProjectId, router],
+    [activeThreadId, chatThreads, user, activeProjectId, router, refreshThreads],
   );
 
   const closeCoachDrawer = useCallback(() => setCoachDrawerOpen(false), []);
@@ -238,6 +385,8 @@ export function AppShellProvider({ children }: { children: React.ReactNode }) {
         archivedProjects,
         activeProjectId,
         setActiveProjectId,
+        projectsLoaded,
+        shellHydrated,
         refreshProjects,
         surveyState,
         setSurveyState,

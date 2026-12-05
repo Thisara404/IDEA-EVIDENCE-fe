@@ -9,8 +9,8 @@
    Class names (prism-*, btn-brand, pill-*) are kept so components keep working.
    ========================================================================== */
 :root {
-  --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-display: 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;
+  --font-sans: var(--font-sans-loaded), 'Instrument Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: var(--font-display-loaded), 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
@@ -29,7 +29,7 @@ html[data-theme="light"] {
 
   --text-primary: #0B1020;
   --text-secondary: #47526D;
-  --text-muted: #76829E;
+  --text-muted: #5A6580;
 
   --ink: #4F46E5;
   --ink-hover: #4338CA;
@@ -95,7 +95,7 @@ html[data-theme="dark"] {
 
   --text-primary: #EEEDEA;
   --text-secondary: #A8A49C;
-  --text-muted: #74716A;
+  --text-muted: #949088;
 
   --ink: #EEEDEA;
   --ink-hover: #FFFFFF;
@@ -151,9 +151,17 @@ html[data-theme="dark"] {
   box-sizing: border-box;
 }
 
+button,
+a,
+summary,
+[role="button"],
+[role="tab"] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
 html {
   background-color: var(--bg-canvas);
-  transition: background-color 220ms ease;
 }
 
 body {
@@ -168,7 +176,6 @@ body {
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
   font-feature-settings: 'ss01' on;
-  transition: color 220ms ease;
   overflow-x: hidden;
 }
 
@@ -320,7 +327,7 @@ html[data-theme="light"] .btn-brand:hover:not(:disabled) {
   font-weight: 550;
   line-height: 1;
   color: var(--text-secondary);
-  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+  transition: background-color 140ms ease, box-shadow 140ms ease;
   white-space: nowrap;
 }
 .seg-btn:hover {
@@ -664,14 +671,13 @@ textarea.input-field {
   animation: pulseDot 2.2s infinite;
 }
 
-@keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
+@keyframes skeletonPulse {
+  0%, 100% { opacity: 0.48; }
+  50% { opacity: 0.85; }
 }
 .skeleton {
-  background: linear-gradient(90deg, var(--bg-subtle) 25%, var(--bg-hover) 50%, var(--bg-subtle) 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.2s infinite linear;
+  background-color: var(--bg-subtle);
+  animation: skeletonPulse 1.4s ease-in-out infinite;
 }
 
 /* Expandable left sidebar rail (desktop only: never overlays mobile viewports). */
@@ -862,5 +868,22 @@ textarea.input-field {
 .apple-glass-rail.is-pinned .rail-chat-sub {
   max-height: 20px;
   opacity: 1;
+}
+
+/* Mobile GPU & tap-responsiveness optimization: disable expensive full-screen backdrop blurs and prevent iOS/Android input zoom */
+@media (max-width: 767px) {
+  .prism-card,
+  .prism-glass,
+  .chat-composer-glass,
+  .prism-select-menu {
+    background-color: var(--bg-elevated);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]),
+  textarea {
+    font-size: 16px;
+  }
 }
 

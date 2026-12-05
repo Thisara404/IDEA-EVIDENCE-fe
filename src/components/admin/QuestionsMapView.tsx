@@ -269,10 +269,35 @@ export function QuestionsMapView() {
   zoomRef.current = zoom;
   panRef.current = pan;
 
-  // Pointer interaction state
+  // Pointer & multi-touch pinch interaction state
+  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const pinchRef = useRef<{
+    startDist: number;
+    startZoom: number;
+    worldCenterX: number;
+    worldCenterY: number;
+  } | null>(null);
+  const suppressClickRef = useRef(false);
   const dragRef = useRef<
-    | { kind: 'pan'; startX: number; startY: number; origPanX: number; origPanY: number }
-    | { kind: 'node'; nodeId: string; startX: number; startY: number; origX: number; origY: number }
+    | {
+        kind: 'pan';
+        pointerId: number;
+        startX: number;
+        startY: number;
+        origPanX: number;
+        origPanY: number;
+        moved: boolean;
+      }
+    | {
+        kind: 'node';
+        pointerId: number;
+        nodeId: string;
+        startX: number;
+        startY: number;
+        origX: number;
+        origY: number;
+        moved: boolean;
+      }
     | null
   >(null);
   const [isPanning, setIsPanning] = useState(false);
@@ -401,7 +426,7 @@ export function QuestionsMapView() {
     return () => window.removeEventListener('keydown', onKey);
   }, [isFullScreen, editingNode, importOpen, historyOpen]);
 
-  // Non-passive wheel listener so scroll / Ctrl+Wheel / pinch zoom the canvas toward the cursor without zooming the browser.
+  // Non-passive wheel + multi-touch listeners so scroll / Ctrl+Wheel / 2-finger pinch zoom the canvas cleanly on desktop & mobile without zooming the browser page.
   useEffect(() => {
     const el = canvasRef.current;
     if (!el || loading) return;
@@ -418,7 +443,7 @@ export function QuestionsMapView() {
       const curPan = panRef.current;
       const factor = e.ctrlKey || e.metaKey ? 0.08 : 0.07;
       const delta = e.deltaY > 0 ? -factor : factor;
-      const nextZoom = Math.max(0.3, Math.min(1.5, Number((curZoom + delta).toFixed(2))));
+      const nextZoom = Math.max(0.25, Math.min(1.6, Number((curZoom + delta).toFixed(2))));
       if (nextZoom === curZoom) return;
 
       const worldX = (mouseX - curPan.x) / curZoom;
@@ -434,15 +459,59 @@ export function QuestionsMapView() {
       setPan(nextPan);
     };
 
+    const handleTouchMove = (e: TouchEvent) => {
+      if (e.touches.length >= 2) {
+        e.preventDefault();
+      }
+    };
+
     el.addEventListener('wheel', handleWheel, { passive: false });
-    return () => el.removeEventListener('wheel', handleWheel);
+    el.addEventListener('touchmove', handleTouchMove, { passive: false });
+    return () => {
+      el.removeEventListener('wheel', handleWheel);
+      el.removeEventListener('touchmove', handleTouchMove);
+    };
   }, [loading, isFullScreen]);
 
-  // Global mouse/pointer drag tracking for smooth panning and node dragging
+  // Global mouse/touch/pointer tracking for smooth 1-finger panning, node dragging, and 2-finger pinch-zoom
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
+      if (!activePointersRef.current.has(e.pointerId)) return;
+      activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (pinchRef.current && activePointersRef.current.size >= 2) {
+        const pts = Array.from(activePointersRef.current.values());
+        const dist = Math.max(8, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+        const ratio = dist / pinchRef.current.startDist;
+        const nextZoom = Math.max(
+          0.25,
+          Math.min(1.6, Number((pinchRef.current.startZoom * ratio).toFixed(3))),
+        );
+        const rect = canvasRef.current?.getBoundingClientRect();
+        if (!rect) return;
+        const midX = (pts[0].x + pts[1].x) / 2 - rect.left;
+        const midY = (pts[0].y + pts[1].y) / 2 - rect.top;
+        const nextPan = {
+          x: Math.round(midX - pinchRef.current.worldCenterX * nextZoom),
+          y: Math.round(midY - pinchRef.current.worldCenterY * nextZoom),
+        };
+        zoomRef.current = nextZoom;
+        panRef.current = nextPan;
+        setZoom(nextZoom);
+        setPan(nextPan);
+        return;
+      }
+
       const d = dragRef.current;
-      if (!d) return;
+      if (!d || d.pointerId !== e.pointerId) return;
+
+      if (!d.moved) {
+        if (Math.hypot(e.clientX - d.startX, e.clientY - d.startY) < 5) return;
+        d.moved = true;
+        suppressClickRef.current = true;
+        if (d.kind === 'pan') setIsPanning(true);
+      }
+
       if (d.kind === 'pan') {
         const nextPan = {
           x: d.origPanX + (e.clientX - d.startX),
@@ -462,17 +531,59 @@ export function QuestionsMapView() {
         }));
       }
     };
-    const onUp = () => {
-      if (dragRef.current) {
+
+    const onEnd = (e: PointerEvent) => {
+      activePointersRef.current.delete(e.pointerId);
+
+      if (pinchRef.current) {
+        if (activePointersRef.current.size < 2) {
+          pinchRef.current = null;
+          window.setTimeout(() => {
+            suppressClickRef.current = false;
+          }, 60);
+        }
+        if (activePointersRef.current.size === 1) {
+          const [remId, remPt] = Array.from(activePointersRef.current.entries())[0];
+          dragRef.current = {
+            kind: 'pan',
+            pointerId: remId,
+            startX: remPt.x,
+            startY: remPt.y,
+            origPanX: panRef.current.x,
+            origPanY: panRef.current.y,
+            moved: true,
+          };
+          setIsPanning(true);
+        } else {
+          dragRef.current = null;
+          setIsPanning(false);
+        }
+        return;
+      }
+
+      const d = dragRef.current;
+      if (d && d.pointerId === e.pointerId) {
+        const wasMoved = d.moved;
         dragRef.current = null;
         setIsPanning(false);
+        if (wasMoved) {
+          suppressClickRef.current = true;
+          window.setTimeout(() => {
+            suppressClickRef.current = false;
+          }, 60);
+        } else {
+          suppressClickRef.current = false;
+        }
       }
     };
+
     window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointerup', onEnd);
+    window.addEventListener('pointercancel', onEnd);
     return () => {
       window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointerup', onEnd);
+      window.removeEventListener('pointercancel', onEnd);
     };
   }, []);
 
@@ -649,6 +760,7 @@ export function QuestionsMapView() {
   }, [importJsonText, importMode, nodes]);
 
   const handleTraceOption = (edge: EdgeDef) => {
+    if (suppressClickRef.current) return;
     setTracedEdges((prev) => {
       const existingIdx = prev.findIndex((t) => t.edgeKey === edge.key);
       if (existingIdx !== -1) {
@@ -1106,20 +1218,61 @@ export function QuestionsMapView() {
       <div
         ref={canvasRef}
         onPointerDown={(e) => {
-          if (e.button !== 0) return;
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          const target = e.target as HTMLElement | null;
+          if (target?.closest('button, a, input, select, textarea')) return;
+
+          activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+          if (activePointersRef.current.size >= 2) {
+            dragRef.current = null;
+            setIsPanning(false);
+            suppressClickRef.current = true;
+            const pts = Array.from(activePointersRef.current.values());
+            const rect = canvasRef.current?.getBoundingClientRect();
+            if (!rect) return;
+            const midX = (pts[0].x + pts[1].x) / 2 - rect.left;
+            const midY = (pts[0].y + pts[1].y) / 2 - rect.top;
+            pinchRef.current = {
+              startDist: Math.max(8, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y)),
+              startZoom: zoomRef.current,
+              worldCenterX: (midX - panRef.current.x) / zoomRef.current,
+              worldCenterY: (midY - panRef.current.y) / zoomRef.current,
+            };
+            return;
+          }
+
+          const dragHandle = target?.closest('[data-node-drag]') as HTMLElement | null;
+          const dragNodeId = dragHandle?.getAttribute('data-node-drag');
+          const curNodePos = dragNodeId ? positions[dragNodeId] : null;
+          if (dragNodeId && curNodePos) {
+            dragRef.current = {
+              kind: 'node',
+              pointerId: e.pointerId,
+              nodeId: dragNodeId,
+              startX: e.clientX,
+              startY: e.clientY,
+              origX: curNodePos.x,
+              origY: curNodePos.y,
+              moved: false,
+            };
+            return;
+          }
+
           dragRef.current = {
             kind: 'pan',
+            pointerId: e.pointerId,
             startX: e.clientX,
             startY: e.clientY,
-            origPanX: pan.x,
-            origPanY: pan.y,
+            origPanX: panRef.current.x,
+            origPanY: panRef.current.y,
+            moved: false,
           };
-          setIsPanning(true);
         }}
-        className={`prism-card relative w-full select-none overflow-hidden rounded-3xl ${
+        className={`prism-card relative w-full touch-none select-none overflow-hidden rounded-3xl ${
           isFullScreen
             ? 'min-h-0 flex-1'
-            : 'h-[68vh] min-h-[540px] max-h-[820px]'
+            : 'h-[72dvh] min-h-[440px] max-h-[820px] sm:h-[68vh] sm:min-h-[540px]'
         } ${isPanning ? 'cursor-grabbing' : 'cursor-grab'}`}
         style={{
           backgroundImage:
@@ -1128,8 +1281,8 @@ export function QuestionsMapView() {
           backgroundPosition: `${pan.x}px ${pan.y}px`,
         }}
       >
-        {/* Bottom-left inspector bar */}
-        <div className="pointer-events-none absolute bottom-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2">
+        {/* Bottom inspector & mobile touch zoom controls */}
+        <div className="pointer-events-none absolute bottom-3 left-3 right-3 z-20 flex flex-wrap items-end justify-between gap-2">
           <div className="prism-select-menu pointer-events-auto rounded-xl px-3 py-1.5 text-[11.5px] text-sec">
             {hoveredEdge ? (
               <span>
@@ -1138,11 +1291,42 @@ export function QuestionsMapView() {
                 <strong className="mono text-pri">{hoveredEdge.toId}</strong>
               </span>
             ) : (
-              <span>
-                Drag canvas to pan · Drag node header to move · Scroll or pinch to zoom · Click any answer row to trace branch
-                {isFullScreen ? ' · Esc to exit full screen' : ''}
-              </span>
+              <>
+                <span className="sm:hidden">
+                  Drag anywhere to pan · Pinch to zoom · Tap answer to trace
+                </span>
+                <span className="hidden sm:inline">
+                  Drag canvas to pan · Drag node header to move · Scroll or pinch to zoom · Click any answer row to trace branch
+                  {isFullScreen ? ' · Esc to exit full screen' : ''}
+                </span>
+              </>
             )}
+          </div>
+
+          <div className="prism-select-menu pointer-events-auto flex items-center gap-1 rounded-xl p-1 sm:hidden">
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.max(0.25, Number((z - 0.12).toFixed(2))))}
+              aria-label="Zoom out map"
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-pri active:bg-[var(--bg-hover)]"
+            >
+              <ZoomOut className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => fitViewToForkOrAll(positions, nodes, 'all')}
+              className="h-9 rounded-lg px-2.5 text-xs font-semibold text-pri active:bg-[var(--bg-hover)]"
+            >
+              Fit ({Math.round(zoom * 100)}%)
+            </button>
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.min(1.6, Number((z + 0.12).toFixed(2))))}
+              aria-label="Zoom in map"
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-pri active:bg-[var(--bg-hover)]"
+            >
+              <ZoomIn className="h-4 w-4" />
+            </button>
           </div>
         </div>
 
@@ -1153,6 +1337,7 @@ export function QuestionsMapView() {
             transformOrigin: '0 0',
             width: worldBounds.width,
             height: worldBounds.height,
+            willChange: 'transform',
           }}
           className="relative"
         >
@@ -1276,7 +1461,6 @@ export function QuestionsMapView() {
             return (
               <div
                 key={node.id}
-                onPointerDown={(e) => e.stopPropagation()}
                 style={{
                   left: pos.x,
                   top: pos.y,
@@ -1301,17 +1485,7 @@ export function QuestionsMapView() {
 
                 {/* Fixed 34px Draggable Header */}
                 <div
-                  onPointerDown={(e) => {
-                    e.stopPropagation();
-                    dragRef.current = {
-                      kind: 'node',
-                      nodeId: node.id,
-                      startX: e.clientX,
-                      startY: e.clientY,
-                      origX: pos.x,
-                      origY: pos.y,
-                    };
-                  }}
+                  data-node-drag={node.id}
                   style={{ height: HEADER_HEIGHT }}
                   className="subtle-bg flex cursor-move items-center justify-between gap-2 rounded-t-[13px] border-b border-def px-2.5"
                 >
@@ -1475,7 +1649,6 @@ export function QuestionsMapView() {
           {/* Terminal COMPLETED Node */}
           {positions['COMPLETED'] && (
             <div
-              onPointerDown={(e) => e.stopPropagation()}
               style={{
                 left: positions['COMPLETED'].x,
                 top: positions['COMPLETED'].y,
@@ -1492,18 +1665,7 @@ export function QuestionsMapView() {
                 style={{ backgroundColor: '#10B981' }}
               />
               <div
-                onPointerDown={(e) => {
-                  e.stopPropagation();
-                  const cur = positions['COMPLETED'];
-                  dragRef.current = {
-                    kind: 'node',
-                    nodeId: 'COMPLETED',
-                    startX: e.clientX,
-                    startY: e.clientY,
-                    origX: cur.x,
-                    origY: cur.y,
-                  };
-                }}
+                data-node-drag="COMPLETED"
                 style={{ height: HEADER_HEIGHT }}
                 className="subtle-bg flex cursor-move items-center gap-1.5 rounded-t-[13px] border-b border-def px-2.5"
               >

@@ -152,15 +152,22 @@ export function isSendableMessage(text: string): boolean {
   return validateMeaningfulText(text, { minChars: 2, label: 'Message' }).valid;
 }
 
-/** Smoothly resizes a textarea up to `maxPx`, then enables internal scroll. */
+/** Smoothly resizes a textarea up to `maxPx`, avoiding forced layout reflow when empty. */
 export function autoResizeTextarea(
   el: HTMLTextAreaElement | null,
   minPx: number,
   maxPx: number,
 ) {
   if (!el) return;
+  if (!el.value) {
+    const minStr = `${minPx}px`;
+    if (el.style.height !== minStr) el.style.height = minStr;
+    if (el.style.overflowY !== 'hidden') el.style.overflowY = 'hidden';
+    return;
+  }
   el.style.height = 'auto';
-  const next = Math.max(minPx, Math.min(el.scrollHeight, maxPx));
+  const scrollH = el.scrollHeight;
+  const next = Math.max(minPx, Math.min(scrollH, maxPx));
   el.style.height = `${next}px`;
-  el.style.overflowY = el.scrollHeight > maxPx ? 'auto' : 'hidden';
+  el.style.overflowY = scrollH > maxPx ? 'auto' : 'hidden';
 }

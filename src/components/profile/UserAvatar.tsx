@@ -15,6 +15,21 @@ const SIZE_CLASSES: Record<'xs' | 'sm' | 'md' | 'lg', string> = {
   lg: 'h-14 w-14 text-base',
 };
 
+const SIZE_PX: Record<'xs' | 'sm' | 'md' | 'lg', number> = {
+  xs: 28,
+  sm: 32,
+  md: 40,
+  lg: 56,
+};
+
+function optimizeAvatarUrl(raw: string, size: 'xs' | 'sm' | 'md' | 'lg'): string {
+  if (!raw) return '';
+  if ((size === 'xs' || size === 'sm') && raw.includes('lh3.googleusercontent.com') && raw.includes('=s96-c')) {
+    return raw.replace('=s96-c', '=s64-c');
+  }
+  return raw;
+}
+
 export function getInitials(name?: string): string {
   const parts = (name || 'IE').trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return 'IE';
@@ -38,16 +53,21 @@ export function UserAvatar({
   }, [avatarUrl]);
 
   const sizeCls = SIZE_CLASSES[size];
+  const sizePx = SIZE_PX[size];
+  const optimizedSrc = optimizeAvatarUrl(avatarUrl, size);
 
-  if (avatarUrl && !imgFailed) {
+  if (optimizedSrc && !imgFailed) {
     return (
       <span
         className={`relative inline-flex shrink-0 overflow-hidden rounded-full border border-[var(--border-specular)] bg-[var(--bg-subtle)] ${sizeCls} ${className}`}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={avatarUrl}
+          src={optimizedSrc}
           alt={user?.name || 'User avatar'}
+          width={sizePx}
+          height={sizePx}
+          decoding="async"
           referrerPolicy="no-referrer"
           onError={() => setImgFailed(true)}
           className="h-full w-full object-cover"

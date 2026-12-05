@@ -1,10 +1,8 @@
 import type { Metadata } from 'next';
+import localFont from 'next/font/local';
 import React from 'react';
-// Fonts are bundled with the app (no runtime Google Fonts download), so they also work offline at demos.
-import '@fontsource-variable/instrument-sans';
-import '@fontsource-variable/fraunces/opsz.css';
 import { Navbar } from '../components/Navbar';
-import { AuthModal } from '../components/auth/AuthModal';
+import { LazyAuthModal } from '../components/auth/LazyAuthModal';
 import { BottomRightFloatingStack } from '../components/layout/BottomRightFloatingStack';
 import { RouteSilkBackdrop } from '../components/layout/RouteSilkBackdrop';
 import { ConfirmProvider } from '../components/ui/ConfirmModal';
@@ -14,6 +12,25 @@ import { AppShellProvider } from '../context/AppShellContext';
 import { AuthProvider } from '../context/AuthContext';
 import { ThemeProvider } from '../context/ThemeContext';
 import './globals.css';
+
+// Self-hosted Latin variable subsets with automatic <link rel="preload"> and fallback metric overrides (CLS = 0, offline-safe).
+const instrumentSans = localFont({
+  src: '../../node_modules/@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2',
+  variable: '--font-sans-loaded',
+  display: 'swap',
+  weight: '400 700',
+  preload: true,
+  adjustFontFallback: 'Arial',
+});
+
+const fraunces = localFont({
+  src: '../../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2',
+  variable: '--font-display-loaded',
+  display: 'swap',
+  weight: '100 900',
+  preload: true,
+  adjustFontFallback: 'Times New Roman',
+});
 
 export const metadata: Metadata = {
   applicationName: 'IdeaEvidence',
@@ -50,7 +67,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" data-theme="light" suppressHydrationWarning>
+    <html
+      lang="en"
+      data-theme="light"
+      suppressHydrationWarning
+      className={`${instrumentSans.variable} ${fraunces.variable}`}
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
@@ -69,7 +91,7 @@ export default function RootLayout({
                     <main className="flex-1">{children}</main>
                   </div>
                   <BottomRightFloatingStack />
-                  <AuthModal />
+                  <LazyAuthModal />
                   <TooltipLayer />
                 </AppShellProvider>
               </AuthProvider>

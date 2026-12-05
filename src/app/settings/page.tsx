@@ -1,12 +1,24 @@
 'use client';
 
 import { ArrowLeft } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import React, { Suspense, useEffect } from 'react';
-import { SettingsTab } from '../../components/project/SettingsTab';
-import { WorkspaceSkeleton } from '../../components/ui/Skeleton';
 import { useAuth } from '../../context/AuthContext';
+
+const SettingsTab = dynamic(
+  () =>
+    import('../../components/project/SettingsTab').then((m) => m.SettingsTab),
+  {
+    loading: () => (
+      <div className="space-y-4">
+        <div className="skeleton h-32 rounded-2xl border border-def" />
+        <div className="skeleton h-56 rounded-2xl border border-def" />
+      </div>
+    ),
+  },
+);
 
 function SettingsContent() {
   const { user, loading } = useAuth();
@@ -18,10 +30,6 @@ function SettingsContent() {
       router.push('/login');
     }
   }, [loading, user, router]);
-
-  if (loading || !user) {
-    return <WorkspaceSkeleton />;
-  }
 
   const rawSection = searchParams.get('section');
   const initialSection: 'profile' | 'archived' | 'appearance' =
@@ -48,14 +56,29 @@ function SettingsContent() {
         </div>
       </div>
 
-      <SettingsTab initialSection={initialSection} />
+      {loading || !user ? (
+        <div className="space-y-4">
+          <div className="skeleton h-32 rounded-2xl border border-def" />
+          <div className="skeleton h-56 rounded-2xl border border-def" />
+        </div>
+      ) : (
+        <SettingsTab initialSection={initialSection} />
+      )}
     </div>
   );
 }
 
 export default function SettingsPage() {
   return (
-    <Suspense fallback={<WorkspaceSkeleton />}>
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8">
+          <h1 className="text-lg font-semibold tracking-tight text-pri sm:text-xl">
+            Profile, Archived Workspaces &amp; Settings
+          </h1>
+        </div>
+      }
+    >
       <SettingsContent />
     </Suspense>
   );

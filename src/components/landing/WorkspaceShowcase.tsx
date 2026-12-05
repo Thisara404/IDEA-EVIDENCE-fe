@@ -406,7 +406,7 @@ export function WorkspaceShowcase() {
               </div>
             </div>
 
-            <div className="subtle-bg rounded-xl border border-def p-2.5 text-[12.5px] leading-relaxed text-mut">
+            <div className="subtle-bg rounded-xl border border-def p-2.5 text-[12.5px] leading-relaxed text-sec">
               Try clicking the point pills or tabs to preview how IdeaEvidence scores ideas live.
             </div>
           </aside>

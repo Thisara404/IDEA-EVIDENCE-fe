@@ -3,6 +3,8 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { api, ExperienceMode } from '../lib/api';
 
+const SESSION_CACHE_KEY = 'idea_evidence_session_cache';
+
 export interface AuthUser {
   id: string;
   email: string;
@@ -42,6 +44,31 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
+function writeSessionCache(userData: AuthUser, profileData: FounderProfileData) {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(
+      SESSION_CACHE_KEY,
+      JSON.stringify({ user: userData, profile: profileData }),
+    );
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function clearSessionCache() {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.removeItem(SESSION_CACHE_KEY);
+    localStorage.removeItem('idea_evidence_projects_cache');
+    localStorage.removeItem('idea_evidence_threads_cache');
+    sessionStorage.removeItem(SESSION_CACHE_KEY);
+    sessionStorage.removeItem('idea_evidence_projects_cache');
+  } catch {
+    // ignore
+  }
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [profile, setProfile] = useState<FounderProfileData | null>(null);
@@ -54,6 +81,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           ? localStorage.getItem('idea_evidence_token')
           : null;
       if (!token) {
+        clearSessionCache();
         setUser(null);
         setProfile(null);
         setLoading(false);
@@ -62,10 +90,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const res = await api.auth.me();
       setUser(res.user);
       setProfile(res.profile);
+      writeSessionCache(res.user, res.profile);
     } catch {
       if (typeof window !== 'undefined') {
         localStorage.removeItem('idea_evidence_token');
       }
+      clearSessionCache();
       setUser(null);
       setProfile(null);
     } finally {
@@ -74,6 +104,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const token = localStorage.getItem('idea_evidence_token');
+      if (!token) {
+        clearSessionCache();
+        setLoading(false);
+        return;
+      }
+      try {
+        const raw =
+          localStorage.getItem(SESSION_CACHE_KEY) ||
+          sessionStorage.getItem(SESSION_CACHE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed?.user?.id && parsed?.profile) {
+            setUser(parsed.user);
+            setProfile(parsed.profile);
+            setLoading(false);
+          }
+        }
+      } catch {
+        // ignore corrupted cache
+      }
+    }
     refreshProfile();
   }, []);
 
@@ -85,14 +138,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (typeof window !== 'undefined') {
       localStorage.setItem('idea_evidence_token', token);
     }
+    writeSessionCache(userData, profileData);
     setUser(userData);
     setProfile(profileData);
+    setLoading(false);
   };
 
   const logout = () => {
     if (typeof window !== 'undefined') {
       localStorage.removeItem('idea_evidence_token');
     }
+    clearSessionCache();
     setUser(null);
     setProfile(null);
   };
