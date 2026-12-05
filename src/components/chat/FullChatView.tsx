@@ -45,6 +45,10 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
   const router = useRouter();
 
   const [sidebarPinned, setSidebarPinned] = useState(true);
+  // On phones the pinned sidebar would cover the conversation, so start collapsed there.
+  useEffect(() => {
+    if (window.matchMedia('(max-width: 767px)').matches) setSidebarPinned(false);
+  }, []);
   const [currentThread, setCurrentThread] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
   const [inputText, setInputText] = useState('');
@@ -302,16 +306,16 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
                 className="live-dot h-2 w-2 shrink-0 rounded-full"
                 style={{ backgroundColor: 'var(--verified-solid)' }}
               />
-              <h1 className="truncate text-sm font-bold text-pri sm:text-base">
+              <h1 className="truncate text-sm font-semibold text-pri sm:text-base">
                 {currentThread?.title || 'Validation Coach'}
               </h1>
               {currentThread?.isPinned && (
-                <span className="pill-brand hidden rounded-full px-2 py-0.5 text-[10px] font-bold sm:inline-flex">
+                <span className="pill-brand hidden rounded-full px-2 py-0.5 text-[12px] font-semibold sm:inline-flex">
                   Pinned
                 </span>
               )}
               {currentThread?.isArchived && (
-                <span className="pill-neutral hidden rounded-full px-2 py-0.5 text-[10px] font-bold sm:inline-flex">
+                <span className="pill-neutral hidden rounded-full px-2 py-0.5 text-[12px] font-semibold sm:inline-flex">
                   Archived
                 </span>
               )}
@@ -422,16 +426,13 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
             ref={streamRef}
             className="flex-1 overflow-y-auto px-4 py-6 sm:px-8 lg:px-10"
           >
-            <div className="mx-auto max-w-5xl space-y-5">
+            <div className="mx-auto max-w-3xl space-y-7">
             {!currentThread?.messages || currentThread.messages.length === 0 ? (
-              <div className="space-y-3 py-16 text-center">
-                <span className="btn-brand inline-flex h-12 w-12 items-center justify-center rounded-2xl text-sm font-bold">
-                  IE
-                </span>
-                <h2 className="text-xl font-bold text-pri">
+              <div className="space-y-4 py-20 text-center">
+                <h2 className="font-display text-4xl font-medium text-pri">
                   What are we validating today?
                 </h2>
-                <p className="mx-auto max-w-md text-xs text-sec sm:text-sm">
+                <p className="mx-auto max-w-lg text-[15px] leading-relaxed text-sec">
                   Tell me about your idea: the whole story or just a spark. I
                   will ask about what is missing, score it with CLARITY-X, and
                   set up your workspace. Or pick an existing workspace with{' '}
@@ -480,10 +481,10 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
           className="shrink-0 border-t border-def px-4 py-4 sm:px-8 lg:px-10"
           style={{ backgroundColor: 'var(--bg-surface)' }}
         >
-          <div className="relative mx-auto max-w-5xl space-y-2.5">
+          <div className="relative mx-auto max-w-3xl space-y-2.5">
             {mentionPickerOpen && (
               <div className="prism-select-menu animate-in absolute bottom-full left-0 z-50 mb-2 w-72 space-y-1 rounded-2xl p-2">
-                <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-mut">
+                <div className="px-2.5 py-1 text-[12px] font-semibold uppercase tracking-wider text-mut">
                   Coach Context
                 </div>
                 <button
@@ -494,7 +495,7 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
                   }`}
                 >
                   <span className="font-semibold">No workspace</span>
-                  <span className="text-[10px] text-mut">new idea</span>
+                  <span className="text-[12px] text-mut">new idea</span>
                 </button>
                 {activeProjects.length === 0 ? (
                   <div className="px-2.5 py-2 text-xs text-mut">
@@ -516,7 +517,7 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
                         <span className="font-semibold">
                           @{getProjectShortName(p.title)}
                         </span>
-                        <span className="mono tabular-nums text-[10px] text-mut">
+                        <span className="tabular-nums text-[12px] text-mut">
                           {score}%
                         </span>
                       </button>
@@ -540,7 +541,7 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
                     title="Choose which workspace the coach can read"
                     className={`${
                       mentionId ? 'pill-brand' : 'pill-neutral'
-                    } inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition hover:opacity-90`}
+                    } inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[12.5px] font-semibold transition hover:opacity-90`}
                   >
                     <span>{mentionLabel}</span>
                     <ChevronDown className="h-3 w-3" />

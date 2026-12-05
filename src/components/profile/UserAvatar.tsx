@@ -9,7 +9,7 @@ interface UserAvatarProps {
 }
 
 const SIZE_CLASSES: Record<'xs' | 'sm' | 'md' | 'lg', string> = {
-  xs: 'h-7 w-7 text-[11px]',
+  xs: 'h-7 w-7 text-[12.5px]',
   sm: 'h-8 w-8 text-xs',
   md: 'h-10 w-10 text-xs',
   lg: 'h-14 w-14 text-base',
@@ -58,7 +58,7 @@ export function UserAvatar({
 
   return (
     <span
-      className={`pill-brand inline-flex shrink-0 items-center justify-center rounded-full font-bold ${sizeCls} ${className}`}
+      className={`pill-brand inline-flex shrink-0 items-center justify-center rounded-full font-semibold ${sizeCls} ${className}`}
     >
       {getInitials(user?.name)}
     </span>

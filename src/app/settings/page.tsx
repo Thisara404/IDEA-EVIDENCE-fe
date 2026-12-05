@@ -42,7 +42,7 @@ function SettingsContent() {
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back to Dashboard</span>
           </Link>
-          <h1 className="text-lg font-bold tracking-tight text-pri sm:text-xl">
+          <h1 className="text-lg font-semibold tracking-tight text-pri sm:text-xl">
             Profile, Archived Workspaces &amp; Settings
           </h1>
         </div>

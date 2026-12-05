@@ -128,7 +128,10 @@ export function Navbar() {
 
   return (
     <>
-      <header className="prism-glass sticky top-0 z-30 border-b px-3 py-2.5 sm:px-5 sm:py-3">
+      <header
+        className="sticky top-0 z-30 border-b border-def px-3 py-2.5 sm:px-6 sm:py-3"
+        style={{ backgroundColor: 'var(--bg-canvas)' }}
+      >
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 sm:gap-3">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             {user && (
@@ -146,10 +149,10 @@ export function Navbar() {
               href={user ? '/dashboard' : '/'}
               className="flex shrink-0 items-center gap-2"
             >
-              <span className="btn-brand flex h-8 w-8 items-center justify-center rounded-xl sm:h-9 sm:w-9">
-                <PrismLogo size={17} />
+              <span className="btn-brand flex h-8 w-8 items-center justify-center rounded-lg">
+                <PrismLogo size={16} />
               </span>
-              <span className="text-sm font-bold tracking-tight text-pri">
+              <span className="text-[15px] font-semibold tracking-tight text-pri">
                 IdeaEvidence
               </span>
             </Link>
@@ -158,7 +161,7 @@ export function Navbar() {
               <nav className="ml-2 hidden items-center gap-1.5 md:flex">
                 <Link
                   href="/dashboard"
-                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                  className={`rounded-lg px-3 py-1.5 text-[13.5px] font-medium transition ${
                     pathname === '/dashboard' || pathname === '/'
                       ? 'nav-active-pill'
                       : 'text-sec hover:text-pri'
@@ -175,8 +178,8 @@ export function Navbar() {
                     options={workspaceOptions}
                     triggerClassName={
                       pathname?.startsWith('/projects/')
-                        ? 'nav-active-pill py-1.5'
-                        : 'btn-ghost py-1.5'
+                        ? 'nav-active-pill h-9 rounded-lg px-3 text-[13.5px] font-medium'
+                        : 'btn-ghost h-9 rounded-lg px-3 text-[13.5px] font-medium'
                     }
                     ariaLabel="Switch active workspace"
                   />
@@ -184,7 +187,7 @@ export function Navbar() {
 
                 <Link
                   href="/chat"
-                  className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                  className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13.5px] font-medium transition ${
                     pathname?.startsWith('/chat')
                       ? 'nav-active-pill'
                       : 'text-sec hover:text-pri'
@@ -196,7 +199,7 @@ export function Navbar() {
 
                 <Link
                   href="/assessment"
-                  className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                  className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13.5px] font-medium transition ${
                     pathname === '/assessment'
                       ? 'nav-active-pill'
                       : 'text-sec hover:text-pri'
@@ -207,45 +210,19 @@ export function Navbar() {
                 </Link>
               </nav>
             ) : (
-              <nav className="ml-2 hidden items-center gap-1.5 md:flex">
-                <Link
-                  href="/dashboard"
-                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
-                    pathname === '/dashboard' || pathname === '/'
-                      ? 'nav-active-pill'
-                      : 'text-sec hover:text-pri'
-                  }`}
-                >
-                  Dashboard
-                </Link>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    openAuthModal(
-                      'login',
-                      'Sign in to chat with the AI Discovery Coach.',
-                    )
-                  }
-                  className="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-sec transition hover:text-pri"
-                >
-                  <MessageSquare className="h-3.5 w-3.5 text-mut" />
-                  <span>Chat</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    openAuthModal(
-                      'signup',
-                      'Sign up or sign in to run the Idea Assessment.',
-                    )
-                  }
-                  className="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-sec transition hover:text-pri"
-                >
-                  <ListChecks className="h-3.5 w-3.5 text-mut" />
-                  <span>Idea Assessment</span>
-                </button>
+              <nav className="ml-4 hidden items-center gap-1 md:flex">
+                {[
+                  { href: '/#how-it-works', label: 'How it works' },
+                  { href: '/#why-evidence', label: 'Why evidence' },
+                ].map((item) => (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    className="rounded-lg px-3 py-1.5 text-[13.5px] font-medium text-sec transition hover:text-pri"
+                  >
+                    {item.label}
+                  </a>
+                ))}
               </nav>
             )}
           </div>
@@ -260,7 +237,7 @@ export function Navbar() {
                 >
                   <Search className="h-3.5 w-3.5" />
                   <span>Jump...</span>
-                  <kbd className="mono rounded border border-def px-1 py-0.5 text-[10px]">
+                  <kbd className="mono rounded border border-def px-1 py-0.5 text-[12px]">
                     ⌘K
                   </kbd>
                 </button>
@@ -287,9 +264,9 @@ export function Navbar() {
                 <button
                   type="button"
                   onClick={() => openQuickLog()}
-                  className="btn-brand inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold"
+                  className="btn-brand inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[13.5px]"
                 >
-                  <Plus className="h-3.5 w-3.5" />
+                  <Plus className="h-4 w-4" />
                   <span className="hidden sm:inline">Log Evidence</span>
                 </button>
 
@@ -316,14 +293,14 @@ export function Navbar() {
                         <div className="flex items-center gap-2.5">
                           <UserAvatar user={user} size="md" />
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-xs font-bold text-pri">
+                            <p className="truncate text-xs font-semibold text-pri">
                               {user.name}
                             </p>
-                            <p className="truncate text-[11px] text-mut">
+                            <p className="truncate text-[12.5px] text-mut">
                               {user.email}
                             </p>
                             {(profile?.careerRole || profile?.company) && (
-                              <p className="mt-0.5 truncate text-[10px] font-medium text-sec">
+                              <p className="mt-0.5 truncate text-[12px] font-medium text-sec">
                                 {[profile?.careerRole, profile?.company]
                                   .filter(Boolean)
                                   .join(' · ')}
@@ -333,7 +310,7 @@ export function Navbar() {
                         </div>
 
                         <div className="mt-3">
-                          <div className="mb-1 flex items-center justify-between text-[10px] font-semibold">
+                          <div className="mb-1 flex items-center justify-between text-[12px] font-semibold">
                             <span className="text-mut">
                               Profile Completion
                             </span>
@@ -349,7 +326,7 @@ export function Navbar() {
                                 background:
                                   completionPct >= 80
                                     ? 'var(--verified-solid)'
-                                    : 'linear-gradient(90deg, var(--brand-start), var(--brand-end))',
+                                    : 'var(--brand-solid)',
                               }}
                             />
                           </div>
@@ -373,7 +350,7 @@ export function Navbar() {
                               <UserIcon className="h-3.5 w-3.5" />
                               <span>Complete Founder Profile</span>
                             </span>
-                            <span className="pill-brand tabular-nums rounded-full px-1.5 py-0.5 text-[10px] font-bold">
+                            <span className="pill-brand tabular-nums rounded-full px-1.5 py-0.5 text-[12px] font-semibold">
                               {completionPct}%
                             </span>
                           </button>
@@ -409,7 +386,7 @@ export function Navbar() {
                             <Archive className="h-3.5 w-3.5 text-mut" />
                             <span>Archived Workspaces</span>
                           </span>
-                          <span className="pill-neutral tabular-nums rounded-full px-1.5 py-0.5 text-[10px]">
+                          <span className="pill-neutral tabular-nums rounded-full px-1.5 py-0.5 text-[12px]">
                             {archivedProjects.length}
                           </span>
                         </button>
@@ -433,7 +410,7 @@ export function Navbar() {
                               {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
                             </span>
                           </span>
-                          <span className="pill-neutral rounded-full px-1.5 py-0.5 text-[10px]">
+                          <span className="pill-neutral rounded-full px-1.5 py-0.5 text-[12px]">
                             {theme === 'dark' ? 'Dark' : 'Light'}
                           </span>
                         </button>
@@ -461,37 +438,6 @@ export function Navbar() {
                 <button
                   type="button"
                   onClick={() =>
-                    openAuthModal(
-                      'login',
-                      'Sign in to jump across workspaces and evidence.',
-                    )
-                  }
-                  className="btn-ghost hidden items-center gap-2 rounded-xl px-2.5 py-2 text-xs text-mut lg:inline-flex"
-                >
-                  <Search className="h-3.5 w-3.5" />
-                  <span>Jump...</span>
-                  <kbd className="mono rounded border border-def px-1 py-0.5 text-[10px]">
-                    ⌘K
-                  </kbd>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    openAuthModal(
-                      'login',
-                      'Sign in to log real-world customer evidence.',
-                    )
-                  }
-                  className="btn-ghost hidden items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold sm:inline-flex"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>Log Evidence</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() =>
                     handleThemeSelect(theme === 'dark' ? 'light' : 'dark')
                   }
                   aria-label="Toggle theme"
@@ -507,16 +453,16 @@ export function Navbar() {
                 <button
                   type="button"
                   onClick={() => openAuthModal('login')}
-                  className="rounded-xl px-3 py-1.5 text-xs font-semibold text-sec transition hover:text-pri"
+                  className="rounded-lg px-3 py-2 text-[13.5px] font-medium text-sec transition hover:text-pri"
                 >
                   Sign in
                 </button>
                 <button
                   type="button"
                   onClick={() => openAuthModal('signup')}
-                  className="btn-brand rounded-xl px-3.5 py-1.5 text-xs font-semibold"
+                  className="btn-brand rounded-lg px-4 py-2 text-[13.5px]"
                 >
-                  Sign up
+                  Get started
                 </button>
               </div>
             )}
@@ -527,7 +473,7 @@ export function Navbar() {
       {/* Mobile Slide-Over Menu (< md) */}
       {mobileMenuOpen && user && (
         <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm md:hidden"
+          className="fixed inset-0 z-50 bg-black/60 md:hidden"
           onClick={() => setMobileMenuOpen(false)}
         >
           <div
@@ -539,10 +485,10 @@ export function Navbar() {
                 <div className="flex items-center gap-2.5">
                   <UserAvatar user={user} size="sm" />
                   <div className="min-w-0">
-                    <div className="truncate text-xs font-bold text-pri">
+                    <div className="truncate text-xs font-semibold text-pri">
                       {user.name}
                     </div>
-                    <div className="text-[10px] text-mut">
+                    <div className="text-[12px] text-mut">
                       {profile?.careerRole || 'Founder'} · {completionPct}% profile
                     </div>
                   </div>

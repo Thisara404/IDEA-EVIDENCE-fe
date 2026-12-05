@@ -2,6 +2,67 @@
 
 All notable changes to the Next.js frontend (`/frontend`) are documented in this file.
 
+## [Unreleased] — UI Refresh ("Field Notes" design system), branch `ui-refresh`
+
+### Changed
+- **Design system** (`globals.css`, `tailwind.config.ts`):
+  - Warm paper neutrals, ink-black primary buttons, and a single cobalt accent. The indigo-to-violet gradients, glass blur and glows are gone.
+  - Cards use solid surfaces with hairline borders.
+  - **Light is now the default theme.** A saved preference still wins. The dark theme was rebuilt as neutral charcoal.
+  - All existing class names (`prism-card`, `btn-brand`, `pill-*`, `seg-*`) are kept, so components did not need rewriting.
+- **Typography:**
+  - Inter never actually loaded (Google Fonts download failure), so every page fell back to Arial.
+  - Fonts are now bundled with the app: Instrument Sans for the UI and Fraunces for display headings (`@fontsource-variable/*`), with no runtime Google request.
+  - Larger type scale (`text-xs` is 13px). The 9–11px labels are now 11–12.5px.
+  - Bold is now semibold, and corners are calmer.
+- **Landing page (`/` and `/dashboard` when signed out):** a new marketing page (`MarketingLanding`) with:
+  - a hero and idea prompt
+  - the product preview
+  - "How it works" in 3 steps, plus the CLARITY-X verdict scale
+  - "Why evidence" principles, a closing call to action and a footer
+- **Navbar:** visitors see "How it works", "Why evidence", Sign in and Get started instead of app-only actions.
+- **Dashboard (signed in):** a greeting, a "Start new idea" box, and a workspace grid that replaces the sideways-scrolling shelf.
+- **Chat:**
+  - User messages use a soft neutral bubble, and coach replies show as plain text.
+  - The column is a readable ~760px wide.
+  - On phones the sidebar starts collapsed.
+- **Auth modal:** the AI-style glass-cube artwork was replaced by a calm brand panel. The Google button requests English (`locale: 'en'`).
+- **Copy cleanup:** removed "100% Precision", "100% Validation …" and "Live Interactive Preview"; uppercase micro-labels are now sentence case.
+- **Scorecard:** "Self-assessed" is now a quiet dashed tag instead of an amber badge on every row.
+- **Charts:** recolored to the new palette.
+- The silk background (`RouteSilkBackdrop`) is no longer rendered. Its component files remain, unused.
+
+### Changed — custom controls and readability pass
+- **No browser-default controls left:**
+  - `PrismSelect` was rebuilt:
+    - The menu is a portal that flips up when space runs out and grows to fit its labels, so it is never clipped.
+    - Keyboard support: arrow keys, Home/End, type-ahead, Enter and Escape.
+    - Options can carry a one-line `description`.
+    - New `variant="chip"` and `prefix` props for inline use.
+  - Scrollbars are thin, rounded and follow the theme.
+  - The new `TooltipLayer` replaces every native `title` tooltip.
+  - The new `NumberField` replaces number spinners.
+  - `<details class="disclosure">` gets a chevron in place of the triangle.
+  - Modal and drawer backdrops are no longer blurred.
+  - Toasts are solid ink with a status dot.
+- **Workspace side rail:**
+  - It fits its content instead of stretching to the bottom of the screen.
+  - The collapsed width (58px) centres the icons exactly.
+  - Section labels no longer shift when it expands. Labels are sentence case.
+- **Hypotheses & risks:**
+  - Each hypothesis card shows a rank coloured by risk, the statement, short "How to test" and "Passes if" lines, and a row of compact chip selects.
+  - Impact, uncertainty and status options explain themselves.
+  - Deleting a hypothesis now asks for confirmation.
+  - The matrix view's copy is simpler.
+- **Validation plan:** each method shows its name, match, a summary and "Why it fits". The steps, limitations and sources fold behind "How to run it", which opens automatically once you choose the method.
+- **Experiments:** the pass mark is the key line on each card. The steps and interview questions fold away.
+- **Evidence:** cleaner cards with a quote block and "Source" / "Limitation" columns.
+- **Decision:** sentence-case options with radio indicators and a "Suggested" marker. Next actions are a numbered list.
+- **Tab headers:** a shared, card-less `TabHeader` holds a title, one line of description and the actions.
+- Internal rule codes such as "(BR-01)" are stripped from backend explanations before display (`lib/copy.ts`).
+
+---
+
 ## [0.5.0] - 2026-12-05 — Idea Story in Chat
 
 ### Added

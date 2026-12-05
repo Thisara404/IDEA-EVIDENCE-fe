@@ -2,6 +2,7 @@
 
 import {
   AlertTriangle,
+  ChevronDown,
   ClipboardList,
   FlaskConical,
   Plus,
@@ -9,9 +10,11 @@ import {
 } from 'lucide-react';
 import React, { useState } from 'react';
 import { api, ExperimentStatus } from '../../lib/api';
+import { sentenceCase } from '../../lib/copy';
 import { PrismSelect } from '../ui/PrismSelect';
 import { SlideOverDrawer } from '../ui/SlideOverDrawer';
 import { useToast } from '../ui/ToastProvider';
+import { TabHeader } from './TabHeader';
 
 interface ExperimentsTabProps {
   project: any;
@@ -31,7 +34,7 @@ const EFFORT_OPTIONS = [
 const EXP_STATUS_OPTIONS = [
   { value: 'draft', label: 'Draft', dot: 'var(--text-muted)' },
   { value: 'ready', label: 'Ready', dot: 'var(--unverified-solid)' },
-  { value: 'in_progress', label: 'In Progress', dot: 'var(--brand-solid)' },
+  { value: 'in_progress', label: 'In progress', dot: 'var(--brand-solid)' },
   { value: 'completed', label: 'Completed', dot: 'var(--verified-solid)' },
 ];
 
@@ -166,28 +169,21 @@ export function ExperimentsTab({
   };
 
   return (
-    <div className="space-y-6">
-      <div className="prism-card flex flex-wrap items-center justify-between gap-4 rounded-3xl p-6">
-        <div>
-          <h2 className="text-lg font-bold text-pri">
-            Experiment Planner — 5 Real-World Templates
-          </h2>
-          <p className="mt-1 text-xs text-sec">
-            Design real-world tests with predetermined success criteria.
-            Creating a test marks linked hypotheses as Testing—never Supported
-            until verified proof is recorded.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setDrawerOpen(true)}
-          className="btn-brand inline-flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
-        >
-          <Plus className="h-4 w-4" />
-          <span>New Experiment</span>
-        </button>
-      </div>
+    <div className="space-y-5">
+      <TabHeader
+        title="Experiments"
+        description="Small real-world tests with a pass mark set in advance. Linked hypotheses move to Testing until evidence comes in."
+        actions={
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            className="btn-brand inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-3.5 text-[13.5px]"
+          >
+            <Plus className="h-4 w-4" />
+            New experiment
+          </button>
+        }
+      />
 
       {error && (
         <div className="pill-risk rounded-xl p-3 text-xs font-semibold">
@@ -197,165 +193,195 @@ export function ExperimentsTab({
 
       <div className="space-y-4">
         {experiments.length === 0 ? (
-          <div className="prism-card rounded-3xl border-dashed p-10 text-center">
-            <p className="text-sm font-semibold text-pri">
-              No experiments created yet
+          <div className="prism-card rounded-2xl border-dashed px-6 py-12 text-center">
+            <p className="text-[15px] font-semibold text-pri">No experiments yet</p>
+            <p className="mx-auto mt-1 max-w-sm text-[14px] text-sec">
+              Start with your riskiest hypothesis. Pick a template and set the result
+              that would count as a pass.
             </p>
-            <p className="mt-1 text-xs text-sec">
-              Click &ldquo;New Experiment&rdquo; to design your first real-world
-              validation test.
-            </p>
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              className="btn-ghost mt-4 inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-[13.5px] font-medium"
+            >
+              <Plus className="h-4 w-4" />
+              New experiment
+            </button>
           </div>
         ) : (
-          experiments.map((exp) => (
-            <div key={exp._id} className="prism-card space-y-4 rounded-2xl p-6">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="pill-brand rounded-md px-2.5 py-0.5 text-xs font-bold">
-                      {exp.templateSlug.replace(/_/g, ' ')} (v
-                      {exp.templateVersion || 1})
-                    </span>
-                    <span className="pill-neutral rounded-md px-2 py-0.5 text-xs font-medium">
-                      Effort: {exp.effortLevel}
-                    </span>
-                    {exp.criteriaModifiedAfterStart && (
-                      <span className="pill-unverified inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 text-xs font-bold">
-                        <AlertTriangle className="h-3.5 w-3.5" />
-                        Criteria Edited Post-Start (Audited)
+          experiments.map((exp) => {
+            const steps: string[] = exp.executionSteps || [];
+            const prompts: string[] = exp.interviewOrTaskPrompts || [];
+            const started = exp.status === 'in_progress' || exp.status === 'completed';
+            return (
+              <article key={exp._id} className="prism-card overflow-hidden rounded-2xl">
+                <div className="px-5 pt-5 sm:px-6">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-mut">
+                        <span className="font-medium text-sec">
+                          {sentenceCase(exp.templateSlug.replace(/_/g, ' '))}
+                        </span>
+                        <span aria-hidden>·</span>
+                        <span>{exp.effortLevel} effort</span>
+                        {exp.criteriaModifiedAfterStart && (
+                          <span
+                            className="pill-unverified inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-medium"
+                            title="The pass mark was changed after the experiment started. The change is logged."
+                          >
+                            <AlertTriangle className="h-3 w-3" />
+                            Pass mark edited after start
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="mt-1 text-[17px] font-semibold text-pri">{exp.title}</h3>
+                      {exp.objective && (
+                        <p className="mt-1 max-w-3xl text-[14.5px] leading-relaxed text-sec">
+                          {exp.objective}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1">
+                      <PrismSelect
+                        variant="chip"
+                        value={exp.status}
+                        onChange={(val) => handleStatusChange(exp._id, val as ExperimentStatus)}
+                        options={EXP_STATUS_OPTIONS}
+                        ariaLabel="Experiment status"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteExperiment(exp._id)}
+                        className="rounded-lg p-1.5 text-mut transition hover:bg-[var(--bg-hover)] hover:text-pri"
+                        title="Delete experiment"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="subtle-bg mt-4 rounded-xl px-4 py-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[12.5px] font-medium text-mut">Passes if</span>
+                      {editingCriteriaExpId !== exp._id && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingCriteriaExpId(exp._id);
+                            setEditedCriteriaValue(exp.successCriteria);
+                          }}
+                          className="text-[13px] font-medium hover:underline"
+                          style={{ color: 'var(--brand-soft-fg)' }}
+                          title={started ? 'The experiment has started, so this change will be logged.' : undefined}
+                        >
+                          Edit
+                        </button>
+                      )}
+                    </div>
+                    {editingCriteriaExpId === exp._id ? (
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <input
+                          type="text"
+                          autoFocus
+                          value={editedCriteriaValue}
+                          onChange={(e) => setEditedCriteriaValue(e.target.value)}
+                          className="input-field h-9 min-w-0 flex-1 rounded-lg px-3 text-[14px]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleSaveModifiedCriteria(exp._id)}
+                          className="btn-brand h-9 rounded-lg px-3.5 text-[13.5px]"
+                        >
+                          Save
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingCriteriaExpId(null)}
+                          className="btn-ghost h-9 rounded-lg px-3 text-[13.5px] font-medium"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <p className="mt-0.5 text-[14.5px] font-medium leading-relaxed text-pri">
+                        {exp.successCriteria}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {(steps.length > 0 || prompts.length > 0) && (
+                  <details className="disclosure mt-4 border-t border-def">
+                    <summary className="px-5 py-3 text-[13.5px] font-medium text-sec transition hover:text-pri sm:px-6">
+                      <span>
+                        How to run it
+                        <span className="font-normal text-mut">
+                          {steps.length > 0 && ` · ${steps.length} steps`}
+                          {prompts.length > 0 && ` · ${prompts.length} questions to ask`}
+                        </span>
                       </span>
-                    )}
-                  </div>
-                  <h3 className="mt-2 text-base font-bold text-pri">
-                    {exp.title}
-                  </h3>
-                  <p className="mt-0.5 text-xs text-sec">{exp.objective}</p>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <PrismSelect
-                    value={exp.status}
-                    onChange={(val) =>
-                      handleStatusChange(exp._id, val as ExperimentStatus)
-                    }
-                    options={EXP_STATUS_OPTIONS}
-                    className="w-40"
-                    ariaLabel="Experiment status"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteExperiment(exp._id)}
-                    className="rounded-lg p-1.5 text-mut transition hover:text-pri"
-                    title="Delete Experiment"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-
-              <div className="subtle-bg rounded-2xl border border-def p-3.5 text-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-pri">
-                    Predetermined Success Criteria:
-                  </span>
-                  {editingCriteriaExpId !== exp._id && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingCriteriaExpId(exp._id);
-                        setEditedCriteriaValue(exp.successCriteria);
-                      }}
-                      className="text-[11px] font-semibold hover:underline"
-                      style={{ color: 'var(--brand-soft-fg)' }}
-                    >
-                      Edit Criteria
-                      {exp.status === 'in_progress' ||
-                      exp.status === 'completed'
-                        ? ' (Logs Audit Event)'
-                        : ''}
-                    </button>
-                  )}
-                </div>
-
-                {editingCriteriaExpId === exp._id ? (
-                  <div className="mt-2 flex items-center gap-2">
-                    <input
-                      type="text"
-                      value={editedCriteriaValue}
-                      onChange={(e) => setEditedCriteriaValue(e.target.value)}
-                      className="input-field w-full rounded-xl px-3 py-1.5 text-xs"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleSaveModifiedCriteria(exp._id)}
-                      className="btn-brand rounded-xl px-3 py-1.5 text-xs font-semibold"
-                    >
-                      Save
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setEditingCriteriaExpId(null)}
-                      className="btn-ghost rounded-xl px-2.5 py-1.5 text-xs"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                ) : (
-                  <p className="mt-1 font-medium text-sec">
-                    {exp.successCriteria}
-                  </p>
+                      <ChevronDown className="disclosure-chevron h-4 w-4 shrink-0 text-mut" />
+                    </summary>
+                    <div className="grid gap-6 px-5 pb-5 sm:px-6 lg:grid-cols-2">
+                      {steps.length > 0 && (
+                        <div>
+                          <p className="text-[12.5px] font-medium text-mut">Steps</p>
+                          <ol className="mt-2 space-y-2.5">
+                            {steps.map((st, i) => (
+                              <li key={i} className="flex gap-3 text-[14px] leading-relaxed text-sec">
+                                <span className="tabular-nums mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--bg-hover)] text-[12px] font-semibold text-pri">
+                                  {i + 1}
+                                </span>
+                                <span>{st}</span>
+                              </li>
+                            ))}
+                          </ol>
+                        </div>
+                      )}
+                      {prompts.length > 0 && (
+                        <div>
+                          <p className="text-[12.5px] font-medium text-mut">Questions to ask</p>
+                          <ul className="mt-2 space-y-2">
+                            {prompts.map((q, i) => (
+                              <li
+                                key={i}
+                                className="border-l-2 border-def pl-3 text-[14px] italic leading-relaxed text-sec"
+                              >
+                                {q}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  </details>
                 )}
-              </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="subtle-bg rounded-xl border border-def p-3.5 text-xs">
-                  <span className="font-bold text-pri">
-                    Execution Instructions:
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-def px-5 py-3 text-[13.5px] sm:px-6 [details+&]:mt-0">
+                  <span className="min-w-0 text-sec">
+                    <span className="text-mut">Test with </span>
+                    <span className="font-medium text-pri">{exp.targetParticipants || 'target customers'}</span>
                   </span>
-                  <ol className="mt-2 list-decimal space-y-1 pl-4 text-sec">
-                    {(exp.executionSteps || []).map((s: string, i: number) => (
-                      <li key={i}>{s}</li>
-                    ))}
-                  </ol>
+                  <div className="flex items-center gap-3">
+                    <span className="tabular-nums text-mut">
+                      {exp.verifiedEvidenceCount
+                        ? `${exp.verifiedEvidenceCount} verified evidence`
+                        : 'No evidence yet'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onSelectTab('evidence')}
+                      className="btn-ghost inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium"
+                    >
+                      <ClipboardList className="h-4 w-4" />
+                      Log results
+                    </button>
+                  </div>
                 </div>
-
-                <div className="subtle-bg rounded-xl border border-def p-3.5 text-xs">
-                  <span className="font-bold text-pri">
-                    Interview Guide / Research Tasks:
-                  </span>
-                  <ul className="mt-2 list-disc space-y-1 pl-4 text-sec">
-                    {(exp.interviewOrTaskPrompts || []).map(
-                      (q: string, i: number) => (
-                        <li key={i}>{q}</li>
-                      ),
-                    )}
-                  </ul>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-def pt-3 text-xs">
-                <span className="text-sec">
-                  Target Participants:{' '}
-                  <strong className="text-pri">{exp.targetParticipants}</strong>{' '}
-                  · Verified Evidence:{' '}
-                  <strong
-                    className="tabular-nums"
-                    style={{ color: 'var(--verified-fg)' }}
-                  >
-                    {exp.verifiedEvidenceCount || 0}
-                  </strong>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => onSelectTab('evidence')}
-                  className="btn-brand inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold"
-                >
-                  <ClipboardList className="h-3.5 w-3.5" />
-                  <span>Record Real-World Evidence</span>
-                </button>
-              </div>
-            </div>
-          ))
+              </article>
+            );
+          })
         )}
       </div>
 
@@ -391,7 +417,7 @@ export function ExperimentsTab({
               options={hypotheses.map((h) => ({
                 value: h._id,
                 label: h.statement,
-                meta: `${h.dimension.toUpperCase()} · ${h.riskScore}/9`,
+                description: `${h.dimension.charAt(0).toUpperCase()}${h.dimension.slice(1)} · risk ${h.riskScore}/9`,
               }))}
               ariaLabel="Linked hypothesis"
             />

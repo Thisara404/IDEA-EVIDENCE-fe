@@ -131,7 +131,7 @@ export function DiscoveryCoachTab({
               <Compass className="h-3.5 w-3.5" />
               AI Validation Coach
             </span>
-            <h2 className="mt-2 text-lg font-bold text-pri">
+            <h2 className="mt-2 text-lg font-semibold text-pri">
               Opportunity Clarification &amp; Assumption Discovery
             </h2>
             <p className="mt-1 text-xs text-sec">
@@ -159,7 +159,7 @@ export function DiscoveryCoachTab({
         </div>
 
         {providerUsed && (
-          <p className="mt-3 text-[11px] text-mut">
+          <p className="mt-3 text-[12.5px] text-mut">
             Coach Engine:{' '}
             {providerUsed === 'gemini'
               ? 'Google Gemini AI'
@@ -177,7 +177,7 @@ export function DiscoveryCoachTab({
       {questions.length > 0 && (
         <div className="prism-card space-y-5 rounded-3xl p-6">
           <div>
-            <h3 className="text-base font-bold text-pri">
+            <h3 className="text-base font-semibold text-pri">
               Step 1: Answer Clarification Questions
             </h3>
             <p className="text-xs text-sec">
@@ -193,7 +193,7 @@ export function DiscoveryCoachTab({
                 key={idx}
                 className="subtle-bg rounded-2xl border border-def p-4"
               >
-                <span className="pill-brand inline-block rounded-md px-2 py-0.5 text-[11px] font-bold">
+                <span className="pill-brand inline-block rounded-md px-2 py-0.5 text-[12.5px] font-semibold">
                   Question {idx + 1} · {item.focusArea}
                 </span>
                 <p className="mt-2 text-sm font-semibold text-pri">
@@ -256,10 +256,10 @@ export function DiscoveryCoachTab({
           style={{ borderColor: 'var(--border-strong)' }}
         >
           <div className="border-b border-def pb-4">
-            <span className="pill-unverified inline-block rounded-full px-2.5 py-0.5 text-xs font-bold">
+            <span className="pill-unverified inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold">
               Review &amp; Edit Before Saving
             </span>
-            <h3 className="mt-2 text-lg font-bold text-pri">
+            <h3 className="mt-2 text-lg font-semibold text-pri">
               Step 2: Review Synthesized Brief &amp; Testable Hypotheses
             </h3>
             <p className="mt-1 text-xs text-sec">{draftOutput.coachNote}</p>
@@ -348,7 +348,7 @@ export function DiscoveryCoachTab({
           </div>
 
           <div>
-            <h4 className="text-sm font-bold text-pri">
+            <h4 className="text-sm font-semibold text-pri">
               Suggested Testable Hypotheses (Editable before saving)
             </h4>
             <div className="mt-3 space-y-3">
@@ -358,7 +358,7 @@ export function DiscoveryCoachTab({
                   className="subtle-bg space-y-2 rounded-2xl border border-def p-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="pill-brand rounded-md px-2 py-0.5 text-xs font-bold uppercase">
+                    <span className="pill-brand rounded-md px-2 py-0.5 text-xs font-semibold capitalize">
                       {hyp.dimension}
                     </span>
                     <div className="flex items-center gap-2 text-xs text-sec">

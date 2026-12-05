@@ -1,12 +1,10 @@
 'use client';
 
-import { ArrowRight, Lock, X } from 'lucide-react';
+import { ArrowRight, Check, Lock, X } from 'lucide-react';
 import Script from 'next/script';
 import React, { useEffect, useRef, useState } from 'react';
 import { useAppShell } from '../../context/AppShellContext';
 import { useAuth } from '../../context/AuthContext';
-import loginArt from '../../img/login.png';
-import signupArt from '../../img/signup.png';
 import { api } from '../../lib/api';
 import { PrismLogo } from '../ui/PrismLogo';
 import { SegmentedControl } from '../ui/SegmentedControl';
@@ -98,7 +96,9 @@ export function AuthCard({
       size: 'large',
       width: '320',
       text: mode === 'signup' ? 'signup_with' : 'continue_with',
-      shape: 'pill',
+      shape: 'rectangular',
+      // Match the English UI instead of following the browser's language.
+      locale: 'en',
     });
   }, [gsiLoaded, mode, loginWithToken, showToast, onSuccess]);
 
@@ -133,10 +133,8 @@ export function AuthCard({
     }
   };
 
-  const artworkSrc = mode === 'signup' ? signupArt.src : loginArt.src;
-
   return (
-    <div className="prism-card animate-in grid w-full max-w-4xl overflow-hidden rounded-3xl shadow-2xl md:h-[580px] md:grid-cols-12">
+    <div className="prism-card animate-in grid w-full max-w-4xl overflow-hidden rounded-2xl md:h-[580px] md:grid-cols-12" style={{ boxShadow: 'var(--menu-shadow)' }}>
       {GOOGLE_CLIENT_ID && (
         <Script
           src="https://accounts.google.com/gsi/client"
@@ -145,51 +143,42 @@ export function AuthCard({
         />
       )}
 
-      {/* Left 5 cols: Bespoke Obsidian Prism Artwork */}
+      {/* Left 5 cols: brand panel */}
       <div
-        className="relative hidden h-full flex-col justify-between overflow-hidden p-6 md:col-span-5 md:flex"
-        style={{ backgroundColor: '#090A0F' }}
+        className="relative hidden h-full flex-col justify-between p-8 md:col-span-5 md:flex"
+        style={{ backgroundColor: 'var(--ink)', color: 'var(--on-ink)' }}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={artworkSrc}
-          alt={
-            mode === 'signup'
-              ? 'IdeaEvidence Create Account Artwork'
-              : 'IdeaEvidence Sign In Artwork'
-          }
-          className="absolute inset-0 h-full w-full object-cover opacity-95 transition-opacity duration-300"
-        />
-        <div
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              'linear-gradient(180deg, rgba(9,10,15,0.42) 0%, rgba(9,10,15,0.12) 45%, rgba(9,10,15,0.88) 100%)',
-          }}
-        />
-
-        <div className="relative z-10 flex items-center gap-2.5">
-          <span className="btn-brand flex h-8 w-8 items-center justify-center rounded-xl">
+        <div className="flex items-center gap-2.5">
+          <span
+            className="flex h-8 w-8 items-center justify-center rounded-lg"
+            style={{ backgroundColor: 'var(--on-ink)', color: 'var(--ink)' }}
+          >
             <PrismLogo size={16} />
           </span>
-          <span className="text-sm font-bold tracking-tight text-white">
-            IdeaEvidence
-          </span>
+          <span className="text-[15px] font-semibold tracking-tight">IdeaEvidence</span>
         </div>
 
-        <div className="relative z-10 space-y-2">
-          <span className="inline-block rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-200 backdrop-blur-md">
-            {mode === 'signup' ? 'Start Free Workspace' : 'Welcome Back'}
-          </span>
-          <h3 className="text-lg font-bold leading-snug text-white">
-            {mode === 'signup'
-              ? 'Build evidence-backed conviction from day one.'
-              : 'Turn raw assumptions into verified customer proof.'}
+        <div>
+          <h3 className="font-display text-[34px] font-medium leading-[1.1]">
+            {mode === 'signup' ? 'Evidence beats opinion.' : 'Welcome back.'}
           </h3>
-          <p className="text-xs leading-relaxed text-slate-300">
-            Score readiness out of 100%, map high-risk assumptions, and log real-world signals.
-          </p>
+          <ul className="mt-6 space-y-3.5 text-[14.5px]">
+            {[
+              'An honest CLARITY-X score in minutes',
+              'Risky assumptions turned into small experiments',
+              "A clear view of what's proven — and what isn't yet",
+            ].map((item) => (
+              <li key={item} className="flex items-start gap-3">
+                <Check className="mt-0.5 h-4 w-4 shrink-0 opacity-70" />
+                <span className="opacity-85">{item}</span>
+              </li>
+            ))}
+          </ul>
         </div>
+
+        <p className="text-[13px] opacity-55">
+          Built on Lean Startup, The Mom Test and Jobs-to-be-Done.
+        </p>
       </div>
 
       {/* Right 7 cols: Sign In / Sign Up Interactive Form (fixed matching height) */}
@@ -213,7 +202,7 @@ export function AuthCard({
                 type="button"
                 onClick={onClose}
                 aria-label="Close authentication modal"
-                className="rounded-lg p-1.5 text-mut transition hover:bg-white/10 hover:text-pri"
+                className="rounded-lg p-1.5 text-mut transition hover:bg-[var(--bg-subtle)] hover:text-pri"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -221,20 +210,20 @@ export function AuthCard({
           </div>
 
           <div className="mt-3.5">
-            <h2 className="text-lg font-bold tracking-tight text-pri sm:text-xl">
+            <h2 className="text-lg font-semibold tracking-tight text-pri sm:text-xl">
               {mode === 'signup'
-                ? 'Create your Founder Account'
+                ? 'Create your account'
                 : 'Sign in to IdeaEvidence'}
             </h2>
             {reason ? (
-              <div className="pill-brand mt-1.5 inline-flex items-center gap-1.5 rounded-xl px-3 py-1 text-[11px] font-semibold">
+              <div className="pill-brand mt-1.5 inline-flex items-center gap-1.5 rounded-xl px-3 py-1 text-[12.5px] font-semibold">
                 <Lock className="h-3 w-3 shrink-0" />
                 <span>{reason}</span>
               </div>
             ) : (
               <p className="mt-1 text-xs text-sec">
                 {mode === 'signup'
-                  ? 'Free 100% validation scorecard & AI discovery coach.'
+                  ? 'Free CLARITY-X scorecard and AI validation coach.'
                   : 'Continue validating your startup ideas with real-world proof.'}
               </p>
             )}
@@ -242,19 +231,6 @@ export function AuthCard({
         </div>
 
         <div className="flex flex-1 flex-col justify-center py-2">
-          {/* Mobile compact artwork strip */}
-          <div
-            className="relative mb-3 h-24 overflow-hidden rounded-2xl border border-def md:hidden"
-            style={{ backgroundColor: '#090A0F' }}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={artworkSrc}
-              alt="IdeaEvidence Prism Visual"
-              className="h-full w-full object-cover"
-            />
-          </div>
-
           {error && (
             <div className="pill-risk mb-3 rounded-xl p-2.5 text-xs font-semibold">
               {error}
@@ -272,7 +248,7 @@ export function AuthCard({
                 />
               </div>
 
-              <div className="my-3 flex items-center gap-3 text-[11px] text-mut">
+              <div className="my-3 flex items-center gap-3 text-[12.5px] text-mut">
                 <div className="h-px flex-1 bg-[var(--border-default)]" />
                 <span>or use email</span>
                 <div className="h-px flex-1 bg-[var(--border-default)]" />
@@ -361,7 +337,7 @@ export function AuthCard({
           </form>
         </div>
 
-        <p className="pt-2 text-center text-[11px] text-mut">
+        <p className="pt-2 text-center text-[12.5px] text-mut">
           {mode === 'login' ? (
             <>
               New to IdeaEvidence?{' '}
@@ -414,7 +390,7 @@ export function AuthModal() {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5">
       <div
-        className="fixed inset-0 bg-black/70 backdrop-blur-md"
+        className="fixed inset-0 bg-black/70"
         onClick={closeAuthModal}
       />
       <div

@@ -16,11 +16,12 @@ interface ToastContextValue {
 
 const ToastContext = createContext<ToastContextValue | undefined>(undefined);
 
-const TONE_CLASS: Record<ToastTone, string> = {
-  brand: 'pill-brand',
-  verified: 'pill-verified',
-  unverified: 'pill-unverified',
-  risk: 'pill-risk',
+// Solid ink toast with a small status dot, so it stays readable over any content.
+const TONE_DOT: Record<ToastTone, string> = {
+  brand: 'var(--brand-start)',
+  verified: 'var(--verified-solid)',
+  unverified: 'var(--unverified-solid)',
+  risk: 'var(--risk-solid)',
 };
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
@@ -44,8 +45,14 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`pointer-events-auto animate-in flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold shadow-xl backdrop-blur-md ${TONE_CLASS[t.tone]}`}
+            role="status"
+            className="pointer-events-auto animate-in flex max-w-md items-center gap-2.5 rounded-full px-4 py-2.5 text-[13.5px] font-medium shadow-xl"
+            style={{ backgroundColor: 'var(--ink)', color: 'var(--on-ink)' }}
           >
+            <span
+              className="h-2 w-2 shrink-0 rounded-full"
+              style={{ backgroundColor: TONE_DOT[t.tone] }}
+            />
             {t.message}
           </div>
         ))}

@@ -35,7 +35,7 @@ export function SlideOverDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-sm sm:p-3"
+      className="fixed inset-0 z-50 flex justify-end bg-black/55 sm:p-3"
       onClick={onClose}
     >
       <div
@@ -44,7 +44,7 @@ export function SlideOverDrawer({
       >
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-def px-5 py-4 sm:px-6">
           <div className="min-w-0">
-            <h3 className="truncate text-base font-bold text-pri">{title}</h3>
+            <h3 className="truncate text-base font-semibold text-pri">{title}</h3>
             {subtitle && (
               <p className="mt-0.5 truncate text-xs text-mut">{subtitle}</p>
             )}

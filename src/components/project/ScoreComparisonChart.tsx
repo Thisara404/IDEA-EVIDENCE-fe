@@ -62,11 +62,11 @@ export function ScoreComparisonChart({
     const gridColor = isLight
       ? 'rgba(15, 23, 42, 0.08)'
       : 'rgba(255, 255, 255, 0.06)';
-    const textColor = isLight ? '#475569' : '#94A3B8';
-    const surfaceBg = isLight ? '#FFFFFF' : '#11131B';
-    const brandColor = isLight ? '#4F46E5' : '#6366F1';
-    const verifiedColor = isLight ? '#059669' : '#10B981';
-    const benchColor = isLight ? '#0284C7' : '#38BDF8';
+    const textColor = isLight ? '#57534E' : '#A8A49C';
+    const surfaceBg = isLight ? '#FFFFFF' : '#191917';
+    const brandColor = isLight ? '#2F55D4' : '#7D98FF';
+    const verifiedColor = isLight ? '#16A06A' : '#22B07A';
+    const benchColor = isLight ? '#A8A39A' : '#6F6C66';
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -74,9 +74,9 @@ export function ScoreComparisonChart({
     const gradient = ctx.createLinearGradient(0, 0, 0, 230);
     gradient.addColorStop(
       0,
-      isLight ? 'rgba(79, 70, 229, 0.22)' : 'rgba(99, 102, 241, 0.28)',
+      isLight ? 'rgba(47, 85, 212, 0.12)' : 'rgba(125, 152, 255, 0.16)',
     );
-    gradient.addColorStop(1, 'rgba(99, 102, 241, 0.0)');
+    gradient.addColorStop(1, 'rgba(47, 85, 212, 0.0)');
 
     const datasets: any[] = [
       {

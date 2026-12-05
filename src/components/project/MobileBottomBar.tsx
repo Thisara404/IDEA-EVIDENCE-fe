@@ -74,7 +74,7 @@ export function MobileBottomBar({
               key={item.id}
               type="button"
               onClick={() => onSelectTab(item.id)}
-              className="flex flex-col items-center gap-0.5 rounded-xl px-2.5 py-1 text-[10px] font-semibold transition"
+              className="flex flex-col items-center gap-0.5 rounded-xl px-2.5 py-1 text-[12px] font-semibold transition"
               style={{
                 color: active ? 'var(--brand-soft-fg)' : 'var(--text-muted)',
               }}

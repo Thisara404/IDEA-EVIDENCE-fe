@@ -16,8 +16,8 @@ export function getVerdict(scorePercent: number): VerdictInfo {
     return {
       label: 'Rework Required',
       pill: 'pill-risk',
-      color: '#F43F5E',
-      colorEnd: '#FB7185',
+      color: '#D92D20',
+      colorEnd: '#D92D20',
       advice:
         'High risk of solving a weak or unverified problem. Talk to real customers before building.',
     };
@@ -26,8 +26,8 @@ export function getVerdict(scorePercent: number): VerdictInfo {
     return {
       label: 'Refine & Explore',
       pill: 'pill-unverified',
-      color: '#F59E0B',
-      colorEnd: '#FBBF24',
+      color: '#D98C0B',
+      colorEnd: '#D98C0B',
       advice:
         'Promising foundation, but critical market and monetization assumptions still need verified proof.',
     };
@@ -36,8 +36,8 @@ export function getVerdict(scorePercent: number): VerdictInfo {
     return {
       label: 'High Potential',
       pill: 'pill-brand',
-      color: '#6366F1',
-      colorEnd: '#8B5CF6',
+      color: '#2F55D4',
+      colorEnd: '#2F55D4',
       advice:
         'Strong customer signal—run a focused commitment or paid pilot experiment next.',
     };
@@ -45,8 +45,8 @@ export function getVerdict(scorePercent: number): VerdictInfo {
   return {
     label: 'Green Light',
     pill: 'pill-verified',
-    color: '#10B981',
-    colorEnd: '#34D399',
+    color: '#16A06A',
+    colorEnd: '#16A06A',
     advice:
       'Strong evidence-backed readiness across problem, market, and monetization.',
   };

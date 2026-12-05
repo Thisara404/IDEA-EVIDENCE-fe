@@ -231,15 +231,15 @@ export function ScorecardTab({
         <div className="prism-card rounded-3xl p-5 sm:p-6">
           <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="text-base font-bold text-pri">
-                100% Validation Scorecard &amp; Curve Comparison
+              <h2 className="text-base font-semibold text-pri">
+                Score by dimension
               </h2>
               <p className="mt-0.5 text-xs text-sec">
                 Click any pillar point on the curve to jump straight to its
                 underlying parameters below.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold">
+            <div className="flex flex-wrap items-center gap-3 text-[12.5px] font-semibold">
               <span className="inline-flex items-center gap-1.5 text-pri">
                 <span
                   className="h-2.5 w-2.5 rounded-full"
@@ -256,7 +256,7 @@ export function ScorecardTab({
               </span>
               {benchmarkId !== 'none' && (
                 <span className="inline-flex items-center gap-1.5 text-pri">
-                  <span className="h-2.5 w-2.5 rounded-full bg-sky-400" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[var(--text-muted)]" />
                   {SCORE_BENCHMARKS[benchmarkId].name} (
                   {SCORE_BENCHMARKS[benchmarkId].totalPercent}%)
                 </span>
@@ -273,8 +273,8 @@ export function ScorecardTab({
           />
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-def pt-4">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-mut">
-              Compare Curve Against
+            <span className="text-[13px] font-medium text-sec">
+              Compare with a well-known startup
             </span>
             <SegmentedControl
               value={benchmarkId}
@@ -313,11 +313,11 @@ export function ScorecardTab({
                     )}
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-sm font-bold text-pri">
+                        <h3 className="text-sm font-semibold text-pri">
                           {dim.name}
                         </h3>
                         {unverifiedCount > 0 && (
-                          <span className="pill-unverified rounded-full px-2 py-0.5 text-[10px] font-semibold">
+                          <span className="pill-unverified rounded-full px-2 py-0.5 text-[12px] font-semibold">
                             {unverifiedCount} unverified
                           </span>
                         )}
@@ -329,7 +329,7 @@ export function ScorecardTab({
                   </div>
 
                   <div className="shrink-0 text-right">
-                    <span className="mono tabular-nums text-sm font-extrabold text-pri">
+                    <span className="tabular-nums text-sm font-bold text-pri">
                       {dim.score} / {dim.max} pts
                     </span>
                   </div>
@@ -364,13 +364,13 @@ export function ScorecardTab({
                                   )
                                 }
                                 title="Toggle Verified vs Self-Assessed provenance"
-                                className={`rounded-full px-2 py-0.5 text-[10px] font-semibold transition ${
+                                className={`rounded-full px-2 py-0.5 text-[12px] font-medium transition ${
                                   p.verified
                                     ? 'pill-verified'
-                                    : 'pill-unverified'
+                                    : 'border border-dashed border-[var(--border-specular)] text-mut hover:text-sec'
                                 }`}
                               >
-                                {p.verified ? 'Verified Proof' : 'Self-Assessed'}
+                                {p.verified ? 'Verified' : 'Self-assessed'}
                               </button>
                             </div>
                           </div>
@@ -422,7 +422,7 @@ export function ScorecardTab({
                                     p.max,
                                   )
                                 }
-                                className="btn-ghost inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold"
+                                className="btn-ghost inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[12.5px] font-semibold"
                               >
                                 <Plus className="h-3 w-3" />
                                 <span>Risk</span>
@@ -449,24 +449,24 @@ export function ScorecardTab({
               <div className="relative flex shrink-0 items-center justify-center">
                 <ScoreRingSvg scorePercent={totalPercent} size={92} />
                 <div className="absolute flex flex-col items-center">
-                  <span className="mono tabular-nums text-2xl font-extrabold leading-none text-pri">
+                  <span className="tabular-nums text-2xl font-bold leading-none text-pri">
                     {totalPercent}%
                   </span>
-                  <span className="mt-0.5 text-[10px] font-semibold text-mut">
+                  <span className="mt-0.5 text-[12px] font-semibold text-mut">
                     of 100%
                   </span>
                 </div>
               </div>
               <div className="min-w-0">
                 <span
-                  className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${verdict.pill}`}
+                  className={`inline-block rounded-full px-2.5 py-0.5 text-[12.5px] font-semibold ${verdict.pill}`}
                 >
                   {verdict.label}
                 </span>
                 <p className="tabular-nums mt-2 text-xs font-semibold text-pri">
                   {verifiedPercent}% verified · {selfAssessedPercent}% self-assessed
                 </p>
-                <p className="mt-1 text-[11px] leading-relaxed text-sec">
+                <p className="mt-1 text-[12.5px] leading-relaxed text-sec">
                   {verdict.advice}
                 </p>
               </div>
@@ -490,7 +490,7 @@ export function ScorecardTab({
                   }}
                 />
               </div>
-              <div className="mt-2 flex items-center justify-between text-[10px] font-semibold text-mut">
+              <div className="mt-2 flex items-center justify-between text-[12px] font-semibold text-mut">
                 <span>{verifiedPercent}% Real-World Proof</span>
                 <span>{100 - totalPercent}% Remaining Headroom</span>
               </div>
@@ -507,7 +507,7 @@ export function ScorecardTab({
                 >
                   <div className="mb-1 flex items-center justify-between text-xs">
                     <span className="font-semibold text-pri">{dim.short}</span>
-                    <span className="tabular-nums text-[11px] font-bold text-sec">
+                    <span className="tabular-nums text-[12.5px] font-semibold text-sec">
                       {dim.score} / {dim.max} pts
                     </span>
                   </div>
@@ -529,16 +529,16 @@ export function ScorecardTab({
           {bestBooster && (
             <div className="prism-card rounded-3xl p-5">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-sec">
+                <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-sec">
                   <TrendingUp className="h-3.5 w-3.5" style={{ color: 'var(--verified-solid)' }} />
-                  Highest-Leverage Booster
+                  Biggest quick win
                 </span>
-                <span className="pill-verified tabular-nums rounded-full px-2.5 py-0.5 text-[11px] font-bold">
+                <span className="pill-verified tabular-nums rounded-full px-2.5 py-0.5 text-[12.5px] font-semibold">
                   +{bestBooster.upsidePercent} pts
                 </span>
               </div>
 
-              <p className="mt-2.5 text-sm font-bold text-pri">
+              <p className="mt-2.5 text-sm font-semibold text-pri">
                 {bestBooster.paramLabel}
               </p>
               <p className="mt-1 text-xs leading-relaxed text-sec">
@@ -585,7 +585,7 @@ export function ScorecardTab({
                   <button
                     type="button"
                     onClick={() => openQuickLog()}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold transition hover:opacity-80"
+                    className="inline-flex items-center gap-1 text-[12.5px] font-semibold transition hover:opacity-80"
                     style={{ color: 'var(--verified-fg)' }}
                   >
                     <ShieldCheck className="h-3.5 w-3.5" />
@@ -594,7 +594,7 @@ export function ScorecardTab({
                   <button
                     type="button"
                     onClick={() => onSelectTab('hypotheses')}
-                    className="text-[11px] font-semibold text-sec transition hover:text-pri"
+                    className="text-[12.5px] font-semibold text-sec transition hover:text-pri"
                   >
                     Open Risk Matrix →
                   </button>

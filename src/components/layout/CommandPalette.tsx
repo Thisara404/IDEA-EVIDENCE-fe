@@ -128,7 +128,7 @@ export function CommandPalette() {
 
     if (activeProjectId) {
       const views = [
-        { tab: 'scorecard', label: '100% Validation Scorecard', icon: <Gauge className="h-4 w-4" /> },
+        { tab: 'scorecard', label: 'Validation Scorecard', icon: <Gauge className="h-4 w-4" /> },
         { tab: 'hypotheses', label: '3×3 Risk Matrix & Hypotheses', icon: <ShieldAlert className="h-4 w-4" /> },
         { tab: 'experiments', label: 'Validation Experiments', icon: <FlaskConical className="h-4 w-4" /> },
         { tab: 'settings', label: 'Workspace & Profile Settings', icon: <Settings className="h-4 w-4" /> },
@@ -223,7 +223,7 @@ export function CommandPalette() {
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center px-3 pt-16 sm:pt-24">
       <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-sm"
+        className="fixed inset-0 bg-black/60"
         onClick={closeCmdK}
       />
       <div
@@ -284,11 +284,11 @@ export function CommandPalette() {
                       <p className="truncate font-semibold text-pri">
                         {item.label}
                       </p>
-                      <p className="text-[10px] text-mut">{item.group}</p>
+                      <p className="text-[12px] text-mut">{item.group}</p>
                     </div>
                   </div>
                   {item.hint && (
-                    <span className="pill-neutral tabular-nums shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold">
+                    <span className="pill-neutral tabular-nums shrink-0 rounded-full px-2 py-0.5 text-[12px] font-semibold">
                       {item.hint}
                     </span>
                   )}
@@ -298,7 +298,7 @@ export function CommandPalette() {
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-def px-4 py-2 text-[10px] text-mut">
+        <div className="flex items-center justify-between border-t border-def px-4 py-2 text-[12px] text-mut">
           <span>Use ↑ ↓ to navigate, Enter to run</span>
           <span>Esc to close</span>
         </div>

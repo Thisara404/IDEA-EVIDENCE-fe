@@ -60,7 +60,7 @@ export function BottomRightFloatingStack() {
                 style={{
                   width: `${surveyState.completionPercentage || 10}%`,
                   background:
-                    'linear-gradient(90deg, var(--brand-start), var(--verified-solid))',
+                    'var(--brand-solid)',
                 }}
               />
             </div>
@@ -75,7 +75,7 @@ export function BottomRightFloatingStack() {
                     Assessment {surveyState.completionPercentage || 10}%
                   </p>
                 </div>
-                <p className="mt-0.5 truncate text-[11px] text-mut">
+                <p className="mt-0.5 truncate text-[12.5px] text-mut">
                   Next:{' '}
                   {surveyState.currentNode?.prompt || 'Continue idea setup'}
                 </p>
@@ -95,11 +95,11 @@ export function BottomRightFloatingStack() {
           <button
             type="button"
             onClick={() => openCoachDrawer()}
-            className="btn-brand pointer-events-auto flex items-center gap-2 rounded-full px-4 py-3 text-xs font-bold shadow-2xl"
+            className="btn-brand pointer-events-auto flex items-center gap-2 rounded-full px-4 py-2.5 text-[13.5px] shadow-lg"
           >
             <MessageSquare className="h-4 w-4" />
             <span>AI Coach</span>
-            <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-semibold">
+            <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[12px] font-semibold">
               @
             </span>
           </button>

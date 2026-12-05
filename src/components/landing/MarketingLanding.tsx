@@ -1,0 +1,256 @@
+'use client';
+
+import {
+  ArrowRight,
+  BookOpen,
+  ClipboardCheck,
+  FlaskConical,
+  Gauge,
+  LayoutList,
+  MessageSquareText,
+  ShieldCheck,
+} from 'lucide-react';
+import React from 'react';
+import { PrismLogo } from '../ui/PrismLogo';
+import { WorkspaceShowcase } from './WorkspaceShowcase';
+
+const STEPS = [
+  {
+    icon: MessageSquareText,
+    title: 'Tell the story',
+    body: "Describe your idea in your own words — all at once, or one sentence at a time. The coach only asks about what's missing: who the customer is, the problem, how people cope today, and how you'll make money.",
+  },
+  {
+    icon: Gauge,
+    title: 'Get an honest score',
+    body: 'CLARITY-X rates problem, market, validation readiness, monetization and founder fit: 100 points across 20 criteria. Every point starts as self-assessed, so you can see exactly what still needs proof.',
+  },
+  {
+    icon: FlaskConical,
+    title: 'Prove it with evidence',
+    body: 'Your workspace turns the riskiest assumptions into small experiments. Log interviews, sign-ups and pre-sales; points only become verified when real-world evidence backs them.',
+  },
+];
+
+const VERDICTS = [
+  { range: '85–100', label: 'Green Light', tone: 'var(--verified-solid)' },
+  { range: '70–84', label: 'High Potential', tone: 'var(--brand-solid)' },
+  { range: '50–69', label: 'Refine & Explore', tone: 'var(--unverified-solid)' },
+  { range: '0–49', label: 'Rework Required', tone: 'var(--risk-solid)' },
+];
+
+const PRINCIPLES = [
+  {
+    icon: ShieldCheck,
+    title: 'AI opinions never count as proof',
+    body: 'The coach can draft and suggest, but a hypothesis can only be marked supported once verified, real-world evidence backs it.',
+  },
+  {
+    icon: ClipboardCheck,
+    title: 'Nothing changes without your OK',
+    body: 'Every suggestion arrives as a card you approve. Evidence has to quote what you actually reported, so the coach cannot invent it.',
+  },
+  {
+    icon: BookOpen,
+    title: 'Grounded in proven methods',
+    body: 'Interview scripts follow The Mom Test, experiments follow Lean Startup, and problems are framed as Jobs-to-be-Done.',
+  },
+  {
+    icon: LayoutList,
+    title: 'One place from idea to decision',
+    body: 'A risk board, experiments, an evidence vault, and a clear recommendation to proceed, pivot, test further or stop — with the final call left to you.',
+  },
+];
+
+export function MarketingLanding({
+  promptBox,
+  onGetStarted,
+}: {
+  promptBox: React.ReactNode;
+  onGetStarted: () => void;
+}) {
+  const scrollToPrompt = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.setTimeout(() => document.getElementById('idea-prompt')?.focus(), 450);
+  };
+
+  return (
+    <div className="animate-in">
+      {/* Hero */}
+      <section className="mx-auto max-w-6xl px-5 pb-16 pt-16 text-center sm:px-8 sm:pt-24">
+        <p className="text-[13px] font-medium text-mut">
+          Idea validation for first-time founders
+        </p>
+        <h1 className="font-display mx-auto mt-4 max-w-3xl text-[42px] font-medium leading-[1.05] text-pri sm:text-6xl">
+          Find out if your idea is worth building — before you build it.
+        </h1>
+        <p className="mx-auto mt-6 max-w-2xl text-base text-sec sm:text-lg">
+          Tell an AI coach about your startup idea. It asks what an experienced investor would,
+          scores it honestly across 20 criteria, and turns your riskiest assumptions into small
+          experiments you can run this week.
+        </p>
+
+        <div className="mx-auto mt-10 max-w-2xl text-left">{promptBox}</div>
+
+        <p className="mt-5 text-[13px] text-mut">
+          Free to try · About five minutes to your first score · Built on Lean Startup, The Mom
+          Test and Jobs-to-be-Done
+        </p>
+      </section>
+
+      {/* Product preview */}
+      <section className="mx-auto max-w-6xl px-5 pb-24 sm:px-8">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-[13px] font-semibold uppercase tracking-[0.08em] text-mut">
+              Product preview
+            </h2>
+            <p className="mt-1 text-lg font-semibold text-pri">
+              Your idea, scored — and what to prove next
+            </p>
+          </div>
+          <p className="max-w-sm text-[13.5px] text-sec">
+            Try it: change a score, compare the curve, or open the risk matrix.
+          </p>
+        </div>
+        <WorkspaceShowcase />
+      </section>
+
+      {/* How it works */}
+      <section
+        id="how-it-works"
+        className="scroll-mt-20 border-y border-def"
+        style={{ backgroundColor: 'var(--bg-surface)' }}
+      >
+        <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8 sm:py-24">
+          <div className="max-w-2xl">
+            <h2 className="text-[13px] font-semibold uppercase tracking-[0.08em] text-mut">
+              How it works
+            </h2>
+            <p className="font-display mt-3 text-4xl font-medium text-pri sm:text-5xl">
+              From a hunch to a decision in three steps
+            </p>
+          </div>
+
+          <ol className="mt-14 grid gap-10 md:grid-cols-3 md:gap-8">
+            {STEPS.map((step, i) => {
+              const Icon = step.icon;
+              return (
+                <li key={step.title} className="relative">
+                  <div className="flex items-center gap-3">
+                    <span className="subtle-bg flex h-10 w-10 items-center justify-center rounded-xl border border-def">
+                      <Icon className="h-[18px] w-[18px] text-pri" />
+                    </span>
+                    <span className="mono text-[13px] text-mut">0{i + 1}</span>
+                  </div>
+                  <h3 className="mt-5 text-lg font-semibold text-pri">{step.title}</h3>
+                  <p className="mt-2 text-[15px] leading-relaxed text-sec">{step.body}</p>
+                </li>
+              );
+            })}
+          </ol>
+
+          <div className="mt-16 rounded-2xl border border-def p-5 sm:p-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <p className="text-sm font-semibold text-pri">The CLARITY-X verdict scale</p>
+              <p className="text-[13px] text-mut">
+                Problem 25 · Market 25 · Readiness 15 · Monetization 20 · Founder fit 15
+              </p>
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {VERDICTS.map((v) => (
+                <div key={v.label} className="subtle-bg rounded-xl px-4 py-3">
+                  <div className="flex items-center gap-2">
+                    <span className="h-2 w-2 rounded-full" style={{ backgroundColor: v.tone }} />
+                    <span className="text-[13.5px] font-semibold text-pri">{v.label}</span>
+                  </div>
+                  <p className="mono mt-1 text-[13px] text-mut">{v.range}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Why evidence */}
+      <section id="why-evidence" className="scroll-mt-20">
+        <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8 sm:py-24">
+          <div className="grid gap-12 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
+            <div>
+              <h2 className="text-[13px] font-semibold uppercase tracking-[0.08em] text-mut">
+                Why evidence
+              </h2>
+              <p className="font-display mt-3 text-4xl font-medium text-pri sm:text-5xl">
+                Opinions are cheap. Evidence isn&apos;t.
+              </p>
+              <p className="mt-5 text-base text-sec">
+                Most startups don&apos;t fail because the product was hard to build — they fail
+                because nobody needed it. IdeaEvidence keeps a clear line between what you believe
+                and what you&apos;ve actually proven.
+              </p>
+            </div>
+
+            <div className="grid gap-px overflow-hidden rounded-2xl border border-def bg-[var(--border-default)] sm:grid-cols-2">
+              {PRINCIPLES.map((p) => {
+                const Icon = p.icon;
+                return (
+                  <div key={p.title} className="p-6" style={{ backgroundColor: 'var(--bg-surface)' }}>
+                    <Icon className="h-5 w-5 text-pri" />
+                    <h3 className="mt-4 text-[15px] font-semibold text-pri">{p.title}</h3>
+                    <p className="mt-1.5 text-[14px] leading-relaxed text-sec">{p.body}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Closing CTA */}
+      <section className="mx-auto max-w-6xl px-5 pb-20 sm:px-8">
+        <div
+          className="rounded-3xl px-6 py-14 text-center sm:px-12"
+          style={{ backgroundColor: 'var(--ink)', color: 'var(--on-ink)' }}
+        >
+          <p className="font-display text-4xl font-medium sm:text-5xl">Start with one sentence.</p>
+          <p className="mx-auto mt-4 max-w-xl text-base opacity-75">
+            Describe your idea and get your first CLARITY-X score in minutes. Then decide what to
+            test before you spend months building.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={scrollToPrompt}
+              className="inline-flex items-center gap-2 rounded-lg px-5 py-3 text-[14.5px] font-semibold transition hover:opacity-90"
+              style={{ backgroundColor: 'var(--on-ink)', color: 'var(--ink)' }}
+            >
+              Score my idea
+              <ArrowRight className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={onGetStarted}
+              className="rounded-lg border px-5 py-3 text-[14.5px] font-semibold transition hover:opacity-80"
+              style={{ borderColor: 'currentColor', opacity: 0.85 }}
+            >
+              Create a free account
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <footer className="border-t border-def">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-[13px] text-mut sm:px-8">
+          <div className="flex items-center gap-2.5">
+            <span className="btn-brand flex h-7 w-7 items-center justify-center rounded-md">
+              <PrismLogo size={14} />
+            </span>
+            <span className="font-semibold text-pri">IdeaEvidence</span>
+            <span>· Evidence-first idea validation</span>
+          </div>
+          <span>Early preview · © 2026 IdeaEvidence</span>
+        </div>
+      </footer>
+    </div>
+  );
+}

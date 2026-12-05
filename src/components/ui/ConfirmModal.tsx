@@ -52,14 +52,14 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
       {children}
       {state && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4"
           onClick={() => handleClose(false)}
         >
           <div
             className="prism-card animate-in w-full max-w-sm rounded-2xl p-6"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="text-base font-bold text-pri">
+            <h3 className="text-base font-semibold text-pri">
               {state.options.title}
             </h3>
             <p className="mt-1.5 text-xs leading-relaxed text-sec">

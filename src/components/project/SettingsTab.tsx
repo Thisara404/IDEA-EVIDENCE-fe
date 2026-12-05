@@ -167,7 +167,7 @@ export function SettingsTab({
                 size="lg"
               />
               <div>
-                <h2 className="text-base font-bold text-pri">{user?.name}</h2>
+                <h2 className="text-base font-semibold text-pri">{user?.name}</h2>
                 <p className="text-xs text-mut">{user?.email}</p>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <input
@@ -180,7 +180,7 @@ export function SettingsTab({
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="btn-ghost inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-[11px] font-semibold"
+                    className="btn-ghost inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-[12.5px] font-semibold"
                   >
                     <Camera className="h-3 w-3" />
                     <span>Upload Photo</span>
@@ -189,7 +189,7 @@ export function SettingsTab({
                     <button
                       type="button"
                       onClick={() => setAvatarUrl('')}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-mut hover:text-pri"
+                      className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-mut hover:text-pri"
                     >
                       <Trash2 className="h-3 w-3" />
                       <span>Remove</span>
@@ -200,7 +200,7 @@ export function SettingsTab({
             </div>
 
             <div className="w-full sm:w-44">
-              <div className="mb-1 flex items-center justify-between text-[11px] font-semibold">
+              <div className="mb-1 flex items-center justify-between text-[12.5px] font-semibold">
                 <span className="text-mut">Profile Complete</span>
                 <span className="tabular-nums text-pri">{completionPct}%</span>
               </div>
@@ -212,7 +212,7 @@ export function SettingsTab({
                     background:
                       completionPct >= 80
                         ? 'var(--verified-solid)'
-                        : 'linear-gradient(90deg, var(--brand-start), var(--brand-end))',
+                        : 'var(--brand-solid)',
                   }}
                 />
               </div>
@@ -390,18 +390,18 @@ export function SettingsTab({
                   <div className="min-w-0 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <span
-                        className={`tabular-nums rounded-full px-2.5 py-0.5 text-[10px] font-bold ${v.pill}`}
+                        className={`tabular-nums rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${v.pill}`}
                       >
                         Score {score}%
                       </span>
-                      <span className="text-[11px] text-mut">
+                      <span className="text-[12.5px] text-mut">
                         Archived{' '}
                         {ap.updatedAt
                           ? new Date(ap.updatedAt).toLocaleDateString()
                           : 'Recently'}
                       </span>
                     </div>
-                    <h3 className="text-sm font-bold text-pri">{ap.title}</h3>
+                    <h3 className="text-sm font-semibold text-pri">{ap.title}</h3>
                     <p className="text-xs text-sec">{ap.shortSummary}</p>
                   </div>
                   <button
@@ -421,7 +421,7 @@ export function SettingsTab({
       {section === 'appearance' && (
         <div className="prism-card space-y-4 rounded-3xl p-6">
           <div>
-            <h2 className="text-base font-bold text-pri">
+            <h2 className="text-base font-semibold text-pri">
               Appearance &amp; Theme
             </h2>
             <p className="mt-0.5 text-xs text-sec">

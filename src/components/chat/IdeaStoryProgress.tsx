@@ -32,7 +32,7 @@ export function IdeaStoryProgress({
 
   return (
     <div className="subtle-bg space-y-2 rounded-2xl border border-def px-3 py-2.5">
-      <div className="flex items-center justify-between gap-2 text-[11px]">
+      <div className="flex items-center justify-between gap-2 text-[12.5px]">
         <span className="font-semibold text-pri">
           Idea story · {filledRequired}/{required.length}
           {optionalFilled > 0 && (
@@ -60,7 +60,7 @@ export function IdeaStoryProgress({
               key={c.key}
               className={`${
                 c.filled ? 'pill-verified' : 'pill-neutral'
-              } inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px]`}
+              } inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[12px]`}
             >
               {c.filled ? <Check className="h-2.5 w-2.5" /> : <Circle className="h-2.5 w-2.5" />}
               {c.label}

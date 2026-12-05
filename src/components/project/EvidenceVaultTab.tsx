@@ -3,9 +3,12 @@
 import { Plus, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react';
 import React, { useState } from 'react';
 import { api, EvidenceOriginType } from '../../lib/api';
+import { sentenceCase, stripRuleCodes } from '../../lib/copy';
+import { NumberField } from '../ui/NumberField';
 import { PrismSelect } from '../ui/PrismSelect';
 import { SlideOverDrawer } from '../ui/SlideOverDrawer';
 import { useToast } from '../ui/ToastProvider';
+import { TabHeader } from './TabHeader';
 
 interface EvidenceVaultTabProps {
   project: any;
@@ -167,57 +170,44 @@ export function EvidenceVaultTab({
   };
 
   return (
-    <div className="space-y-6">
-      <div className="prism-card rounded-3xl p-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h2 className="text-lg font-bold text-pri">
-              Evidence Vault &amp; Provenance Tracker
-            </h2>
-            <p className="mt-1 text-xs text-sec">
-              Verified real-world signals (participant observations, metrics,
-              cited research) are strictly separated from unverified founder
-              notes and AI statements.
-            </p>
-          </div>
-
+    <div className="space-y-5">
+      <TabHeader
+        title="Evidence"
+        description="What you learned from real people and real numbers. Verified evidence is kept apart from your own notes and AI statements."
+        actions={
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
-            className="btn-brand inline-flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
+            className="btn-brand inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-3.5 text-[13.5px]"
           >
             <Plus className="h-4 w-4" />
-            <span>Log Evidence</span>
+            Log evidence
           </button>
-        </div>
+        }
+      />
 
-        {latestEvaluations.length > 0 && (
-          <div className="subtle-bg mt-4 rounded-2xl border border-def p-4 text-xs">
-            <div className="flex items-center justify-between">
-              <span className="font-bold text-pri">
-                Updated Hypothesis Evaluation:
-              </span>
-              <button
-                type="button"
-                onClick={() => onSelectTab('insights')}
-                className="font-semibold hover:underline"
-                style={{ color: 'var(--brand-soft-fg)' }}
-              >
-                Open Insights &amp; Status →
-              </button>
-            </div>
-            {latestEvaluations.map((ev, i) => (
-              <p key={i} className="mt-1 text-sec">
-                Suggested Status:{' '}
-                <strong className="uppercase text-pri">
-                  {ev.suggestedStatus}
-                </strong>{' '}
-                — {ev.evaluationExplanation}
-              </p>
-            ))}
+      {latestEvaluations.length > 0 && (
+        <div className="prism-card rounded-2xl px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[14px] font-semibold text-pri">Hypothesis check updated</span>
+            <button
+              type="button"
+              onClick={() => onSelectTab('insights')}
+              className="text-[13.5px] font-medium hover:underline"
+              style={{ color: 'var(--brand-soft-fg)' }}
+            >
+              Open insights →
+            </button>
           </div>
-        )}
-      </div>
+          {latestEvaluations.map((ev, i) => (
+            <p key={i} className="mt-1.5 text-[14px] leading-relaxed text-sec">
+              Suggested status:{' '}
+              <strong className="font-semibold capitalize text-pri">{ev.suggestedStatus}</strong>{' '}
+              — {stripRuleCodes(ev.evaluationExplanation)}
+            </p>
+          ))}
+        </div>
+      )}
 
       {error && (
         <div className="pill-risk rounded-xl p-3 text-xs font-semibold">
@@ -227,97 +217,99 @@ export function EvidenceVaultTab({
 
       <div className="space-y-4">
         {evidence.length === 0 ? (
-          <div className="prism-card rounded-3xl border-dashed p-10 text-center">
-            <p className="text-sm font-semibold text-pri">
-              No evidence recorded yet
+          <div className="prism-card rounded-2xl border-dashed px-6 py-12 text-center">
+            <p className="text-[15px] font-semibold text-pri">No evidence yet</p>
+            <p className="mx-auto mt-1 max-w-sm text-[14px] text-sec">
+              After you talk to customers or run an experiment, log what actually
+              happened here.
             </p>
-            <p className="mt-1 text-xs text-sec">
-              Run your experiment in the real world and click &ldquo;Log
-              Evidence&rdquo; to record what happened.
-            </p>
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              className="btn-ghost mt-4 inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-[13.5px] font-medium"
+            >
+              <Plus className="h-4 w-4" />
+              Log evidence
+            </button>
           </div>
         ) : (
-          evidence.map((ev) => (
-            <div
-              key={ev._id}
-              className="prism-card rounded-2xl p-5"
-              style={
-                !ev.isVerifiedEvidence
-                  ? { borderColor: 'var(--unverified-bd)' }
-                  : undefined
-              }
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  {ev.isVerifiedEvidence ? (
-                    <span className="pill-verified inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 text-xs font-bold">
-                      <ShieldCheck className="h-3.5 w-3.5" />
-                      Verified · {ev.originType.replace(/_/g, ' ')}
+          evidence.map((ev) => {
+            const origin = sentenceCase(ev.originType.replace(/_/g, ' '));
+            const directionClass =
+              ev.direction === 'supports'
+                ? 'pill-verified'
+                : ev.direction === 'contradicts'
+                  ? 'pill-risk'
+                  : 'pill-neutral';
+            return (
+              <article key={ev._id} className="prism-card rounded-2xl px-5 py-5 sm:px-6">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2 text-[13px]">
+                    {ev.isVerifiedEvidence ? (
+                      <span className="pill-verified inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-medium">
+                        <ShieldCheck className="h-3.5 w-3.5" />
+                        Verified
+                      </span>
+                    ) : (
+                      <span
+                        className="pill-unverified inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-medium"
+                        title="Founder notes, predictions and AI statements never count as proof."
+                      >
+                        <ShieldAlert className="h-3.5 w-3.5" />
+                        Not verified
+                      </span>
+                    )}
+                    <span className={`rounded-full px-2.5 py-0.5 font-medium capitalize ${directionClass}`}>
+                      {ev.direction}
                     </span>
-                  ) : (
-                    <span className="pill-unverified inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 text-xs font-bold">
-                      <ShieldAlert className="h-3.5 w-3.5" />
-                      Unverified ({ev.originType.replace(/_/g, ' ')})
+                    <span className="text-mut">
+                      {origin}
+                      {ev.participantCount ? ` · ${ev.participantCount} ${ev.participantCount === 1 ? 'person' : 'people'}` : ''}
                     </span>
-                  )}
-
-                  <span
-                    className={`rounded-md px-2 py-0.5 text-xs font-bold uppercase ${
-                      ev.direction === 'supports'
-                        ? 'pill-verified'
-                        : ev.direction === 'contradicts'
-                          ? 'pill-risk'
-                          : 'pill-neutral'
-                    }`}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteEvidence(ev._id)}
+                    className="-mr-1.5 -mt-1 rounded-lg p-1.5 text-mut transition hover:bg-[var(--bg-hover)] hover:text-pri"
+                    title="Delete evidence"
                   >
-                    {ev.direction}
-                  </span>
-
-                  <span className="tabular-nums text-xs text-mut">
-                    Participants/Sources: <strong className="text-pri">{ev.participantCount || 0}</strong>
-                  </span>
+                    <Trash2 className="h-4 w-4" />
+                  </button>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => handleDeleteEvidence(ev._id)}
-                  className="rounded-lg p-1 text-mut transition hover:text-pri"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-
-              <h4 className="mt-2.5 text-base font-bold text-pri">
-                {ev.title}
-              </h4>
-              <p className="mt-1 text-xs leading-relaxed text-sec">
-                {ev.findings}
-              </p>
-
-              {ev.directQuotesOrMetrics && (
-                <div
-                  className="subtle-bg mt-3 rounded-xl border-l-4 p-3 text-xs italic text-pri"
-                  style={{ borderLeftColor: 'var(--brand-solid)' }}
-                >
-                  {ev.directQuotesOrMetrics}
-                </div>
-              )}
-
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-mut">
-                <span>
-                  Source:{' '}
-                  <strong className="text-sec">
-                    {ev.sourceReference || 'Direct observation'}
-                  </strong>
-                </span>
-                {ev.limitations && (
-                  <span style={{ color: 'var(--unverified-fg)' }}>
-                    Limitation: <strong>{ev.limitations}</strong>
-                  </span>
+                <h4 className="mt-2.5 text-[17px] font-semibold text-pri">{ev.title}</h4>
+                {ev.findings && (
+                  <p className="mt-1 max-w-3xl text-[14.5px] leading-relaxed text-sec">{ev.findings}</p>
                 )}
-              </div>
-            </div>
-          ))
+
+                {ev.directQuotesOrMetrics && (
+                  <blockquote
+                    className="mt-3 border-l-2 pl-3.5 text-[14.5px] italic leading-relaxed text-pri"
+                    style={{ borderLeftColor: 'var(--brand-solid)' }}
+                  >
+                    {ev.directQuotesOrMetrics}
+                  </blockquote>
+                )}
+
+                <div className="mt-4 grid gap-3 border-t border-def pt-3 text-[13.5px] sm:grid-cols-2">
+                  <div>
+                    <p className="text-[12.5px] font-medium text-mut">Source</p>
+                    <p className="mt-0.5 leading-relaxed text-sec">
+                      {ev.sourceReference || 'Direct observation'}
+                    </p>
+                  </div>
+                  {ev.limitations && (
+                    <div>
+                      <p className="text-[12.5px] font-medium" style={{ color: 'var(--unverified-fg)' }}>
+                        Limitation
+                      </p>
+                      <p className="mt-0.5 leading-relaxed text-sec">{ev.limitations}</p>
+                    </div>
+                  )}
+                </div>
+              </article>
+            );
+          })
         )}
       </div>
 
@@ -330,7 +322,7 @@ export function EvidenceVaultTab({
         <form onSubmit={handleCreateEvidence} className="space-y-4">
           {selectedOriginMeta && (
             <div
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
                 selectedOriginMeta.verified
                   ? 'pill-verified'
                   : 'pill-unverified'
@@ -366,7 +358,7 @@ export function EvidenceVaultTab({
               ariaLabel="Evidence provenance"
             />
             {selectedOriginMeta && (
-              <p className="mt-1 text-[11px] text-mut">
+              <p className="mt-1 text-[12.5px] text-mut">
                 {selectedOriginMeta.description}
               </p>
             )}
@@ -383,7 +375,7 @@ export function EvidenceVaultTab({
               options={hypotheses.map((h) => ({
                 value: h._id,
                 label: h.statement,
-                meta: h.dimension.toUpperCase(),
+                description: h.dimension.charAt(0).toUpperCase() + h.dimension.slice(1),
               }))}
               ariaLabel="Linked hypothesis"
             />
@@ -439,12 +431,11 @@ export function EvidenceVaultTab({
               <label className="mb-1.5 block text-xs font-semibold text-sec">
                 Participant Count
               </label>
-              <input
-                type="number"
+              <NumberField
                 min={0}
                 value={participantCount}
-                onChange={(e) => setParticipantCount(Number(e.target.value))}
-                className="input-field w-full rounded-xl px-3 py-2 text-xs"
+                onChange={(v) => setParticipantCount(Number(v) || 0)}
+                ariaLabel="Participant count"
               />
             </div>
           </div>

@@ -242,7 +242,7 @@ export function AiCoachDrawer() {
         <div className="relative shrink-0 space-y-2.5 border-t border-def pt-3">
           {mentionPickerOpen && (
             <div className="prism-select-menu animate-in absolute bottom-full left-0 right-0 z-50 mb-2 space-y-1 rounded-2xl p-2">
-              <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-mut">
+              <div className="px-2.5 py-1 text-[12px] font-semibold uppercase tracking-wider text-mut">
                 Coach Context
               </div>
               <button
@@ -253,7 +253,7 @@ export function AiCoachDrawer() {
                 }`}
               >
                 <span className="font-semibold">No workspace</span>
-                <span className="text-[10px] text-mut">new idea</span>
+                <span className="text-[12px] text-mut">new idea</span>
               </button>
               {activeProjects.map((p) => {
                 const s = p.metrics?.scorePercent ?? 45;
@@ -270,7 +270,7 @@ export function AiCoachDrawer() {
                     <span className="font-semibold">
                       @{getProjectShortName(p.title)}
                     </span>
-                    <span className="mono tabular-nums text-[10px] text-mut">
+                    <span className="tabular-nums text-[12px] text-mut">
                       {s}%
                     </span>
                   </button>
@@ -288,7 +288,7 @@ export function AiCoachDrawer() {
               onClick={() =>
                 handleSend(`Audit @${mentionedShort} validation score`)
               }
-              className="btn-ghost rounded-full px-2.5 py-1 text-[11px] font-medium"
+              className="btn-ghost rounded-full px-2.5 py-1 text-[12.5px] font-medium"
             >
               Audit @{mentionedShort}
             </button>
@@ -297,7 +297,7 @@ export function AiCoachDrawer() {
               onClick={() =>
                 handleSend(`Write outreach DM for @${mentionedShort}`)
               }
-              className="btn-ghost rounded-full px-2.5 py-1 text-[11px] font-medium"
+              className="btn-ghost rounded-full px-2.5 py-1 text-[12.5px] font-medium"
             >
               Outreach DM
             </button>
@@ -318,12 +318,12 @@ export function AiCoachDrawer() {
                 title="Choose which workspace the coach can read"
                 className={`${
                   mentionId ? 'pill-brand' : 'pill-neutral'
-                } inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition hover:opacity-90`}
+                } inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[12.5px] font-semibold transition hover:opacity-90`}
               >
                 <span>{mentionLabel}</span>
                 <ChevronDown className="h-3 w-3" />
               </button>
-              <span className="text-[10px] text-mut">Tag any workspace</span>
+              <span className="text-[12px] text-mut">Tag any workspace</span>
             </div>
 
             <div className="flex items-end gap-2">

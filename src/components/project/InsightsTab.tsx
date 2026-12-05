@@ -10,8 +10,10 @@ import {
 } from 'lucide-react';
 import React, { useState } from 'react';
 import { api, HypothesisStatus } from '../../lib/api';
+import { stripRuleCodes } from '../../lib/copy';
 import { PrismSelect } from '../ui/PrismSelect';
 import { useToast } from '../ui/ToastProvider';
+import { TabHeader } from './TabHeader';
 
 interface InsightsTabProps {
   project: any;
@@ -77,36 +79,16 @@ export function InsightsTab({
   };
 
   return (
-    <div className="space-y-6">
-      <div className="prism-card rounded-3xl p-6">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div>
-            <h2 className="text-lg font-bold text-pri">
-              Evidence Interpretation &amp; Insights
-            </h2>
-            <p className="mt-1 text-xs text-sec">
-              Strictly separates direct source-linked observations from AI
-              interpretations, conflicting findings, and unresolved
-              uncertainties.
-            </p>
-          </div>
+    <div className="space-y-5">
+      <TabHeader
+        title="Insights"
+        description="Pick a hypothesis to see what its evidence actually says, kept apart from AI interpretation and open questions."
+      />
 
-          <button
-            type="button"
-            onClick={handleAnalyzeEvidence}
-            disabled={analyzing || !selectedHypothesis}
-            className="btn-brand inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold"
-          >
-            <BarChart3 className="h-4 w-4" />
-            <span>
-              {analyzing ? 'Analyzing Evidence...' : 'Analyze Linked Evidence'}
-            </span>
-          </button>
-        </div>
-
-        <div className="mt-4">
-          <label className="mb-1.5 block text-xs font-semibold text-sec">
-            Select Hypothesis to Evaluate
+      <div className="prism-card flex flex-col gap-3 rounded-2xl p-4 sm:flex-row sm:items-end sm:p-5">
+        <div className="min-w-0 flex-1">
+          <label className="mb-1.5 block text-[13px] font-medium text-sec">
+            Hypothesis
           </label>
           <PrismSelect
             value={selectedHypothesis?._id || ''}
@@ -118,11 +100,20 @@ export function InsightsTab({
             options={hypotheses.map((h) => ({
               value: h._id,
               label: h.statement,
-              meta: `${h.status.toUpperCase()} · ${h.evidenceSummary?.verifiedCount || 0} verified`,
+              description: `${h.status.charAt(0).toUpperCase()}${h.status.slice(1)} · ${h.evidenceSummary?.verifiedCount || 0} verified evidence`,
             }))}
             ariaLabel="Hypothesis to evaluate"
           />
         </div>
+        <button
+          type="button"
+          onClick={handleAnalyzeEvidence}
+          disabled={analyzing || !selectedHypothesis}
+          className="btn-brand inline-flex h-[38px] shrink-0 items-center justify-center gap-2 rounded-lg px-4 text-[13.5px]"
+        >
+          <BarChart3 className="h-4 w-4" />
+          {analyzing ? 'Analyzing…' : 'Analyze evidence'}
+        </button>
       </div>
 
       {error && (
@@ -138,7 +129,7 @@ export function InsightsTab({
               <span className="text-xs font-semibold text-mut">
                 Evaluated Hypothesis:
               </span>
-              <h3 className="text-base font-bold text-pri">
+              <h3 className="text-base font-semibold text-pri">
                 &ldquo;{selectedHypothesis.statement}&rdquo;
               </h3>
             </div>
@@ -148,7 +139,7 @@ export function InsightsTab({
                 System Evaluation:
               </span>
               <span
-                className={`rounded-lg px-3 py-1 text-xs font-extrabold uppercase ${
+                className={`rounded-lg px-3 py-1 text-[13px] font-semibold capitalize ${
                   analysisResult.recommendedOutcome === 'supported'
                     ? 'pill-verified'
                     : analysisResult.recommendedOutcome === 'contradicted'
@@ -164,7 +155,7 @@ export function InsightsTab({
           <div className="grid gap-4 md:grid-cols-2">
             <div className="subtle-bg rounded-2xl border border-def p-4">
               <div
-                className="flex items-center gap-2 text-xs font-bold"
+                className="flex items-center gap-2 text-xs font-semibold"
                 style={{ color: 'var(--verified-fg)' }}
               >
                 <Eye className="h-4 w-4" />
@@ -173,7 +164,7 @@ export function InsightsTab({
               <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-xs text-pri">
                 {(analysisResult.verifiedObservations || []).map(
                   (obs: string, i: number) => (
-                    <li key={i}>{obs}</li>
+                    <li key={i}>{stripRuleCodes(obs)}</li>
                   ),
                 )}
               </ul>
@@ -181,7 +172,7 @@ export function InsightsTab({
 
             <div className="subtle-bg rounded-2xl border border-def p-4">
               <div
-                className="flex items-center gap-2 text-xs font-bold"
+                className="flex items-center gap-2 text-xs font-semibold"
                 style={{ color: 'var(--brand-soft-fg)' }}
               >
                 <Scale className="h-4 w-4" />
@@ -190,7 +181,7 @@ export function InsightsTab({
               <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-xs text-pri">
                 {(analysisResult.aiInterpretations || []).map(
                   (interp: string, i: number) => (
-                    <li key={i}>{interp}</li>
+                    <li key={i}>{stripRuleCodes(interp)}</li>
                   ),
                 )}
               </ul>
@@ -198,7 +189,7 @@ export function InsightsTab({
 
             <div className="subtle-bg rounded-2xl border border-def p-4">
               <div
-                className="flex items-center gap-2 text-xs font-bold"
+                className="flex items-center gap-2 text-xs font-semibold"
                 style={{ color: 'var(--unverified-fg)' }}
               >
                 <AlertTriangle className="h-4 w-4" />
@@ -213,7 +204,7 @@ export function InsightsTab({
                 <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-xs text-pri">
                   {analysisResult.conflictingFindings.map(
                     (c: string, i: number) => (
-                      <li key={i}>{c}</li>
+                      <li key={i}>{stripRuleCodes(c)}</li>
                     ),
                   )}
                 </ul>
@@ -221,14 +212,14 @@ export function InsightsTab({
             </div>
 
             <div className="subtle-bg rounded-2xl border border-def p-4">
-              <div className="flex items-center gap-2 text-xs font-bold text-pri">
+              <div className="flex items-center gap-2 text-xs font-semibold text-pri">
                 <HelpCircle className="h-4 w-4 text-mut" />
                 <span>4. Unresolved Uncertainties &amp; Limitations</span>
               </div>
               <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-xs text-sec">
                 {(analysisResult.remainingUncertainties || []).map(
                   (u: string, i: number) => (
-                    <li key={i}>{u}</li>
+                    <li key={i}>{stripRuleCodes(u)}</li>
                   ),
                 )}
               </ul>
@@ -243,7 +234,7 @@ export function InsightsTab({
               >
                 Evaluation Rationale:
               </span>{' '}
-              <span className="text-pri">{analysisResult.rationale}</span>
+              <span className="text-pri">{stripRuleCodes(analysisResult.rationale)}</span>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -255,12 +246,12 @@ export function InsightsTab({
                     analysisResult.recommendedOutcome,
                   )
                 }
-                className="btn-brand inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold"
+                className="btn-brand inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold"
               >
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 <span>
                   Set Hypothesis to &ldquo;
-                  {analysisResult.recommendedOutcome.toUpperCase()}&rdquo;
+                  {analysisResult.recommendedOutcome}&rdquo;
                 </span>
               </button>
               <button

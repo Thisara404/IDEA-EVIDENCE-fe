@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, Compass, MessageSquare, Save } from 'lucide-react';
+import { ArrowRight, ChevronDown, Compass, MessageSquare, Save } from 'lucide-react';
 import React, { useState } from 'react';
 import { api, BusinessCategory, DevelopmentStage } from '../../lib/api';
 import { PrismSelect } from '../ui/PrismSelect';
@@ -103,15 +103,15 @@ export function OverviewTab({
             </div>
             <div>
               <span
-                className="text-[11px] font-bold uppercase tracking-wider"
+                className="text-[13px] font-medium"
                 style={{ color: 'var(--brand-soft-fg)' }}
               >
-                Recommended Next Step · {nextAction.stepNumber} of 8
+                Next step · {nextAction.stepNumber} of 8
               </span>
-              <h3 className="text-base font-bold text-pri">
+              <h3 className="text-[16px] font-semibold text-pri">
                 {nextAction.title}
               </h3>
-              <p className="mt-0.5 text-xs text-sec">
+              <p className="mt-0.5 line-clamp-2 text-[14px] text-sec">
                 {nextAction.description}
               </p>
             </div>
@@ -119,9 +119,9 @@ export function OverviewTab({
           <button
             type="button"
             onClick={() => onSelectTab(nextAction.tab)}
-            className="btn-brand inline-flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold"
+            className="btn-brand inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-4 text-[13.5px]"
           >
-            <span>Open Step</span>
+            <span>Open step</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </button>
         </div>
@@ -132,7 +132,7 @@ export function OverviewTab({
           <span className="text-xs font-medium text-mut">
             Identified Hypotheses
           </span>
-          <p className="tabular-nums mt-1 text-2xl font-extrabold text-pri">
+          <p className="tabular-nums mt-1 text-2xl font-bold text-pri">
             {summary.totalHypotheses || 0}
           </p>
           <p className="mt-1 text-xs text-sec">
@@ -146,7 +146,7 @@ export function OverviewTab({
             Unresolved Critical Risks
           </span>
           <p
-            className="tabular-nums mt-1 text-2xl font-extrabold"
+            className="tabular-nums mt-1 text-2xl font-bold"
             style={{
               color:
                 (summary.unresolvedCriticalRisksCount || 0) > 0
@@ -165,7 +165,7 @@ export function OverviewTab({
           <span className="text-xs font-medium text-mut">
             Experiments Completed
           </span>
-          <p className="tabular-nums mt-1 text-2xl font-extrabold text-pri">
+          <p className="tabular-nums mt-1 text-2xl font-bold text-pri">
             {summary.completedExperiments || 0} / {summary.totalExperiments || 0}
           </p>
           <p className="mt-1 text-xs text-sec">
@@ -178,7 +178,7 @@ export function OverviewTab({
             Verified Real-World Proof
           </span>
           <p
-            className="tabular-nums mt-1 text-2xl font-extrabold"
+            className="tabular-nums mt-1 text-2xl font-bold"
             style={{ color: 'var(--verified-fg)' }}
           >
             {summary.verifiedEvidenceCount || 0}
@@ -196,7 +196,7 @@ export function OverviewTab({
         <div className="flex flex-col justify-between gap-3 border-b border-def pb-4 sm:flex-row sm:items-center">
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-lg font-bold text-pri">
+              <h2 className="text-lg font-semibold text-pri">
                 Structured Idea Brief
               </h2>
               <span className="pill-neutral rounded-full px-2.5 py-0.5 text-xs font-semibold">
@@ -294,9 +294,10 @@ export function OverviewTab({
           </div>
         </div>
 
-        <details className="subtle-bg rounded-2xl border border-def p-4" open>
-          <summary className="cursor-pointer select-none text-xs font-semibold text-pri">
-            Value Proposition, Alternatives, Pricing &amp; Constraints
+        <details className="disclosure subtle-bg rounded-2xl border border-def p-4" open>
+          <summary className="text-[13.5px] font-semibold text-pri">
+            <span>Value proposition, alternatives, pricing &amp; constraints</span>
+            <ChevronDown className="disclosure-chevron h-4 w-4 shrink-0 text-mut" />
           </summary>
 
           <div className="mt-4 grid gap-4 sm:grid-cols-2">

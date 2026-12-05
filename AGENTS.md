@@ -30,8 +30,21 @@ This file provides essential context, UI/UX conventions, and verification comman
 
 ## 2. Design & UX Rules
 
-1. **Minimalist, Distraction-Free Palette**:
-   - Stick to pure white (`#FFFFFF`), neutral slate (`#0F172A`, `#64748B`, `#E2E8F0`), and a single `#22C55E` progress bar for the gamified survey. Avoid noisy multi-color gradients or unnecessary badges.
+1. **"Field Notes" design system (`globals.css` tokens + `tailwind.config.ts`)**:
+   - Warm neutrals, **ink** primary buttons (`.btn-brand` uses `--ink` / `--on-ink`), and one cobalt accent (`--brand-solid`) for links, focus, progress and charts.
+   - Semantic colors only for status: `--verified-*`, `--unverified-*` (self-assessed), `--risk-*`.
+   - No gradients, glass/backdrop blur, glows, or "100%"-style hype copy. Use badges sparingly, and only for real status.
+   - Light is the default theme; dark must keep working. Always use the CSS variables, never hard-coded hex values (Chart.js colors in `ScoreComparisonChart.tsx` mirror the tokens).
+   - Fonts are bundled: Instrument Sans for the UI (`font-sans`) and Fraunces for display headings (`.font-display`, marketing and empty-state headlines only). Do not reintroduce `next/font/google`: its runtime download failed silently and the app fell back to Arial.
+   - Minimum text size is 12px. Use the Tailwind scale (`text-xs` = 13px) rather than tiny arbitrary sizes.
+   - **No browser-default controls:**
+     - For dropdowns, use `PrismSelect`. `variant="chip"` is for inline use in cards and toolbars. Never use a native `<select>`.
+     - For number inputs, use `NumberField`.
+     - For collapsible sections, use `<details className="disclosure">` with a `disclosure-chevron` icon.
+     - `title=` attributes are fine: `TooltipLayer` renders them as styled tooltips.
+     - Scrollbars are styled globally. Add `scroll-none` to hide the bar on chip or tab strips.
+   - **Readability:** each card should show one main line of text. Put long detail (steps, guides, limitations) behind a disclosure. Labels go above values as small muted text (`Passes if`). Avoid inline `Label: value` runs, uppercase micro-headings and Title Case labels.
+   - Never show internal codes (BR-xx, FR-xx) to users. Pass backend explanations through `stripRuleCodes()`.
 2. **Survey Dock Persistence**:
    - Closing (`×`) `GamifiedSurveyModal` must minimize it to `fixed bottom-5 right-5 z-50` via `api.onboarding.toggleMinimize(true)` and keep it docked until `status === 'completed'`.
 3. **Lossless Progressive Disclosure (`FR-002`, `BR-06`)**:

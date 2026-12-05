@@ -3,7 +3,9 @@
 import { Clock, FileText, Flag, History, ShieldCheck } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { api, DecisionOutcome } from '../../lib/api';
+import { stripRuleCodes } from '../../lib/copy';
 import { useToast } from '../ui/ToastProvider';
+import { TabHeader } from './TabHeader';
 
 interface DecisionTabProps {
   project: any;
@@ -28,12 +30,12 @@ const DECISION_OPTIONS: Array<{
   },
   {
     value: 'test_further',
-    label: 'Test Further',
+    label: 'Test further',
     desc: 'Critical uncertainty remains or verified proof is still insufficient.',
   },
   {
     value: 'stop',
-    label: 'Stop / Archive',
+    label: 'Stop',
     desc: 'Real-world results do not justify continuing with the current concept.',
   },
 ];
@@ -75,7 +77,7 @@ export function DecisionTab({ project, dashboard, onRefresh }: DecisionTabProps)
       const rep = await api.projects.getSummaryReport(project._id);
       setSummaryReport(rep);
       showToast(
-        `Decision recorded: ${outcome.replace('_', ' ').toUpperCase()}`,
+        `Decision recorded: ${DECISION_OPTIONS.find((o) => o.value === outcome)?.label || outcome}`,
         'verified',
       );
     } catch (err: any) {
@@ -85,91 +87,112 @@ export function DecisionTab({ project, dashboard, onRefresh }: DecisionTabProps)
     }
   };
 
+  const outcomeLabel = (v?: string) =>
+    DECISION_OPTIONS.find((o) => o.value === v)?.label || (v || '').replace(/_/g, ' ');
+
   return (
-    <div className="space-y-6">
-      <div className="prism-card rounded-3xl p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="pill-brand inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            System Evaluation (Founder Remains Final Decision-Maker)
-          </span>
-          <span className="pill-neutral rounded-lg px-3 py-1 text-xs font-extrabold uppercase text-pri">
-            System Suggests: {sysEval.systemRecommendation?.replace('_', ' ')}
+    <div className="space-y-5">
+      <TabHeader
+        title="Decision"
+        description="Decide what to do next based on the evidence. The system gives a suggestion; you make the call."
+      />
+
+      <div className="prism-card rounded-2xl p-5 sm:p-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <ShieldCheck className="h-4 w-4" style={{ color: 'var(--brand-solid)' }} />
+          <span className="text-[13.5px] font-medium text-sec">System suggestion</span>
+          <span className="pill-brand rounded-full px-2.5 py-0.5 text-[13px] font-semibold">
+            {outcomeLabel(sysEval.systemRecommendation)}
           </span>
         </div>
 
-        <p className="mt-3 text-sm font-medium text-pri">
-          {sysEval.systemRationale}
-        </p>
+        {sysEval.systemRationale && (
+          <p className="mt-3 max-w-3xl text-[15px] leading-relaxed text-pri">
+            {stripRuleCodes(sysEval.systemRationale)}
+          </p>
+        )}
 
         {sysEval.recommendedNextActions?.length > 0 && (
-          <div className="subtle-bg mt-3 rounded-2xl border border-def p-3.5 text-xs">
-            <span className="font-bold text-pri">
-              Recommended Next Actions:
-            </span>
-            <ul className="mt-1.5 list-disc space-y-1 pl-4 text-sec">
+          <div className="mt-4">
+            <p className="text-[12.5px] font-medium text-mut">Do this next</p>
+            <ol className="mt-2 space-y-2">
               {sysEval.recommendedNextActions.map((act: string, i: number) => (
-                <li key={i}>{act}</li>
+                <li key={i} className="flex gap-3 text-[14px] leading-relaxed text-sec">
+                  <span className="tabular-nums mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--bg-hover)] text-[12px] font-semibold text-pri">
+                    {i + 1}
+                  </span>
+                  <span>{stripRuleCodes(act)}</span>
+                </li>
               ))}
-            </ul>
+            </ol>
           </div>
         )}
       </div>
 
       {error && (
-        <div className="pill-risk rounded-xl p-3 text-xs font-semibold">
+        <div className="pill-risk rounded-xl px-4 py-3 text-[13.5px] font-medium">
           {error}
         </div>
       )}
 
       <form
         onSubmit={handleRecordDecision}
-        className="prism-card space-y-4 rounded-3xl p-6"
+        className="prism-card space-y-5 rounded-2xl p-5 sm:p-6"
       >
         <div>
-          <h3 className="text-base font-bold text-pri">
-            Record Your Validation Decision
-          </h3>
-          <p className="text-xs text-sec">
-            Both the system evaluation and your decision rationale are saved
-            with an immutable evidence snapshot.
+          <h3 className="text-[16px] font-semibold text-pri">Your decision</h3>
+          <p className="mt-0.5 text-[14px] text-sec">
+            Saved with a snapshot of your evidence, so you can look back on why you chose it.
           </p>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4" role="radiogroup" aria-label="Decision">
           {DECISION_OPTIONS.map((opt) => {
             const isSelected = outcome === opt.value;
+            const suggested = sysEval.systemRecommendation === opt.value;
             return (
               <button
                 key={opt.value}
                 type="button"
+                role="radio"
+                aria-checked={isSelected}
                 onClick={() => setOutcome(opt.value)}
-                className={`survey-option flex flex-col items-start rounded-2xl p-4 text-left ${
+                className={`survey-option flex flex-col items-start rounded-xl p-4 text-left ${
                   isSelected ? 'selected' : ''
                 }`}
               >
-                <span className="text-sm font-extrabold uppercase text-pri">
-                  {opt.label}
+                <span className="flex w-full items-center justify-between gap-2">
+                  <span className="text-[15px] font-semibold text-pri">{opt.label}</span>
+                  <span
+                    className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
+                      isSelected ? 'border-[var(--ink)]' : 'border-[var(--border-specular)]'
+                    }`}
+                  >
+                    {isSelected && <span className="h-2 w-2 rounded-full bg-[var(--ink)]" />}
+                  </span>
                 </span>
-                <p className="mt-1 text-xs leading-relaxed text-sec">
-                  {opt.desc}
-                </p>
+                <span className="mt-1 text-[13.5px] leading-relaxed text-sec">{opt.desc}</span>
+                {suggested && (
+                  <span className="mt-2 text-[12.5px] font-medium" style={{ color: 'var(--brand-soft-fg)' }}>
+                    Suggested
+                  </span>
+                )}
               </button>
             );
           })}
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-semibold text-sec">
-            Founder Decision Rationale &amp; Planned Next Step *
+          <label className="mb-1.5 block text-[13px] font-medium text-sec">
+            Why, and what happens next <span className="text-mut">*</span>
           </label>
           <textarea
             rows={3}
             required
             value={founderRationale}
             onChange={(e) => setFounderRationale(e.target.value)}
-            placeholder="Explain why you chose this decision based on the evidence collected and what you will do next..."
-            className="input-field w-full rounded-2xl px-3.5 py-2.5 text-sm"
+            placeholder="What did the evidence show, and what will you do next?"
+            className="input-field w-full rounded-[9px] px-3 py-2.5 text-[14px] leading-relaxed"
           />
         </div>
 
@@ -177,97 +200,73 @@ export function DecisionTab({ project, dashboard, onRefresh }: DecisionTabProps)
           <button
             type="submit"
             disabled={submitting}
-            className="btn-brand inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-semibold"
+            className="btn-brand inline-flex h-9 items-center gap-2 rounded-lg px-4 text-[13.5px]"
           >
             <Flag className="h-4 w-4" />
-            <span>
-              {submitting
-                ? 'Recording Decision...'
-                : `Commit "${outcome.replace('_', ' ').toUpperCase()}" Decision`}
-            </span>
+            {submitting ? 'Saving…' : `Record "${outcomeLabel(outcome)}"`}
           </button>
         </div>
       </form>
 
       {summaryReport && (
-        <div className="prism-card space-y-5 rounded-3xl p-6">
-          <div className="flex items-center justify-between border-b border-def pb-4">
-            <div className="flex items-center gap-2">
-              <FileText
-                className="h-5 w-5"
-                style={{ color: 'var(--brand-soft-fg)' }}
-              />
-              <h3 className="text-base font-bold text-pri">
-                In-App Validation Summary Report
-              </h3>
-            </div>
-            <span className="text-xs text-mut">
-              Evidence-Linked Executive Snapshot
-            </span>
+        <div className="prism-card space-y-5 rounded-2xl p-5 sm:p-6">
+          <div className="flex items-center gap-2">
+            <FileText className="h-4 w-4 text-mut" />
+            <h3 className="text-[16px] font-semibold text-pri">Summary report</h3>
           </div>
 
-          <div className="subtle-bg grid gap-4 rounded-2xl border border-def p-4 text-xs sm:grid-cols-3">
+          <div className="grid gap-5 text-[14px] sm:grid-cols-3">
             <div>
-              <span className="font-bold text-pri">Problem Statement:</span>
-              <p className="mt-1 text-sec">
+              <p className="text-[12.5px] font-medium text-mut">Problem</p>
+              <p className="mt-1 leading-relaxed text-sec">
                 {summaryReport.brief?.problemStatement ||
                   summaryReport.brief?.rawDescription}
               </p>
             </div>
             <div>
-              <span className="font-bold text-pri">Target Audience:</span>
-              <p className="mt-1 text-sec">
+              <p className="text-[12.5px] font-medium text-mut">Customer</p>
+              <p className="mt-1 leading-relaxed text-sec">
                 {summaryReport.brief?.targetAudience || 'Not specified'}
               </p>
             </div>
             <div>
-              <span className="font-bold text-pri">
-                Evidence &amp; Limitations Summary:
-              </span>
-              <p className="mt-1 text-sec">
-                {summaryReport.verifiedEvidence?.length || 0} verified real-world
-                record(s) ·{' '}
-                {summaryReport.unverifiedAssumptionsAndNotes?.length || 0}{' '}
-                unverified note(s) ·{' '}
-                {summaryReport.limitationsDisclosed?.length || 0} disclosed
-                limitation(s)
+              <p className="text-[12.5px] font-medium text-mut">Evidence so far</p>
+              <p className="mt-1 leading-relaxed text-sec">
+                {summaryReport.verifiedEvidence?.length || 0} verified ·{' '}
+                {summaryReport.unverifiedAssumptionsAndNotes?.length || 0} unverified notes ·{' '}
+                {summaryReport.limitationsDisclosed?.length || 0} known limitations
               </p>
             </div>
           </div>
 
           <div>
-            <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-sec">
-              <History className="h-3.5 w-3.5" />
-              <span>Validation Decision History</span>
+            <h4 className="flex items-center gap-1.5 border-t border-def pt-4 text-[13.5px] font-semibold text-pri">
+              <History className="h-4 w-4 text-mut" />
+              Decision history
             </h4>
             {(dashboard?.decisionHistory || []).length === 0 ? (
-              <p className="mt-2 text-xs text-mut">
-                No decisions recorded for this workspace yet.
-              </p>
+              <p className="mt-1.5 text-[14px] text-mut">No decisions recorded yet.</p>
             ) : (
               <div className="mt-3 space-y-3">
                 {dashboard.decisionHistory.map((dec: any) => (
                   <div
                     key={dec._id}
-                    className="subtle-bg rounded-2xl border border-def p-4 text-xs"
+                    className="subtle-bg rounded-xl border border-def p-4 text-[13.5px]"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="pill-verified rounded-md px-2.5 py-0.5 font-extrabold uppercase">
-                          Founder: {dec.outcome.replace('_', ' ')}
+                        <span className="pill-verified rounded-full px-2.5 py-0.5 font-semibold">
+                          You chose: {outcomeLabel(dec.outcome)}
                         </span>
-                        <span className="pill-brand rounded-md px-2.5 py-0.5 font-semibold">
-                          System Suggested:{' '}
-                          {dec.systemRecommendation.replace('_', ' ')}
+                        <span className="text-mut">
+                          System suggested {outcomeLabel(dec.systemRecommendation).toLowerCase()}
                         </span>
                       </div>
                       <span className="text-mut">
                         {new Date(dec.decidedAt).toLocaleString()}
                       </span>
                     </div>
-                    <p className="mt-2 font-medium text-pri">
-                      <strong>Rationale:</strong> {dec.founderRationale}
-                    </p>
+                    <p className="mt-2 leading-relaxed text-pri">{dec.founderRationale}</p>
                     <p className="mt-1 text-sec">
                       Snapshot:{' '}
                       {dec.snapshotSummary?.supportedHypotheses || 0}/
@@ -284,21 +283,21 @@ export function DecisionTab({ project, dashboard, onRefresh }: DecisionTabProps)
 
           {(dashboard?.recentAuditEvents || []).length > 0 && (
             <div>
-              <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-sec">
-                <Clock className="h-3.5 w-3.5" />
-                <span>Audit Trail &amp; Criteria Modification Log</span>
+              <h4 className="flex items-center gap-1.5 border-t border-def pt-4 text-[13.5px] font-semibold text-pri">
+                <Clock className="h-4 w-4 text-mut" />
+                Change log
               </h4>
               <div className="mt-2 space-y-2">
                 {dashboard.recentAuditEvents.map((evt: any) => (
                   <div
                     key={evt._id}
-                    className="subtle-bg flex flex-wrap items-center justify-between gap-2 rounded-xl border border-def px-3 py-2 text-[11px] text-sec"
+                    className="subtle-bg flex flex-wrap items-center justify-between gap-2 rounded-xl border border-def px-3 py-2 text-[12.5px] text-sec"
                   >
                     <span>
-                      <strong className="uppercase text-pri">
-                        [{evt.entityType}] {evt.action.replace(/_/g, ' ')}
+                      <strong className="font-medium capitalize text-pri">
+                        {evt.entityType} {evt.action.replace(/_/g, ' ')}
                       </strong>
-                      : {evt.reason}
+                      {evt.reason ? ` — ${stripRuleCodes(evt.reason)}` : ''}
                     </span>
                     <span className="text-mut">
                       {new Date(evt.createdAt).toLocaleString()}

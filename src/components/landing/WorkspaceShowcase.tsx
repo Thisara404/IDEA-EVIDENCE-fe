@@ -239,16 +239,16 @@ export function WorkspaceShowcase() {
         >
           <div className="flex min-w-0 items-center gap-3.5">
             <div className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
-              <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
-              <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[var(--border-specular)]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[var(--border-specular)]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[var(--border-specular)]" />
             </div>
             <div className="hidden items-center gap-1 text-mut sm:flex">
               <ChevronLeft className="h-3.5 w-3.5" />
               <ChevronRight className="h-3.5 w-3.5 opacity-45" />
             </div>
             <div
-              className="flex items-center gap-2 rounded-lg border border-def px-3 py-1 text-[11px] font-semibold text-pri"
+              className="flex items-center gap-2 rounded-lg border border-def px-3 py-1 text-[12.5px] font-semibold text-pri"
               style={{ backgroundColor: 'var(--bg-surface)' }}
             >
               <Gauge
@@ -262,13 +262,6 @@ export function WorkspaceShowcase() {
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="pill-verified hidden items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold sm:inline-flex">
-              <span
-                className="live-dot h-1.5 w-1.5 rounded-full"
-                style={{ backgroundColor: 'var(--verified-solid)' }}
-              />
-              Live Interactive Preview
-            </span>
             <button
               type="button"
               onClick={() =>
@@ -277,9 +270,9 @@ export function WorkspaceShowcase() {
                   'Create a free workspace to save and validate your own startup idea.',
                 )
               }
-              className="btn-brand inline-flex items-center gap-1 rounded-lg px-3 py-1 text-[11px] font-semibold"
+              className="btn-brand inline-flex items-center gap-1 rounded-lg px-3 py-1 text-[12.5px] font-semibold"
             >
-              <span>Create Free Workspace</span>
+              <span>Try it with your idea</span>
               <ArrowRight className="h-3 w-3" />
             </button>
           </div>
@@ -288,10 +281,10 @@ export function WorkspaceShowcase() {
         {/* Sub-Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-def px-4 py-2.5 sm:px-5">
           <div className="flex items-center gap-2.5">
-            <span className="text-xs font-bold text-pri sm:text-sm">
+            <span className="text-xs font-semibold text-pri sm:text-sm">
               QuotePulse — Voice CRM for Solo Contractors
             </span>
-            <span className="pill-brand tabular-nums rounded-full px-2 py-0.5 text-[10px] font-bold">
+            <span className="pill-brand tabular-nums rounded-full px-2 py-0.5 text-[12px] font-semibold">
               {computed.totalPercent}% Readiness
             </span>
           </div>
@@ -318,7 +311,7 @@ export function WorkspaceShowcase() {
           >
             <div className="space-y-4">
               <div>
-                <p className="mb-1.5 px-2.5 text-[10px] font-bold uppercase tracking-widest text-mut">
+                <p className="mb-1.5 px-2.5 text-[12px] font-semibold uppercase tracking-widest text-mut">
                   1. Clarify
                 </p>
                 <div className="space-y-1">
@@ -327,7 +320,7 @@ export function WorkspaceShowcase() {
                     onClick={() => setView('scorecard')}
                     className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-xs transition ${
                       view === 'scorecard'
-                        ? 'nav-active-pill font-bold'
+                        ? 'nav-active-pill font-semibold'
                         : 'font-medium text-sec hover:bg-white/5 hover:text-pri'
                     }`}
                   >
@@ -335,7 +328,7 @@ export function WorkspaceShowcase() {
                       <Gauge className="h-3.5 w-3.5" />
                       <span>Validation Score</span>
                     </span>
-                    <span className="mono tabular-nums text-[11px]">
+                    <span className="tabular-nums text-[12.5px]">
                       {computed.totalPercent}%
                     </span>
                   </button>
@@ -345,7 +338,7 @@ export function WorkspaceShowcase() {
                     onClick={() => setView('matrix')}
                     className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-xs transition ${
                       view === 'matrix'
-                        ? 'nav-active-pill font-bold'
+                        ? 'nav-active-pill font-semibold'
                         : 'font-medium text-sec hover:bg-white/5 hover:text-pri'
                     }`}
                   >
@@ -353,7 +346,7 @@ export function WorkspaceShowcase() {
                       <ShieldAlert className="h-3.5 w-3.5" />
                       <span>3×3 Risk Matrix</span>
                     </span>
-                    <span className="mono tabular-nums text-[11px] text-mut">
+                    <span className="tabular-nums text-[12.5px] text-mut">
                       4
                     </span>
                   </button>
@@ -363,7 +356,7 @@ export function WorkspaceShowcase() {
                     onClick={() => setView('coach')}
                     className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-xs transition ${
                       view === 'coach'
-                        ? 'nav-active-pill font-bold'
+                        ? 'nav-active-pill font-semibold'
                         : 'font-medium text-sec hover:bg-white/5 hover:text-pri'
                     }`}
                   >
@@ -380,7 +373,7 @@ export function WorkspaceShowcase() {
               </div>
 
               <div>
-                <p className="mb-1.5 px-2.5 text-[10px] font-bold uppercase tracking-widest text-mut">
+                <p className="mb-1.5 px-2.5 text-[12px] font-semibold uppercase tracking-widest text-mut">
                   2. Test (Sign Up)
                 </p>
                 <div className="space-y-1">
@@ -413,7 +406,7 @@ export function WorkspaceShowcase() {
               </div>
             </div>
 
-            <div className="subtle-bg rounded-xl border border-def p-2.5 text-[11px] leading-relaxed text-mut">
+            <div className="subtle-bg rounded-xl border border-def p-2.5 text-[12.5px] leading-relaxed text-mut">
               Try clicking the point pills or tabs to preview how IdeaEvidence scores ideas live.
             </div>
           </aside>
@@ -425,10 +418,10 @@ export function WorkspaceShowcase() {
                 {/* Interactive Comparison Curve Card */}
                 <div className="subtle-bg rounded-2xl border border-def p-4">
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-pri">
-                      100% Validation Curve Comparison
+                    <span className="text-xs font-semibold text-pri">
+                      Score by dimension
                     </span>
-                    <div className="flex flex-wrap items-center gap-3 text-[10px] font-semibold">
+                    <div className="flex flex-wrap items-center gap-3 text-[12px] font-semibold">
                       <span className="inline-flex items-center gap-1 text-pri">
                         <span
                           className="h-2 w-2 rounded-full"
@@ -445,7 +438,7 @@ export function WorkspaceShowcase() {
                       </span>
                       {benchmark !== 'none' && (
                         <span className="inline-flex items-center gap-1 text-pri">
-                          <span className="h-2 w-2 rounded-full bg-sky-400" />
+                          <span className="h-2 w-2 rounded-full bg-[var(--text-muted)]" />
                           {BENCHMARKS[benchmark].name} (
                           {BENCHMARKS[benchmark].totalPercent}%)
                         </span>
@@ -460,8 +453,8 @@ export function WorkspaceShowcase() {
                   >
                     <defs>
                       <linearGradient id="showcaseArea" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#6366F1" stopOpacity="0.28" />
-                        <stop offset="100%" stopColor="#6366F1" stopOpacity="0.0" />
+                        <stop offset="0%" style={{ stopColor: 'var(--brand-solid)', stopOpacity: 0.14 }} />
+                        <stop offset="100%" style={{ stopColor: 'var(--brand-solid)', stopOpacity: 0 }} />
                       </linearGradient>
                     </defs>
 
@@ -495,7 +488,7 @@ export function WorkspaceShowcase() {
                     {benchPercents && (
                       <polyline
                         fill="none"
-                        stroke="#38BDF8"
+                        stroke="var(--text-muted)"
                         strokeWidth="2"
                         strokeDasharray="4 4"
                         points={buildSvgPolyline(benchPercents)}
@@ -543,8 +536,8 @@ export function WorkspaceShowcase() {
                   </svg>
 
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-def pt-2.5">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-mut">
-                      Compare Curve Against
+                    <span className="text-[13px] font-medium text-sec">
+                      Compare with
                     </span>
                     <SegmentedControl
                       value={benchmark}
@@ -571,11 +564,13 @@ export function WorkspaceShowcase() {
                           {p.label}
                         </span>
                         <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                            p.verified ? 'pill-verified' : 'pill-unverified'
+                          className={`rounded-full px-2 py-0.5 text-[12px] font-medium ${
+                            p.verified
+                              ? 'pill-verified'
+                              : 'border border-dashed border-[var(--border-specular)] text-mut'
                           }`}
                         >
-                          {p.verified ? 'Verified' : 'Self-Assessed'}
+                          {p.verified ? 'Verified' : 'Self-assessed'}
                         </span>
                       </div>
 
@@ -613,14 +608,14 @@ export function WorkspaceShowcase() {
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-xs font-bold text-pri sm:text-sm">
+                    <h3 className="text-xs font-semibold text-pri sm:text-sm">
                       3×3 Impact × Uncertainty Risk Matrix
                     </h3>
-                    <p className="text-[11px] text-sec">
+                    <p className="text-[12.5px] text-sec">
                       Click any assumption card to inspect its planned validation test.
                     </p>
                   </div>
-                  <span className="pill-risk rounded-full px-2.5 py-0.5 text-[10px] font-semibold">
+                  <span className="pill-risk rounded-full px-2.5 py-0.5 text-[12px] font-semibold">
                     Critical Risk Cells Highlighted
                   </span>
                 </div>
@@ -651,7 +646,7 @@ export function WorkspaceShowcase() {
                             : undefined
                         }
                       >
-                        <div className="flex items-center justify-between text-[9px] font-bold text-mut">
+                        <div className="flex items-center justify-between text-[12.5px] font-semibold text-mut">
                           <span>Score {cell.u * cell.im}/9</span>
                           {isHot && (
                             <span style={{ color: 'var(--risk-fg)' }}>
@@ -660,7 +655,7 @@ export function WorkspaceShowcase() {
                           )}
                         </div>
                         {items.length === 0 ? (
-                          <span className="my-auto text-center text-[10px] text-mut">
+                          <span className="my-auto text-center text-[12px] text-mut">
                             {cell.title}
                           </span>
                         ) : (
@@ -675,10 +670,10 @@ export function WorkspaceShowcase() {
                                   : ''
                               }`}
                             >
-                              <p className="text-[9px] font-bold uppercase text-mut">
+                              <p className="text-[12.5px] font-semibold uppercase text-mut">
                                 {item.dim}
                               </p>
-                              <p className="mt-0.5 line-clamp-2 text-[10.5px] font-semibold leading-snug text-pri">
+                              <p className="mt-0.5 line-clamp-2 text-[12px] font-semibold leading-snug text-pri">
                                 {item.title}
                               </p>
                             </button>
@@ -691,10 +686,10 @@ export function WorkspaceShowcase() {
 
                 <div className="subtle-bg flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-def p-3.5">
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-bold text-pri">
+                    <p className="text-xs font-semibold text-pri">
                       {selectedRisk.title}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-sec">
+                    <p className="mt-0.5 text-[12.5px] text-sec">
                       Recommended Test: {selectedRisk.test} · Verified Proof:{' '}
                       {selectedRisk.verified}
                     </p>
@@ -707,7 +702,7 @@ export function WorkspaceShowcase() {
                         'Sign up free to track your own assumptions and log verified proof.',
                       )
                     }
-                    className="btn-brand shrink-0 rounded-xl px-3.5 py-1.5 text-[11px] font-semibold"
+                    className="btn-brand shrink-0 rounded-xl px-3.5 py-1.5 text-[12.5px] font-semibold"
                   >
                     Log Proof →
                   </button>
@@ -724,8 +719,8 @@ export function WorkspaceShowcase() {
                 </div>
 
                 <div className="space-y-2.5">
-                  <div className="flex items-center gap-2 text-[10px]">
-                    <span className="pill-brand rounded-md px-2 py-0.5 font-bold">
+                  <div className="flex items-center gap-2 text-[12px]">
+                    <span className="pill-brand rounded-md px-2 py-0.5 font-semibold">
                       Challenge
                     </span>
                     <span className="text-mut">Using @QuotePulse context</span>
@@ -743,10 +738,10 @@ export function WorkspaceShowcase() {
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-pri">
+                      <span className="text-xs font-semibold text-pri">
                         Recommended Critical Assumption
                       </span>
-                      <span className="mono text-[10px] text-mut">
+                      <span className="mono text-[12px] text-mut">
                         Viability · Risk 9/9
                       </span>
                     </div>
@@ -756,7 +751,7 @@ export function WorkspaceShowcase() {
                     </p>
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       {coachRiskAdded ? (
-                        <span className="inline-flex items-center gap-1 text-xs font-bold">
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold">
                           <Check className="h-3.5 w-3.5" />
                           Added to Preview Matrix
                         </span>
@@ -799,21 +794,21 @@ export function WorkspaceShowcase() {
                 <div className="relative flex shrink-0 items-center justify-center">
                   <ScoreRingSvg scorePercent={computed.totalPercent} size={80} />
                   <div className="absolute flex flex-col items-center">
-                    <span className="mono tabular-nums text-xl font-extrabold leading-none text-pri">
+                    <span className="tabular-nums text-xl font-bold leading-none text-pri">
                       {computed.totalPercent}%
                     </span>
-                    <span className="mt-0.5 text-[9px] font-semibold text-mut">
+                    <span className="mt-0.5 text-[12.5px] font-semibold text-mut">
                       of 100%
                     </span>
                   </div>
                 </div>
                 <div className="min-w-0">
                   <span
-                    className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${verdict.pill}`}
+                    className={`inline-block rounded-full px-2 py-0.5 text-[12px] font-semibold ${verdict.pill}`}
                   >
                     {verdict.label}
                   </span>
-                  <p className="tabular-nums mt-1.5 text-[11px] font-semibold text-pri">
+                  <p className="tabular-nums mt-1.5 text-[12.5px] font-semibold text-pri">
                     {computed.verifiedPercent}% verified ·{' '}
                     {computed.selfAssessedPercent}% self-assessed
                   </p>
@@ -823,11 +818,11 @@ export function WorkspaceShowcase() {
               <div className="space-y-2.5 border-t border-def pt-3.5">
                 {computed.dims.map((dim) => (
                   <div key={dim.key}>
-                    <div className="mb-1 flex items-center justify-between text-[11px]">
+                    <div className="mb-1 flex items-center justify-between text-[12.5px]">
                       <span className="font-semibold text-pri">
                         {dim.short}
                       </span>
-                      <span className="tabular-nums font-bold text-sec">
+                      <span className="tabular-nums font-semibold text-sec">
                         {dim.score} / {dim.max} pts
                       </span>
                     </div>
@@ -862,10 +857,6 @@ export function WorkspaceShowcase() {
         </div>
       </div>
 
-      <p className="text-center text-xs text-mut">
-        Interactive product preview — adjust score pills, switch comparison curves,
-        or test the 3×3 matrix above. Sign up free to validate your own startup idea.
-      </p>
     </section>
   );
 }

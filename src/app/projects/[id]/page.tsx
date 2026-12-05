@@ -129,7 +129,7 @@ function WorkspaceContent() {
       <div className="mx-auto max-w-3xl px-4 py-12">
         <div className="prism-card rounded-3xl p-8 text-center">
           <p
-            className="text-sm font-bold"
+            className="text-sm font-semibold"
             style={{ color: 'var(--risk-fg)' }}
           >
             {error || 'Workspace not found'}
@@ -183,10 +183,7 @@ function WorkspaceContent() {
                 Workspaces
               </Link>
               <span>/</span>
-              <span
-                className="font-semibold"
-                style={{ color: 'var(--brand-soft-fg)' }}
-              >
+              <span className="font-medium capitalize text-sec">
                 {activeTab === 'settings'
                   ? 'Account & Settings'
                   : `Stage · ${project.stage.replace(/_/g, ' ')}`}
@@ -194,7 +191,7 @@ function WorkspaceContent() {
             </div>
 
             {activeTab === 'settings' ? (
-              <h1 className="truncate text-base font-bold tracking-tight text-pri sm:text-xl">
+              <h1 className="truncate text-base font-semibold tracking-tight text-pri sm:text-xl">
                 Profile, Archived Workspaces &amp; Settings
               </h1>
             ) : editingName ? (
@@ -208,7 +205,7 @@ function WorkspaceContent() {
                   autoFocus
                   value={nameDraft}
                   onChange={(e) => setNameDraft(e.target.value)}
-                  className="input-field w-64 rounded-xl px-3 py-1.5 text-sm font-bold sm:w-80"
+                  className="input-field w-64 rounded-xl px-3 py-1.5 text-sm font-semibold sm:w-80"
                 />
                 <button
                   type="submit"
@@ -229,7 +226,7 @@ function WorkspaceContent() {
               </form>
             ) : (
               <div className="flex min-w-0 items-center gap-2">
-                <h1 className="truncate text-base font-bold tracking-tight text-pri sm:text-xl">
+                <h1 className="truncate text-base font-semibold tracking-tight text-pri sm:text-xl">
                   {project.title}
                 </h1>
                 <button
@@ -245,12 +242,16 @@ function WorkspaceContent() {
           </div>
 
           {activeTab !== 'settings' && (
-            <div className="tabular-nums flex flex-wrap items-center gap-2 text-xs">
-              <span className="pill-risk rounded-full px-2.5 py-1 font-semibold">
-                {criticalCount} Critical Risks
+            <div className="tabular-nums flex flex-wrap items-center gap-2 text-[13px]">
+              <span
+                className={`${criticalCount > 0 ? 'pill-risk' : 'pill-neutral'} rounded-full px-2.5 py-1 font-medium`}
+              >
+                {criticalCount} critical {criticalCount === 1 ? 'risk' : 'risks'}
               </span>
-              <span className="pill-verified rounded-full px-2.5 py-1 font-semibold">
-                {verifiedCount} Verified Proof
+              <span
+                className={`${verifiedCount > 0 ? 'pill-verified' : 'pill-neutral'} rounded-full px-2.5 py-1 font-medium`}
+              >
+                {verifiedCount} verified evidence
               </span>
             </div>
           )}

@@ -215,12 +215,12 @@ function AssessmentContent() {
           </div>
           <div>
             <span
-              className={`mb-3 inline-block rounded-full px-3 py-1 text-xs font-bold ${verdict.pill}`}
+              className={`mb-3 inline-block rounded-full px-3 py-1 text-xs font-semibold ${verdict.pill}`}
             >
               Baseline Readiness: {completedProjectInfo.scorePercent}% ·{' '}
               {verdict.label}
             </span>
-            <h1 className="text-2xl font-bold text-pri">
+            <h1 className="text-2xl font-semibold text-pri">
               {completedProjectInfo.title.split('—')[0].trim()} is Ready
             </h1>
             <p className="mx-auto mt-2 max-w-md text-sm text-sec">
@@ -264,7 +264,7 @@ function AssessmentContent() {
             <span>Back</span>
           </button>
 
-          <span className="mono tabular-nums text-xs text-mut">
+          <span className="tabular-nums text-xs text-mut">
             Step {surveyState?.currentStepIndex || 1} of{' '}
             {surveyState?.estimatedTotalSteps || 11} · {pct}%
           </span>
@@ -284,7 +284,7 @@ function AssessmentContent() {
             style={{
               width: `${pct}%`,
               background:
-                'linear-gradient(90deg, var(--brand-start), var(--verified-solid))',
+                'var(--brand-solid)',
             }}
           />
         </div>
@@ -317,10 +317,10 @@ function AssessmentContent() {
         ) : customScenarios ? (
           <div className="animate-in space-y-6">
             <div>
-              <span className="pill-verified mb-2.5 inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold">
+              <span className="pill-verified mb-2.5 inline-flex items-center rounded-full px-2.5 py-0.5 text-[12px] font-semibold">
                 Tailored Scenarios
               </span>
-              <h1 className="text-2xl font-bold tracking-tight text-pri">
+              <h1 className="text-2xl font-semibold tracking-tight text-pri">
                 Which scenario matches &ldquo;{customTopicLabel}&rdquo; best?
               </h1>
               <p className="mt-1.5 text-xs text-sec">
@@ -346,7 +346,7 @@ function AssessmentContent() {
                     selectedOptId === sc.id ? 'selected' : ''
                   }`}
                 >
-                  <span className="mono mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-def text-xs font-bold text-mut">
+                  <span className="mono mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-def text-xs font-semibold text-mut">
                     {sc.number}
                   </span>
                   <div>
@@ -364,7 +364,7 @@ function AssessmentContent() {
         ) : node?.type === 'milestone' ? (
           <div className="animate-in space-y-6">
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-pri">
+              <h1 className="text-2xl font-semibold tracking-tight text-pri">
                 {node.prompt}
               </h1>
               {node.subtext && (
@@ -378,11 +378,11 @@ function AssessmentContent() {
                   key={i}
                   className="flex items-start gap-3 border-b border-def pb-3 last:border-none last:pb-0"
                 >
-                  <span className="btn-brand mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold">
+                  <span className="btn-brand mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold">
                     {i + 1}
                   </span>
                   <div>
-                    <div className="text-sm font-bold text-pri">{b.title}</div>
+                    <div className="text-sm font-semibold text-pri">{b.title}</div>
                     <div className="text-xs text-sec">{b.subtitle}</div>
                   </div>
                 </div>
@@ -404,7 +404,7 @@ function AssessmentContent() {
         ) : node ? (
           <div className="animate-in space-y-6">
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-pri sm:text-3xl">
+              <h1 className="text-2xl font-semibold tracking-tight text-pri sm:text-3xl">
                 {node.prompt}
               </h1>
               {node.subtext && (
@@ -422,7 +422,7 @@ function AssessmentContent() {
                     selectedOptId === opt.id ? 'selected' : ''
                   }`}
                 >
-                  <span className="mono mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-def text-xs font-bold text-mut">
+                  <span className="mono mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-def text-xs font-semibold text-mut">
                     {opt.number}
                   </span>
                   <div className="flex-1">
@@ -431,7 +431,7 @@ function AssessmentContent() {
                         {opt.title}
                       </span>
                       {opt.tag && (
-                        <span className="text-[11px] font-medium text-mut">
+                        <span className="text-[12.5px] font-medium text-mut">
                           {opt.tag}
                         </span>
                       )}
@@ -452,7 +452,7 @@ function AssessmentContent() {
                     onClick={() => setCustomOpen(true)}
                     className="btn-ghost flex w-full items-center gap-3.5 rounded-2xl p-4 text-left text-sm font-medium text-sec"
                   >
-                    <span className="mono flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-def text-xs font-bold text-mut">
+                    <span className="mono flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-def text-xs font-semibold text-mut">
                       +
                     </span>
                     <span>
@@ -496,7 +496,7 @@ function AssessmentContent() {
                 ))}
             </div>
 
-            <div className="flex items-center justify-between border-t border-def pt-4 text-[11px] text-mut">
+            <div className="flex items-center justify-between border-t border-def pt-4 text-[12.5px] text-mut">
               <span>Tip: Press keys 1–4 to pick faster</span>
               <span>Click any option to advance</span>
             </div>

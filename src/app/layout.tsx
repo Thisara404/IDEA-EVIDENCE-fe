@@ -1,36 +1,33 @@
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
 import React from 'react';
+// Fonts are bundled with the app (no runtime Google Fonts download), so they also work offline at demos.
+import '@fontsource-variable/instrument-sans';
+import '@fontsource-variable/fraunces/opsz.css';
 import { Navbar } from '../components/Navbar';
 import { AuthModal } from '../components/auth/AuthModal';
 import { BottomRightFloatingStack } from '../components/layout/BottomRightFloatingStack';
-import { RouteSilkBackdrop } from '../components/layout/RouteSilkBackdrop';
 import { ConfirmProvider } from '../components/ui/ConfirmModal';
 import { ToastProvider } from '../components/ui/ToastProvider';
+import { TooltipLayer } from '../components/ui/TooltipLayer';
 import { AppShellProvider } from '../context/AppShellContext';
 import { AuthProvider } from '../context/AuthContext';
 import { ThemeProvider } from '../context/ThemeContext';
 import './globals.css';
 
-const inter = Inter({
-  subsets: ['latin'],
-  variable: '--font-inter',
-  display: 'swap',
-});
-
 export const metadata: Metadata = {
-  title: 'IdeaEvidence — Startup Idea Validation Platform',
+  title: 'IdeaEvidence — Validate your startup idea with real evidence',
   description:
-    'Move from assumptions to real-world evidence with structured validation scorecards, guided experiments, and evidence-backed decisions.',
+    'Tell your idea to an AI coach, get an honest CLARITY-X score, and turn assumptions into experiments and real-world evidence before you build.',
 };
 
+// Light is the default; a saved preference ("dark" or "light") always wins.
 const themeInitScript = `
 (function() {
   try {
     var saved = localStorage.getItem('idea_evidence_theme');
-    document.documentElement.setAttribute('data-theme', saved === 'light' ? 'light' : 'dark');
+    document.documentElement.setAttribute('data-theme', saved === 'dark' ? 'dark' : 'light');
   } catch (e) {
-    document.documentElement.setAttribute('data-theme', 'dark');
+    document.documentElement.setAttribute('data-theme', 'light');
   }
 })();
 `;
@@ -41,12 +38,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html
-      lang="en"
-      data-theme="dark"
-      className={inter.variable}
-      suppressHydrationWarning
-    >
+    <html lang="en" data-theme="light" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
@@ -58,7 +50,6 @@ export default function RootLayout({
           <ToastProvider>
             <ConfirmProvider>
               <AuthProvider>
-                <RouteSilkBackdrop />
                 <AppShellProvider>
                   <div className="flex min-h-screen flex-col">
                     <Navbar />
@@ -66,6 +57,7 @@ export default function RootLayout({
                   </div>
                   <BottomRightFloatingStack />
                   <AuthModal />
+                  <TooltipLayer />
                 </AppShellProvider>
               </AuthProvider>
             </ConfirmProvider>

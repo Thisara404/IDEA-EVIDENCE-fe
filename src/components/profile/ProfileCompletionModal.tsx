@@ -159,7 +159,7 @@ export function ProfileCompletionModal() {
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
       <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-sm"
+        className="fixed inset-0 bg-black/60"
         onClick={handleSkipForNow}
       />
 
@@ -167,15 +167,15 @@ export function ProfileCompletionModal() {
         role="dialog"
         aria-modal="true"
         aria-label="Complete Founder Profile"
-        className="prism-card animate-in relative z-10 max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-3xl p-5 shadow-2xl sm:rounded-3xl sm:p-6"
+        className="prism-card animate-in relative z-10 max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-2xl p-6 shadow-2xl sm:rounded-2xl sm:p-7"
       >
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
-            <span className="pill-brand inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider">
-              Step {step} of 2 · Founder Profile
+            <span className="text-[13px] font-medium text-mut">
+              Step {step} of 2 · Founder profile
             </span>
-            <h2 className="mt-1.5 text-base font-bold text-pri sm:text-lg">
-              Tell Us About Your Background
+            <h2 className="mt-1 text-lg font-semibold text-pri sm:text-xl">
+              Tell us about your background
             </h2>
             <p className="mt-0.5 text-xs text-sec">
               Helps IdeaEvidence tailor Founder Fit scoring and validation advice to your domain.
@@ -193,7 +193,7 @@ export function ProfileCompletionModal() {
 
         {/* Completion progress bar */}
         <div className="mb-5">
-          <div className="mb-1 flex items-center justify-between text-[11px] font-semibold">
+          <div className="mb-1 flex items-center justify-between text-[12.5px] font-semibold">
             <span className="text-mut">Profile Completeness</span>
             <span className="tabular-nums text-pri">{livePercent}%</span>
           </div>
@@ -203,7 +203,7 @@ export function ProfileCompletionModal() {
               style={{
                 width: `${livePercent}%`,
                 background:
-                  'linear-gradient(90deg, var(--brand-start), var(--verified-solid))',
+                  'var(--brand-solid)',
               }}
             />
           </div>
@@ -218,8 +218,8 @@ export function ProfileCompletionModal() {
                   size="lg"
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold text-pri">Profile Picture</p>
-                  <p className="mt-0.5 text-[11px] text-mut">
+                  <p className="text-xs font-semibold text-pri">Profile Picture</p>
+                  <p className="mt-0.5 text-[12.5px] text-mut">
                     Upload a headshot or use your synced Google photo.
                   </p>
                   <div className="mt-2.5 flex flex-wrap items-center gap-2">
@@ -242,7 +242,7 @@ export function ProfileCompletionModal() {
                       <button
                         type="button"
                         onClick={() => setAvatarUrl('')}
-                        className="text-[11px] font-semibold text-mut hover:text-pri"
+                        className="text-[12.5px] font-semibold text-mut hover:text-pri"
                       >
                         Remove
                       </button>

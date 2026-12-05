@@ -17,7 +17,6 @@ import {
 } from 'lucide-react';
 import React from 'react';
 import { useTheme } from '../../context/ThemeContext';
-import { useToast } from '../ui/ToastProvider';
 
 interface GlassSidebarRailProps {
   activeTab: string;
@@ -29,6 +28,14 @@ interface GlassSidebarRailProps {
   experimentsCount: number;
   verifiedEvidenceCount: number;
   archivedCount: number;
+}
+
+interface RailItem {
+  id: string;
+  name: string;
+  icon: React.ComponentType<{ className?: string }>;
+  done: boolean;
+  meta: string;
 }
 
 export function GlassSidebarRail({
@@ -43,215 +50,151 @@ export function GlassSidebarRail({
   archivedCount,
 }: GlassSidebarRailProps) {
   const { theme, toggleTheme } = useTheme();
-  const { showToast } = useToast();
 
-  const phases = [
+  const phases: { label: string; items: RailItem[] }[] = [
     {
-      label: '1. CLARIFY',
+      label: 'Clarify',
       items: [
         {
           id: 'scorecard',
-          name: 'Validation Score',
+          name: 'Validation score',
           icon: Gauge,
           done: scorePercent >= 70,
-          badge: `${scorePercent}%`,
+          meta: `${scorePercent}%`,
         },
-        {
-          id: 'overview',
-          name: 'Idea Brief',
-          icon: FileText,
-          done: true,
-          badge: '',
-        },
+        { id: 'overview', name: 'Idea brief', icon: FileText, done: false, meta: '' },
         {
           id: 'hypotheses',
-          name: 'Hypotheses & Risks',
+          name: 'Hypotheses & risks',
           icon: ShieldAlert,
-          done: hypothesesCount > 0,
-          badge: String(hypothesesCount),
+          done: false,
+          meta: hypothesesCount ? String(hypothesesCount) : '',
         },
       ],
     },
     {
-      label: '2. TEST',
+      label: 'Test',
       items: [
-        {
-          id: 'plan',
-          name: 'Validation Plan',
-          icon: Compass,
-          done: true,
-          badge: '',
-        },
+        { id: 'plan', name: 'Validation plan', icon: Compass, done: false, meta: '' },
         {
           id: 'experiments',
           name: 'Experiments',
           icon: FlaskConical,
-          done: experimentsCount > 0,
-          badge: String(experimentsCount),
+          done: false,
+          meta: experimentsCount ? String(experimentsCount) : '',
         },
         {
           id: 'evidence',
-          name: 'Evidence Vault',
+          name: 'Evidence',
           icon: Database,
           done: verifiedEvidenceCount > 0,
-          badge: `${verifiedEvidenceCount}✓`,
+          meta: verifiedEvidenceCount ? `${verifiedEvidenceCount} verified` : '',
         },
       ],
     },
     {
-      label: '3. DECIDE',
+      label: 'Decide',
       items: [
-        {
-          id: 'insights',
-          name: 'Insights',
-          icon: Lightbulb,
-          done: false,
-          badge: '',
-        },
+        { id: 'insights', name: 'Insights', icon: Lightbulb, done: false, meta: '' },
         {
           id: 'decision',
-          name: 'Decision & Report',
+          name: 'Decision & report',
           icon: CheckCircle2,
           done: false,
-          badge: '',
+          meta: '',
         },
       ],
     },
   ];
 
-  const handleThemeSwitch = () => {
-    const next = theme === 'dark' ? 'light' : 'dark';
-    toggleTheme();
-    showToast(`Switched to ${next === 'dark' ? 'Dark' : 'Light'} Mode`, 'brand');
+  const renderItem = (it: RailItem) => {
+    const Icon = it.icon;
+    const active = it.id === activeTab;
+    return (
+      <button
+        key={it.id}
+        type="button"
+        onClick={() => onSelectTab(it.id)}
+        aria-label={it.name}
+        aria-current={active ? 'page' : undefined}
+        className={`rail-item ${active ? 'is-active' : ''}`}
+      >
+        <Icon className="rail-icon" />
+        {it.done && <span className="rail-done" aria-hidden />}
+        <span className="rail-label min-w-0 flex-1 truncate">{it.name}</span>
+        {it.meta && (
+          <span className="rail-meta tabular-nums text-[12.5px] font-medium text-mut">
+            {it.meta}
+          </span>
+        )}
+      </button>
+    );
   };
 
   return (
     <aside
-      className={`apple-glass-rail hidden justify-between p-2.5 lg:flex ${
-        pinned ? 'is-pinned' : ''
-      }`}
+      aria-label="Workspace sections"
+      className={`apple-glass-rail hidden lg:flex ${pinned ? 'is-pinned' : ''}`}
     >
-      <div className="space-y-4 overflow-y-auto overflow-x-hidden pr-0.5">
-        <div className="border-b border-def pb-2">
-          <button
-            type="button"
-            onClick={onTogglePin}
-            title={pinned ? 'Collapse sidebar' : 'Pin sidebar open'}
-            className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-xs text-mut transition hover:bg-white/10 hover:text-pri"
-          >
-            {pinned ? (
-              <PanelLeftClose className="h-4 w-4 shrink-0" />
-            ) : (
-              <PanelLeftOpen className="h-4 w-4 shrink-0" />
-            )}
-            <span className="rail-label text-[10px] font-bold uppercase tracking-widest">
-              {pinned ? 'Collapse' : 'Pin Sidebar'}
-            </span>
-          </button>
-        </div>
+      <button
+        type="button"
+        onClick={onTogglePin}
+        aria-label={pinned ? 'Collapse sidebar' : 'Keep sidebar open'}
+        className="rail-item"
+      >
+        {pinned ? (
+          <PanelLeftClose className="rail-icon" />
+        ) : (
+          <PanelLeftOpen className="rail-icon" />
+        )}
+        <span className="rail-label">{pinned ? 'Collapse' : 'Keep open'}</span>
+      </button>
 
-        {phases.map((ph, pIdx) => (
+      <nav className="scroll-none min-h-0 overflow-y-auto overflow-x-hidden">
+        {phases.map((ph) => (
           <div key={ph.label}>
-            {pIdx > 0 && <div className="rail-phase-divider" />}
-            <div className="rail-phase-title mb-1.5 px-2.5 text-[10px] font-bold uppercase tracking-widest text-mut">
-              {ph.label}
+            <div className="rail-phase-head">
+              <span className="rail-phase-line" aria-hidden />
+              <span className="rail-phase-title text-[12px] font-semibold text-mut">
+                {ph.label}
+              </span>
             </div>
-            <div className="space-y-1">
-              {ph.items.map((it) => {
-                const Icon = it.icon;
-                const active = it.id === activeTab;
-                return (
-                  <button
-                    key={it.id}
-                    type="button"
-                    onClick={() => onSelectTab(it.id)}
-                    title={it.name}
-                    className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-xs transition ${
-                      active
-                        ? 'nav-active-pill font-bold'
-                        : 'font-medium text-sec hover:bg-white/5 hover:text-pri'
-                    }`}
-                  >
-                    <span className="flex min-w-0 items-center gap-3">
-                      <Icon
-                        className="h-4 w-4 shrink-0"
-                        style={{
-                          color: active
-                            ? 'var(--brand-soft-fg)'
-                            : 'var(--text-muted)',
-                        }}
-                      />
-                      <span className="rail-label truncate">{it.name}</span>
-                    </span>
-                    <span className="rail-meta flex shrink-0 items-center gap-1.5">
-                      {it.badge && (
-                        <span className="mono tabular-nums text-[11px] text-mut">
-                          {it.badge}
-                        </span>
-                      )}
-                      {it.done && (
-                        <span
-                          className="h-1.5 w-1.5 rounded-full"
-                          style={{ backgroundColor: 'var(--verified-solid)' }}
-                        />
-                      )}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+            <div className="space-y-0.5">{ph.items.map(renderItem)}</div>
           </div>
         ))}
-      </div>
+      </nav>
 
-      {/* Bottom Utility Stack: Light/Dark Toggle + Settings */}
-      <div className="space-y-1 border-t border-def pt-2.5">
+      <div className="mt-2 space-y-0.5 border-t border-def pt-2">
         <button
           type="button"
-          onClick={handleThemeSwitch}
-          title="Switch Light / Dark Mode"
-          className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-xs font-medium text-sec transition hover:bg-white/5 hover:text-pri"
+          onClick={toggleTheme}
+          aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          className="rail-item"
         >
-          <span className="flex min-w-0 items-center gap-3">
-            {theme === 'dark' ? (
-              <Sun className="h-4 w-4 shrink-0 text-mut" />
-            ) : (
-              <Moon className="h-4 w-4 shrink-0 text-mut" />
-            )}
-            <span className="rail-label truncate">
-              {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
-            </span>
-          </span>
-          <span className="rail-meta pill-neutral rounded-md px-1.5 py-0.5 text-[10px]">
-            {theme === 'dark' ? 'Dark' : 'Light'}
+          {theme === 'dark' ? (
+            <Sun className="rail-icon" />
+          ) : (
+            <Moon className="rail-icon" />
+          )}
+          <span className="rail-label">
+            {theme === 'dark' ? 'Light mode' : 'Dark mode'}
           </span>
         </button>
 
         <button
           type="button"
           onClick={() => onSelectTab('settings')}
-          title="Settings, Profile & Archived"
-          className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-xs transition ${
-            activeTab === 'settings'
-              ? 'nav-active-pill font-bold'
-              : 'font-medium text-sec hover:bg-white/5 hover:text-pri'
-          }`}
+          aria-label="Settings"
+          aria-current={activeTab === 'settings' ? 'page' : undefined}
+          className={`rail-item ${activeTab === 'settings' ? 'is-active' : ''}`}
         >
-          <span className="flex min-w-0 items-center gap-3">
-            <Settings
-              className="h-4 w-4 shrink-0"
-              style={{
-                color:
-                  activeTab === 'settings'
-                    ? 'var(--brand-soft-fg)'
-                    : 'var(--text-muted)',
-              }}
-            />
-            <span className="rail-label truncate">Settings</span>
-          </span>
-          <span className="rail-meta mono text-[10px] text-mut">
-            {archivedCount}
-          </span>
+          <Settings className="rail-icon" />
+          <span className="rail-label min-w-0 flex-1 truncate">Settings</span>
+          {archivedCount > 0 && (
+            <span className="rail-meta tabular-nums text-[12.5px] text-mut">
+              {archivedCount} archived
+            </span>
+          )}
         </button>
       </div>
     </aside>

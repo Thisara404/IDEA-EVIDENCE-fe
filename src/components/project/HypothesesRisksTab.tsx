@@ -2,11 +2,11 @@
 
 import {
   AlertCircle,
+  ClipboardPlus,
   FlaskConical,
   LayoutGrid,
   List,
   Plus,
-  ShieldAlert,
   Trash2,
 } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
@@ -17,6 +17,7 @@ import {
   HypothesisStatus,
   RiskLevel,
 } from '../../lib/api';
+import { useConfirm } from '../ui/ConfirmModal';
 import { PrismSelect } from '../ui/PrismSelect';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { SlideOverDrawer } from '../ui/SlideOverDrawer';
@@ -29,56 +30,57 @@ interface HypothesesRisksTabProps {
   onSelectTab: (tab: string) => void;
 }
 
-const DIMENSION_INFO: Record<
-  HypothesisDimension,
-  { label: string; question: string; pillClass: string }
-> = {
-  desirability: {
-    label: 'Desirability (Customer Need)',
-    question: 'Do customers urgently want or need this?',
-    pillClass: 'pill-brand',
-  },
-  feasibility: {
-    label: 'Feasibility (Delivery & Ops)',
-    question: 'Can we realistically build, source, and deliver it?',
-    pillClass: 'pill-neutral',
-  },
-  viability: {
-    label: 'Viability (Revenue & Margin)',
-    question: 'Will customers pay enough to sustain the business?',
-    pillClass: 'pill-verified',
-  },
+const DIMENSIONS: HypothesisDimension[] = ['desirability', 'feasibility', 'viability'];
+
+const DIMENSION_INFO: Record<HypothesisDimension, { label: string; question: string }> = {
+  desirability: { label: 'Desirability', question: 'Do customers really want this?' },
+  feasibility: { label: 'Feasibility', question: 'Can you build and deliver it?' },
+  viability: { label: 'Viability', question: 'Will it make enough money?' },
 };
 
-const DIMENSION_OPTIONS = [
-  { value: 'desirability', label: 'Desirability (Do they want it?)' },
-  { value: 'feasibility', label: 'Feasibility (Can we deliver it?)' },
-  { value: 'viability', label: 'Viability (Will it make money?)' },
-];
+const DIMENSION_OPTIONS = DIMENSIONS.map((d) => ({
+  value: d,
+  label: DIMENSION_INFO[d].label,
+  description: DIMENSION_INFO[d].question,
+}));
 
 const IMPACT_OPTIONS = [
-  { value: 'high', label: 'High (Fatal if wrong)' },
-  { value: 'medium', label: 'Medium (Major setback)' },
-  { value: 'low', label: 'Low (Minor adjustment)' },
+  { value: 'high', label: 'High', description: 'Fatal to the idea if wrong' },
+  { value: 'medium', label: 'Medium', description: 'A major setback if wrong' },
+  { value: 'low', label: 'Low', description: 'A minor adjustment if wrong' },
 ];
 
 const UNCERTAINTY_OPTIONS = [
-  { value: 'high', label: 'High (Zero evidence yet)' },
-  { value: 'medium', label: 'Medium (Some indirect signal)' },
-  { value: 'low', label: 'Low (Strong prior proof)' },
+  { value: 'high', label: 'High', description: 'No evidence yet' },
+  { value: 'medium', label: 'Medium', description: 'Some indirect signal' },
+  { value: 'low', label: 'Low', description: 'Strong proof already' },
 ];
 
 const STATUS_OPTIONS = [
-  { value: 'untested', label: 'Untested', dot: 'var(--unverified-solid)' },
-  { value: 'testing', label: 'Testing', dot: 'var(--brand-solid)' },
-  {
-    value: 'supported',
-    label: 'Supported (Verified Proof Required)',
-    dot: 'var(--verified-solid)',
-  },
-  { value: 'contradicted', label: 'Contradicted', dot: 'var(--risk-solid)' },
-  { value: 'inconclusive', label: 'Inconclusive', dot: 'var(--text-muted)' },
+  { value: 'untested', label: 'Untested', description: 'No test has run yet', dot: 'var(--unverified-solid)' },
+  { value: 'testing', label: 'Testing', description: 'An experiment is running', dot: 'var(--brand-solid)' },
+  { value: 'supported', label: 'Supported', description: 'Needs verified evidence', dot: 'var(--verified-solid)' },
+  { value: 'contradicted', label: 'Contradicted', description: 'Evidence says it is wrong', dot: 'var(--risk-solid)' },
+  { value: 'inconclusive', label: 'Inconclusive', description: 'Mixed or weak signal', dot: 'var(--text-muted)' },
 ];
+
+function riskTone(score: number, status: string) {
+  if (status === 'supported') {
+    return { label: 'Backed by evidence', color: 'var(--verified-fg)', badge: 'pill-verified' };
+  }
+  if (status === 'contradicted') {
+    return { label: 'Contradicted — rethink', color: 'var(--risk-fg)', badge: 'pill-risk' };
+  }
+  if (score >= 6) return { label: 'High risk · test first', color: 'var(--risk-fg)', badge: 'pill-risk' };
+  if (score >= 3) return { label: 'Medium risk', color: 'var(--unverified-fg)', badge: 'pill-unverified' };
+  return { label: 'Low risk', color: 'var(--text-secondary)', badge: 'pill-neutral' };
+}
+
+const levelToScore = (level?: string): 1 | 2 | 3 => {
+  if (level === 'high') return 3;
+  if (level === 'medium') return 2;
+  return 1;
+};
 
 export function HypothesesRisksTab({
   project,
@@ -87,6 +89,7 @@ export function HypothesesRisksTab({
   onSelectTab,
 }: HypothesesRisksTabProps) {
   const { showToast } = useToast();
+  const { confirm } = useConfirm();
   const { openQuickLog } = useAppShell();
   const [viewMode, setViewMode] = useState<'list' | 'matrix'>('list');
   const [dimFilter, setDimFilter] = useState<'all' | HypothesisDimension>('all');
@@ -104,12 +107,6 @@ export function HypothesesRisksTab({
     if (dimFilter === 'all') return hypotheses;
     return hypotheses.filter((h) => h.dimension === dimFilter);
   }, [hypotheses, dimFilter]);
-
-  const levelToScore = (level?: string): 1 | 2 | 3 => {
-    if (level === 'high') return 3;
-    if (level === 'medium') return 2;
-    return 1;
-  };
 
   const handleAddHypothesis = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -130,7 +127,7 @@ export function HypothesesRisksTab({
       setSuccessCriterion('');
       setDrawerOpen(false);
       await onRefresh();
-      showToast('Hypothesis added to Risk Matrix', 'verified');
+      showToast('Hypothesis added', 'verified');
     } catch (err: any) {
       setError(err.message || 'Could not create hypothesis');
     } finally {
@@ -144,7 +141,8 @@ export function HypothesesRisksTab({
       await api.hypotheses.update(project._id, hypId, patch);
       await onRefresh();
       if (patch.status) {
-        showToast(`Status updated to ${patch.status}`, 'brand');
+        const label = STATUS_OPTIONS.find((s) => s.value === patch.status)?.label;
+        showToast(`Marked as ${label?.toLowerCase() || patch.status}`, 'brand');
       }
     } catch (err: any) {
       const msg = err.message || 'Failed to update hypothesis';
@@ -153,508 +151,430 @@ export function HypothesesRisksTab({
     }
   };
 
-  const handleDelete = async (hypId: string) => {
-    await api.hypotheses.delete(project._id, hypId);
+  const handleDelete = async (hyp: any) => {
+    const ok = await confirm({
+      title: 'Delete this hypothesis?',
+      message: `"${hyp.statement}" will be removed from your risk list.`,
+      confirmLabel: 'Delete',
+      tone: 'risk',
+    });
+    if (!ok) return;
+    await api.hypotheses.delete(project._id, hyp._id);
     await onRefresh();
-    showToast('Hypothesis removed', 'unverified');
+    showToast('Hypothesis deleted', 'unverified');
   };
 
+  const countFor = (dim: 'all' | HypothesisDimension) =>
+    dim === 'all' ? hypotheses.length : hypotheses.filter((h) => h.dimension === dim).length;
+
   return (
-    <div className="space-y-6">
-      <div className="prism-card rounded-3xl p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h2 className="text-lg font-bold text-pri">
-              Hypotheses &amp; Risk Prioritization
-            </h2>
-            <p className="mt-1 text-xs text-sec">
-              Assumptions sorted by Risk Score (Impact × Uncertainty). Hypotheses
-              require verified real-world evidence before they can be marked
-              Supported.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <SegmentedControl
-              value={viewMode}
-              onChange={(v) => setViewMode(v as 'list' | 'matrix')}
-              options={[
-                {
-                  value: 'list',
-                  label: 'List',
-                  icon: <List className="h-3.5 w-3.5" />,
-                },
-                {
-                  value: 'matrix',
-                  label: '3×3 Matrix',
-                  icon: <LayoutGrid className="h-3.5 w-3.5" />,
-                },
-              ]}
-            />
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(true)}
-              className="btn-brand inline-flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Add Hypothesis</span>
-            </button>
-          </div>
+    <div className="space-y-5">
+      {/* Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="max-w-2xl">
+          <h2 className="text-xl font-semibold text-pri">Hypotheses &amp; risks</h2>
+          <p className="mt-1 text-[14.5px] leading-relaxed text-sec">
+            Riskiest first. A hypothesis only counts as supported once verified,
+            real-world evidence backs it.
+          </p>
         </div>
-
-        <div className="mt-4 grid gap-3 sm:grid-cols-3">
-          {(['desirability', 'feasibility', 'viability'] as HypothesisDimension[]).map(
-            (dim) => {
-              const info = DIMENSION_INFO[dim];
-              const count = hypotheses.filter((h) => h.dimension === dim).length;
-              const isSelected = dimFilter === dim;
-              return (
-                <button
-                  key={dim}
-                  type="button"
-                  onClick={() =>
-                    setDimFilter((prev) => (prev === dim ? 'all' : dim))
-                  }
-                  className="subtle-bg rounded-2xl border p-3.5 text-left transition"
-                  style={{
-                    borderColor: isSelected
-                      ? 'var(--brand-solid)'
-                      : 'var(--border)',
-                  }}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className={`inline-block rounded-md px-2 py-0.5 text-[11px] font-bold ${info.pillClass}`}
-                    >
-                      {info.label}
-                    </span>
-                    {isSelected && (
-                      <span
-                        className="text-[10px] font-bold uppercase"
-                        style={{ color: 'var(--brand-soft-fg)' }}
-                      >
-                        Filtered
-                      </span>
-                    )}
-                  </div>
-                  <p className="mt-1.5 text-xs text-sec">{info.question}</p>
-                  <p className="tabular-nums mt-2 text-xs font-bold text-pri">
-                    {count} hypothesis/hypotheses
-                  </p>
-                </button>
-              );
-            },
-          )}
+        <div className="flex flex-wrap items-center gap-2">
+          <SegmentedControl
+            value={viewMode}
+            onChange={(v) => setViewMode(v as 'list' | 'matrix')}
+            options={[
+              { value: 'list', label: 'List', icon: <List className="h-3.5 w-3.5" /> },
+              { value: 'matrix', label: 'Matrix', icon: <LayoutGrid className="h-3.5 w-3.5" /> },
+            ]}
+          />
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            className="btn-brand inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-3.5 text-[13.5px]"
+          >
+            <Plus className="h-4 w-4" />
+            Add hypothesis
+          </button>
         </div>
-        {dimFilter !== 'all' && (
-          <div className="mt-3 flex items-center justify-between text-xs">
-            <span className="text-sec">
-              Showing {filteredHypotheses.length} of {hypotheses.length}{' '}
-              hypotheses in <strong className="text-pri capitalize">{dimFilter}</strong>
-            </span>
-            <button
-              type="button"
-              onClick={() => setDimFilter('all')}
-              className="font-semibold transition hover:opacity-80"
-              style={{ color: 'var(--brand-soft-fg)' }}
-            >
-              Show All Dimensions
-            </button>
-          </div>
-        )}
+      </div>
+
+      {/* Dimension filter */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="seg-track" role="tablist" aria-label="Filter by dimension">
+          {(['all', ...DIMENSIONS] as const).map((dim) => {
+            const active = dimFilter === dim;
+            return (
+              <button
+                key={dim}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setDimFilter(dim)}
+                title={dim === 'all' ? undefined : DIMENSION_INFO[dim].question}
+                className={`seg-btn ${active ? 'seg-btn-active' : ''}`}
+              >
+                {dim === 'all' ? 'All' : DIMENSION_INFO[dim].label}
+                <span className="tabular-nums text-mut">{countFor(dim)}</span>
+              </button>
+            );
+          })}
+        </div>
+        <span className="text-[13px] text-mut">Sorted by risk = impact × uncertainty</span>
       </div>
 
       {error && (
-        <div className="pill-risk flex items-start gap-2.5 rounded-2xl p-4 text-xs font-semibold">
-          <AlertCircle className="h-4 w-4 shrink-0" />
+        <div className="pill-risk flex items-start gap-2.5 rounded-xl px-4 py-3 text-[13.5px] font-medium">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <div>{error}</div>
         </div>
       )}
 
       {viewMode === 'matrix' ? (
-        <div className="prism-card overflow-x-auto rounded-3xl p-5 sm:p-6">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="text-sm font-bold text-pri">
-                3×3 Impact × Uncertainty Risk Matrix
-              </h3>
-              <p className="text-xs text-sec">
-                Click any card inside a cell to log real-world evidence for that
-                assumption right away.
-              </p>
-            </div>
-            <span className="pill-risk rounded-full px-2.5 py-1 text-[11px] font-semibold">
-              Top-right cells = Critical Risk (Score 6–9)
-            </span>
-          </div>
-
-          <div className="min-w-[660px]">
-            <div className="grid grid-cols-[120px_1fr_1fr_1fr] gap-2.5">
-              <div />
-              {[
-                { val: 1, label: 'Low Impact (1)' },
-                { val: 2, label: 'Medium Impact (2)' },
-                { val: 3, label: 'High Impact (3)' },
-              ].map((col) => (
-                <div
-                  key={col.val}
-                  className="py-1 text-center text-[11px] font-bold uppercase tracking-wider text-sec"
-                >
-                  {col.label}
-                </div>
-              ))}
-
-              {[
-                { val: 3, label: 'High Uncertainty (3)' },
-                { val: 2, label: 'Medium Uncertainty (2)' },
-                { val: 1, label: 'Low Uncertainty (1)' },
-              ].map((row) => (
-                <React.Fragment key={row.val}>
-                  <div className="flex items-center justify-end pr-2 text-right text-[11px] font-bold text-sec">
-                    {row.label}
-                  </div>
-                  {[1, 2, 3].map((colVal) => {
-                    const cellScore = row.val * colVal;
-                    const isHot = cellScore >= 6;
-                    const cellHyps = filteredHypotheses.filter(
-                      (h) =>
-                        levelToScore(h.uncertainty) === row.val &&
-                        levelToScore(h.impact) === colVal,
-                    );
-                    return (
-                      <div
-                        key={`${row.val}-${colVal}`}
-                        className="subtle-bg flex min-h-[120px] flex-col gap-2 rounded-2xl border p-2.5"
-                        style={
-                          isHot
-                            ? {
-                                borderColor: 'var(--risk-bd)',
-                                backgroundColor: 'var(--risk-bg)',
-                              }
-                            : undefined
-                        }
-                      >
-                        <div className="flex items-center justify-between text-[10px] font-bold text-mut">
-                          <span>Score {cellScore}/9</span>
-                          {isHot && (
-                            <span style={{ color: 'var(--risk-fg)' }}>
-                              Test First
-                            </span>
-                          )}
-                        </div>
-                        {cellHyps.length === 0 ? (
-                          <div className="flex flex-1 items-center justify-center text-[11px] text-mut">
-                            —
-                          </div>
-                        ) : (
-                          cellHyps.map((hyp) => {
-                            const statusOpt = STATUS_OPTIONS.find(
-                              (s) => s.value === hyp.status,
-                            );
-                            return (
-                              <button
-                                key={hyp._id}
-                                type="button"
-                                onClick={() => openQuickLog(hyp._id)}
-                                className="prism-card rounded-xl p-2.5 text-left transition hover:border-[var(--brand-solid)]"
-                              >
-                                <div className="flex items-center justify-between gap-1.5">
-                                  <span className="text-[10px] font-bold uppercase text-mut">
-                                    {hyp.dimension}
-                                  </span>
-                                  <span
-                                    className="h-2 w-2 rounded-full"
-                                    style={{
-                                      backgroundColor:
-                                        statusOpt?.dot || 'var(--text-muted)',
-                                    }}
-                                  />
-                                </div>
-                                <p className="mt-1 line-clamp-2 text-[11px] font-semibold leading-snug text-pri">
-                                  {hyp.statement}
-                                </p>
-                              </button>
-                            );
-                          })
-                        )}
-                      </div>
-                    );
-                  })}
-                </React.Fragment>
-              ))}
-            </div>
-          </div>
+        <RiskMatrix hypotheses={filteredHypotheses} onOpen={(id) => openQuickLog(id)} />
+      ) : filteredHypotheses.length === 0 ? (
+        <div className="prism-card rounded-2xl border-dashed px-6 py-12 text-center">
+          <p className="text-[15px] font-semibold text-pri">
+            {hypotheses.length === 0 ? 'No hypotheses yet' : 'Nothing in this dimension'}
+          </p>
+          <p className="mx-auto mt-1 max-w-sm text-[14px] text-sec">
+            {hypotheses.length === 0
+              ? 'Write down the beliefs your idea depends on, then test the riskiest one first.'
+              : 'Pick another dimension, or add a hypothesis here.'}
+          </p>
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            className="btn-ghost mt-4 inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-[13.5px] font-medium"
+          >
+            <Plus className="h-4 w-4" />
+            Add hypothesis
+          </button>
         </div>
       ) : (
-        <div className="space-y-4">
-          {filteredHypotheses.length === 0 ? (
-            <div className="prism-card rounded-3xl border-dashed p-10 text-center">
-              <p className="text-sm font-semibold text-pri">
-                No hypotheses match this view
-              </p>
-              <p className="mt-1 text-xs text-sec">
-                Click &ldquo;Add Hypothesis&rdquo; above or reset dimension
-                filters.
-              </p>
-            </div>
-          ) : (
-            filteredHypotheses.map((hyp, idx) => {
+        <div className="space-y-3">
+          {filteredHypotheses.map((hyp, idx) => {
             const ev = hyp.evidenceSummary || {};
-            const isCritical = hyp.riskScore >= 6;
+            const verified = ev.verifiedCount || 0;
+            const unverified = ev.unverifiedCount || 0;
+            const tone = riskTone(hyp.riskScore, hyp.status);
+            const dim = DIMENSION_INFO[hyp.dimension as HypothesisDimension];
             return (
-              <div
-                key={hyp._id}
-                className="prism-card rounded-2xl p-5"
-                style={
-                  isCritical && hyp.status !== 'supported'
-                    ? { borderColor: 'var(--unverified-bd)' }
-                    : undefined
-                }
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="pill-neutral tabular-nums rounded-md px-2 py-0.5 text-[11px] font-bold">
-                      Priority #{idx + 1} · Risk {hyp.riskScore}/9
-                    </span>
-                    <span
-                      className={`rounded-md px-2 py-0.5 text-[11px] font-bold uppercase ${
-                        DIMENSION_INFO[hyp.dimension as HypothesisDimension]
-                          ?.pillClass || 'pill-neutral'
-                      }`}
-                    >
-                      {hyp.dimension}
-                    </span>
-                    {isCritical && hyp.status !== 'supported' && (
-                      <span className="pill-unverified inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold">
-                        <ShieldAlert className="h-3 w-3" />
-                        Critical Risk — Test First
-                      </span>
-                    )}
+              <article key={hyp._id} className="prism-card overflow-hidden rounded-2xl">
+                <div className="flex gap-4 px-5 pb-4 pt-5 sm:px-6">
+                  <div
+                    className={`tabular-nums flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[14px] font-semibold ${tone.badge}`}
+                    title={`Risk score ${hyp.riskScore} of 9 (impact × uncertainty)`}
+                  >
+                    {idx + 1}
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-sec">
-                      Verified Proof:{' '}
-                      <strong
-                        className="tabular-nums"
-                        style={{ color: 'var(--verified-fg)' }}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex flex-wrap items-center gap-x-2 pt-1 text-[13px]">
+                        <span className="font-medium text-sec" title={dim?.question}>
+                          {dim?.label || hyp.dimension}
+                        </span>
+                        <span className="text-mut" aria-hidden>·</span>
+                        <span className="font-medium" style={{ color: tone.color }}>
+                          {tone.label}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(hyp)}
+                        className="-mr-1.5 -mt-0.5 rounded-lg p-1.5 text-mut transition hover:bg-[var(--bg-hover)] hover:text-pri"
+                        title="Delete hypothesis"
                       >
-                        {ev.verifiedCount || 0}
-                      </strong>{' '}
-                      <span className="text-mut">
-                        (Unverified: {ev.unverifiedCount || 0})
-                      </span>
-                    </span>
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+
+                    <p className="mt-1 text-[16.5px] font-medium leading-relaxed text-pri">
+                      {hyp.statement}
+                    </p>
+
+                    <div className="mt-4 grid gap-x-8 gap-y-3 sm:grid-cols-2">
+                      <div>
+                        <p className="text-[12.5px] font-medium text-mut">How to test</p>
+                        <p className="mt-0.5 text-[14px] leading-relaxed text-sec">
+                          {hyp.recommendedTestMethod || (
+                            <span className="text-mut">Not planned yet</span>
+                          )}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[12.5px] font-medium text-mut">Passes if</p>
+                        <p className="mt-0.5 text-[14px] leading-relaxed text-sec">
+                          {hyp.successCriterion || (
+                            <span className="text-mut">Set a pass mark before you test</span>
+                          )}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 border-t border-def px-5 py-3 sm:pl-[76px] sm:pr-6">
+                  <PrismSelect
+                    variant="chip"
+                    prefix="Impact"
+                    value={hyp.impact}
+                    onChange={(val) => handleUpdateField(hyp._id, { impact: val as RiskLevel })}
+                    options={IMPACT_OPTIONS}
+                    menuMinWidth={220}
+                    ariaLabel="Impact if wrong"
+                  />
+                  <PrismSelect
+                    variant="chip"
+                    prefix="Uncertainty"
+                    value={hyp.uncertainty}
+                    onChange={(val) => handleUpdateField(hyp._id, { uncertainty: val as RiskLevel })}
+                    options={UNCERTAINTY_OPTIONS}
+                    menuMinWidth={220}
+                    ariaLabel="Uncertainty"
+                  />
+                  <PrismSelect
+                    variant="chip"
+                    value={hyp.status}
+                    onChange={(val) => handleUpdateField(hyp._id, { status: val as HypothesisStatus })}
+                    options={STATUS_OPTIONS}
+                    menuMinWidth={230}
+                    ariaLabel="Hypothesis status"
+                  />
+
+                  <span className="ml-auto text-[13px] text-mut">
+                    {verified + unverified === 0 ? (
+                      'No evidence yet'
+                    ) : (
+                      <>
+                        <span style={{ color: 'var(--verified-fg)' }} className="font-medium">
+                          {verified} verified
+                        </span>
+                        {' · '}
+                        {unverified} self-reported
+                      </>
+                    )}
+                  </span>
+                  <div className="flex items-center gap-1">
                     <button
                       type="button"
-                      onClick={() => handleDelete(hyp._id)}
-                      className="rounded-lg p-1 text-mut transition hover:text-pri"
-                      title="Delete Hypothesis"
+                      onClick={() => openQuickLog(hyp._id)}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium text-sec transition hover:bg-[var(--bg-hover)] hover:text-pri"
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <ClipboardPlus className="h-4 w-4" />
+                      Log evidence
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onSelectTab('experiments')}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium text-sec transition hover:bg-[var(--bg-hover)] hover:text-pri"
+                    >
+                      <FlaskConical className="h-4 w-4" />
+                      Plan a test
                     </button>
                   </div>
                 </div>
-
-                <p className="mt-3 text-base font-bold text-pri">
-                  &ldquo;{hyp.statement}&rdquo;
-                </p>
-
-                <div className="subtle-bg mt-3 grid gap-3 rounded-xl border border-def p-3 text-xs sm:grid-cols-2">
-                  <div>
-                    <span className="font-semibold text-mut">
-                      Recommended Test:
-                    </span>{' '}
-                    <span className="text-pri">
-                      {hyp.recommendedTestMethod || 'Not specified'}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="font-semibold text-mut">
-                      Success Criterion:
-                    </span>{' '}
-                    <span className="text-pri">
-                      {hyp.successCriterion || 'Define before testing'}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-def pt-3">
-                  <div className="flex flex-wrap items-center gap-3 text-xs">
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-medium text-mut">Impact:</span>
-                      <PrismSelect
-                        value={hyp.impact}
-                        onChange={(val) =>
-                          handleUpdateField(hyp._id, {
-                            impact: val as RiskLevel,
-                          })
-                        }
-                        options={[
-                          { value: 'high', label: 'High' },
-                          { value: 'medium', label: 'Medium' },
-                          { value: 'low', label: 'Low' },
-                        ]}
-                        className="w-28"
-                        ariaLabel="Impact"
-                      />
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-medium text-mut">Uncertainty:</span>
-                      <PrismSelect
-                        value={hyp.uncertainty}
-                        onChange={(val) =>
-                          handleUpdateField(hyp._id, {
-                            uncertainty: val as RiskLevel,
-                          })
-                        }
-                        options={[
-                          { value: 'high', label: 'High' },
-                          { value: 'medium', label: 'Medium' },
-                          { value: 'low', label: 'Low' },
-                        ]}
-                        className="w-28"
-                        ariaLabel="Uncertainty"
-                      />
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-medium text-mut">Status:</span>
-                      <PrismSelect
-                        value={hyp.status}
-                        onChange={(val) =>
-                          handleUpdateField(hyp._id, {
-                            status: val as HypothesisStatus,
-                          })
-                        }
-                        options={STATUS_OPTIONS}
-                        className="w-56"
-                        ariaLabel="Hypothesis status"
-                      />
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => onSelectTab('experiments')}
-                    className="btn-ghost inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold"
-                  >
-                    <FlaskConical className="h-3.5 w-3.5" />
-                    <span>Design Experiment</span>
-                  </button>
-                </div>
-              </div>
+              </article>
             );
-          })
-        )}
-      </div>
+          })}
+        </div>
       )}
 
       <SlideOverDrawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        title="Add Testable Hypothesis"
-        subtitle="Define an assumption across Desirability, Feasibility, or Viability"
+        title="Add a hypothesis"
+        subtitle="A belief your idea depends on, written so it can be proven wrong."
       >
-        <form onSubmit={handleAddHypothesis} className="space-y-4">
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-sec">
-              Assumption Statement *
-            </label>
+        <form onSubmit={handleAddHypothesis} className="space-y-5">
+          <Field label="Hypothesis" required>
             <textarea
               rows={3}
               required
               value={statement}
               onChange={(e) => setStatement(e.target.value)}
-              placeholder='e.g., "Solo contractors will pay $29/mo for voice-to-quote CRM."'
-              className="input-field w-full rounded-2xl p-3.5 text-sm"
+              placeholder="e.g. Solo contractors will pay $29/month for voice-to-quote."
+              className="input-field w-full rounded-[9px] px-3 py-2.5 text-[14px] leading-relaxed"
             />
-          </div>
+          </Field>
 
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-sec">
-              Category
-            </label>
+          <Field label="Dimension">
             <PrismSelect
               value={dimension}
               onChange={(val) => setDimension(val as HypothesisDimension)}
               options={DIMENSION_OPTIONS}
-              ariaLabel="Hypothesis category"
+              ariaLabel="Dimension"
             />
-          </div>
+          </Field>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold text-sec">
-                Impact if Incorrect
-              </label>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label="Impact if wrong">
               <PrismSelect
                 value={impact}
                 onChange={(val) => setImpact(val as RiskLevel)}
                 options={IMPACT_OPTIONS}
-                ariaLabel="Impact if incorrect"
+                ariaLabel="Impact if wrong"
               />
-            </div>
-
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold text-sec">
-                Current Uncertainty
-              </label>
+            </Field>
+            <Field label="Uncertainty today">
               <PrismSelect
                 value={uncertainty}
                 onChange={(val) => setUncertainty(val as RiskLevel)}
                 options={UNCERTAINTY_OPTIONS}
-                ariaLabel="Current uncertainty"
+                ariaLabel="Uncertainty today"
               />
-            </div>
+            </Field>
           </div>
 
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-sec">
-              Planned Test Method
-            </label>
+          <Field label="How you'll test it">
             <input
               type="text"
               value={recommendedTestMethod}
               onChange={(e) => setRecommendedTestMethod(e.target.value)}
-              placeholder="e.g., Pricing interviews + offer test"
-              className="input-field w-full rounded-xl px-3 py-2 text-xs"
+              placeholder="e.g. Pricing interviews plus a pre-order page"
+              className="input-field h-[38px] w-full rounded-[9px] px-3 text-[14px]"
             />
-          </div>
+          </Field>
 
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-sec">
-              Predetermined Success Criterion
-            </label>
+          <Field label="It passes if">
             <input
               type="text"
               value={successCriterion}
               onChange={(e) => setSuccessCriterion(e.target.value)}
-              placeholder="e.g., >= 7/10 confirm active spend"
-              className="input-field w-full rounded-xl px-3 py-2 text-xs"
+              placeholder="e.g. At least 7 of 10 say they already pay for a workaround"
+              className="input-field h-[38px] w-full rounded-[9px] px-3 text-[14px]"
             />
-          </div>
+          </Field>
 
           <div className="flex justify-end gap-2 border-t border-def pt-4">
             <button
               type="button"
               onClick={() => setDrawerOpen(false)}
-              className="btn-ghost rounded-xl px-4 py-2 text-xs font-semibold"
+              className="btn-ghost h-9 rounded-lg px-4 text-[13.5px] font-medium"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={adding}
-              className="btn-brand inline-flex items-center gap-1.5 rounded-xl px-5 py-2 text-xs font-semibold"
+              className="btn-brand inline-flex h-9 items-center gap-1.5 rounded-lg px-4 text-[13.5px]"
             >
-              <Plus className="h-4 w-4" />
-              <span>{adding ? 'Adding...' : 'Save Hypothesis'}</span>
+              {adding ? 'Adding…' : 'Add hypothesis'}
             </button>
           </div>
         </form>
       </SlideOverDrawer>
+    </div>
+  );
+}
+
+function Field({
+  label,
+  required,
+  children,
+}: {
+  label: string;
+  required?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div>
+      <label className="mb-1.5 block text-[13px] font-medium text-sec">
+        {label}
+        {required && <span className="text-mut"> *</span>}
+      </label>
+      {children}
+    </div>
+  );
+}
+
+function RiskMatrix({
+  hypotheses,
+  onOpen,
+}: {
+  hypotheses: any[];
+  onOpen: (id: string) => void;
+}) {
+  const cols = [
+    { val: 1, label: 'Low impact' },
+    { val: 2, label: 'Medium impact' },
+    { val: 3, label: 'High impact' },
+  ];
+  const rows = [
+    { val: 3, label: 'High uncertainty' },
+    { val: 2, label: 'Medium uncertainty' },
+    { val: 1, label: 'Low uncertainty' },
+  ];
+
+  return (
+    <div className="prism-card overflow-x-auto rounded-2xl p-5 sm:p-6">
+      <p className="mb-4 text-[14px] text-sec">
+        The top-right cells are the riskiest. Click a hypothesis to log evidence for it.
+      </p>
+      <div className="min-w-[640px]">
+        <div className="grid grid-cols-[132px_1fr_1fr_1fr] gap-2">
+          <div />
+          {cols.map((c) => (
+            <div key={c.val} className="pb-1 text-center text-[13px] font-medium text-sec">
+              {c.label}
+            </div>
+          ))}
+
+          {rows.map((row) => (
+            <React.Fragment key={row.val}>
+              <div className="flex items-center justify-end pr-2 text-right text-[13px] font-medium text-sec">
+                {row.label}
+              </div>
+              {cols.map((col) => {
+                const score = row.val * col.val;
+                const hot = score >= 6;
+                const cell = hypotheses.filter(
+                  (h) =>
+                    levelToScore(h.uncertainty) === row.val &&
+                    levelToScore(h.impact) === col.val,
+                );
+                return (
+                  <div
+                    key={`${row.val}-${col.val}`}
+                    className="flex min-h-[112px] flex-col gap-2 rounded-xl border p-2.5"
+                    style={{
+                      borderColor: hot ? 'var(--risk-bd)' : 'var(--border-default)',
+                      backgroundColor: hot ? 'var(--matrix-hot)' : 'var(--bg-subtle)',
+                    }}
+                  >
+                    <div className="flex items-center justify-between text-[12px] font-medium text-mut">
+                      <span className="tabular-nums">Risk {score}</span>
+                      {hot && <span style={{ color: 'var(--risk-fg)' }}>Test first</span>}
+                    </div>
+                    {cell.map((hyp) => {
+                      const dot =
+                        STATUS_OPTIONS.find((s) => s.value === hyp.status)?.dot ||
+                        'var(--text-muted)';
+                      return (
+                        <button
+                          key={hyp._id}
+                          type="button"
+                          onClick={() => onOpen(hyp._id)}
+                          title={hyp.statement}
+                          className="prism-card prism-card-interactive rounded-lg p-2.5 text-left"
+                        >
+                          <span className="flex items-center gap-1.5 text-[12px] font-medium text-mut">
+                            <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: dot }} />
+                            {DIMENSION_INFO[hyp.dimension as HypothesisDimension]?.label || hyp.dimension}
+                          </span>
+                          <span className="mt-1 line-clamp-2 block text-[13px] font-medium leading-snug text-pri">
+                            {hyp.statement}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              })}
+            </React.Fragment>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

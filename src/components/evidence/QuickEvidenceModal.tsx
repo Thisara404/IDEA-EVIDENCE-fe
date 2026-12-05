@@ -1,9 +1,10 @@
 'use client';
 
-import { Mic, MicOff, ShieldAlert, ShieldCheck, X } from 'lucide-react';
+import { ChevronDown, Mic, MicOff, ShieldAlert, ShieldCheck, X } from 'lucide-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppShell } from '../../context/AppShellContext';
 import { api, EvidenceOriginType } from '../../lib/api';
+import { NumberField } from '../ui/NumberField';
 import { PrismSelect } from '../ui/PrismSelect';
 import { useToast } from '../ui/ToastProvider';
 
@@ -260,7 +261,7 @@ export function QuickEvidenceModal() {
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
       <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-sm"
+        className="fixed inset-0 bg-black/60"
         onClick={closeQuickLog}
       />
 
@@ -272,7 +273,7 @@ export function QuickEvidenceModal() {
       >
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-pri">
+            <h2 className="text-base font-semibold text-pri">
               Quick Evidence Capture
             </h2>
             <p className="text-xs text-sec">
@@ -298,7 +299,7 @@ export function QuickEvidenceModal() {
               <button
                 type="button"
                 onClick={handleToggleDictate}
-                className="btn-ghost inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold"
+                className="btn-ghost inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[12.5px] font-semibold"
               >
                 {dictating ? (
                   <>
@@ -355,7 +356,7 @@ export function QuickEvidenceModal() {
                 Evidence Origin
               </label>
               <span
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${
                   isVerifiedSource ? 'pill-verified' : 'pill-unverified'
                 }`}
               >
@@ -405,14 +406,18 @@ export function QuickEvidenceModal() {
           </div>
 
           {/* Collapsible Progressive Disclosure Details */}
-          <details className="subtle-bg rounded-2xl border border-def p-3.5">
-            <summary className="cursor-pointer text-xs font-semibold text-pri">
-              Optional: Link Hypothesis, Experiment &amp; Workspace
+          <details className="disclosure subtle-bg rounded-xl border border-def px-3.5 py-3">
+            <summary className="text-[13.5px] font-medium text-pri">
+              <span>
+                Link to a hypothesis or experiment{' '}
+                <span className="font-normal text-mut">(optional)</span>
+              </span>
+              <ChevronDown className="disclosure-chevron h-4 w-4 shrink-0 text-mut" />
             </summary>
             <div className="mt-3 space-y-3">
               {projectOptions.length > 0 && (
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-mut">
+                  <label className="mb-1 block text-[12.5px] font-semibold text-mut">
                     Workspace
                   </label>
                   <PrismSelect
@@ -426,7 +431,7 @@ export function QuickEvidenceModal() {
               )}
 
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-mut">
+                <label className="mb-1 block text-[12.5px] font-semibold text-mut">
                   Linked Hypothesis
                 </label>
                 <PrismSelect
@@ -439,7 +444,7 @@ export function QuickEvidenceModal() {
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-mut">
+                <label className="mb-1 block text-[12.5px] font-semibold text-mut">
                   Linked Experiment
                 </label>
                 <PrismSelect
@@ -453,7 +458,7 @@ export function QuickEvidenceModal() {
 
               <div className="grid grid-cols-3 gap-2">
                 <div className="col-span-2">
-                  <label className="mb-1 block text-[11px] font-semibold text-mut">
+                  <label className="mb-1 block text-[12.5px] font-semibold text-mut">
                     Short Headline
                   </label>
                   <input
@@ -465,15 +470,14 @@ export function QuickEvidenceModal() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-mut">
+                  <label className="mb-1 block text-[12.5px] font-semibold text-mut">
                     Participants
                   </label>
-                  <input
-                    type="number"
+                  <NumberField
                     min={0}
                     value={participantCount}
-                    onChange={(e) => setParticipantCount(e.target.value)}
-                    className="input-field w-full rounded-xl px-3 py-2 text-xs"
+                    onChange={setParticipantCount}
+                    ariaLabel="Participants"
                   />
                 </div>
               </div>

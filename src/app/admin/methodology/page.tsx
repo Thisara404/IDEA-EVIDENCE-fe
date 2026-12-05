@@ -96,7 +96,7 @@ export default function MethodologyAdminPage() {
         <span className="subtle-bg inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-def">
           <Lock className="h-5 w-5 text-mut" />
         </span>
-        <h1 className="mt-4 text-lg font-bold text-pri">Admin access required</h1>
+        <h1 className="mt-4 text-lg font-semibold text-pri">Admin access required</h1>
         <p className="mt-1.5 text-xs text-sec">
           This page shows every founder&apos;s journey and can email users, so it is
           limited to admin accounts.
@@ -115,7 +115,7 @@ export default function MethodologyAdminPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6">
       <div className="border-b border-def pb-5">
-        <h1 className="text-2xl font-bold text-pri">
+        <h1 className="text-2xl font-semibold text-pri">
           User Journey Tracker, Drop-Off Email Engine &amp; Methodology Library
         </h1>
         <p className="mt-1 text-xs text-sec">
@@ -127,7 +127,7 @@ export default function MethodologyAdminPage() {
       <div className="prism-card space-y-5 rounded-2xl p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-pri">
+            <h2 className="text-base font-semibold text-pri">
               Live User Process Tracker &amp; Mid-Process Drop-Off Emails
             </h2>
             <p className="text-xs text-sec">
@@ -170,7 +170,7 @@ export default function MethodologyAdminPage() {
                   </td>
                   <td className="py-2.5 pr-4">
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                      className={`rounded-full px-2 py-0.5 text-[12.5px] font-semibold ${
                         u.status === 'completed'
                           ? 'pill-verified'
                           : 'pill-unverified'
@@ -179,10 +179,10 @@ export default function MethodologyAdminPage() {
                       {u.status}
                     </span>
                   </td>
-                  <td className="mono py-2.5 pr-4 text-[11px] text-sec">
+                  <td className="mono py-2.5 pr-4 text-[12.5px] text-sec">
                     {u.currentQuestionId}
                   </td>
-                  <td className="tabular-nums py-2.5 pr-4 font-bold text-pri">
+                  <td className="tabular-nums py-2.5 pr-4 font-semibold text-pri">
                     {u.completionPercentage}%
                   </td>
                   <td className="py-2.5 pr-4 text-sec">
@@ -199,7 +199,7 @@ export default function MethodologyAdminPage() {
 
         {(trackerData.emailLogs || []).length > 0 && (
           <div className="border-t border-def pt-4">
-            <h3 className="flex items-center gap-1.5 text-xs font-bold text-pri">
+            <h3 className="flex items-center gap-1.5 text-xs font-semibold text-pri">
               <Mail className="h-3.5 w-3.5" />
               <span>
                 Sent Re-Engagement Emails ({trackerData.emailLogs.length})
@@ -219,7 +219,7 @@ export default function MethodologyAdminPage() {
                     </code>
                     )
                   </div>
-                  <span className="text-[11px] text-mut">
+                  <span className="text-[12.5px] text-mut">
                     Provider: {log.provider} · {log.deliveryStatus}
                   </span>
                 </div>
@@ -235,7 +235,7 @@ export default function MethodologyAdminPage() {
       >
         <div className="flex items-center gap-2">
           <Upload className="h-4 w-4 text-pri" />
-          <h2 className="text-base font-bold text-pri">
+          <h2 className="text-base font-semibold text-pri">
             Import Adaptive Branching Questions JSON
           </h2>
         </div>
@@ -262,7 +262,7 @@ export default function MethodologyAdminPage() {
       </form>
 
       <div className="prism-card space-y-4 rounded-2xl p-6">
-        <h2 className="text-base font-bold text-pri">
+        <h2 className="text-base font-semibold text-pri">
           Curated Validation Frameworks ({frameworks.length}) &amp; Experiment
           Templates ({templates.length})
         </h2>
@@ -273,10 +273,10 @@ export default function MethodologyAdminPage() {
               key={fw.slug}
               className="subtle-bg rounded-xl border border-def p-4 text-xs"
             >
-              <span className="pill-brand rounded px-2 py-0.5 font-bold">
+              <span className="pill-brand rounded px-2 py-0.5 font-semibold">
                 v{fw.version} · {fw.targetDimensions?.join(', ')}
               </span>
-              <h3 className="mt-2 text-sm font-bold text-pri">{fw.name}</h3>
+              <h3 className="mt-2 text-sm font-semibold text-pri">{fw.name}</h3>
               <p className="mt-1 text-sec">{fw.summary}</p>
             </div>
           ))}

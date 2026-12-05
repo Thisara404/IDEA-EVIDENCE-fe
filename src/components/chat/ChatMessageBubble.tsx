@@ -49,7 +49,7 @@ function DimensionBars({ dimensions }: { dimensions: any[] }) {
       {dimensions.map((d) => {
         const pct = d.max ? Math.round((d.score / d.max) * 100) : 0;
         return (
-          <div key={d.key} className="flex items-center gap-2 text-[10px]">
+          <div key={d.key} className="flex items-center gap-2 text-[12px]">
             <span className="w-20 shrink-0 truncate text-sec">{d.short}</span>
             <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--border-default)]">
               <div
@@ -145,7 +145,7 @@ export function ChatMessageBubble({
         >
           <Trash2 className="h-3.5 w-3.5" />
         </button>
-        <div className="btn-brand max-w-[82%] whitespace-pre-wrap rounded-2xl rounded-br-sm px-4 py-2.5 text-[13.5px] leading-relaxed">
+        <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-[var(--bg-hover)] px-4 py-2.5 text-[15px] leading-relaxed text-pri">
           {message.text}
         </div>
       </div>
@@ -208,10 +208,10 @@ export function ChatMessageBubble({
   };
 
   return (
-    <div className="group animate-in space-y-2.5">
-      <div className="flex items-center justify-between gap-2 text-[10px]">
+    <div className="group animate-in space-y-3">
+      <div className="flex items-center justify-between gap-2 text-[12.5px]">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="pill-brand rounded-md px-2 py-0.5 font-bold">
+          <span className="pill-brand rounded-md px-2 py-0.5 font-semibold">
             {message.mode || 'Coach'}
           </span>
           {message.contextUsed && (
@@ -240,7 +240,7 @@ export function ChatMessageBubble({
       </div>
 
       {toolTrace.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+        <div className="flex flex-wrap items-center gap-1.5 text-[12px]">
           <Wrench className="h-3 w-3 text-mut" aria-hidden />
           {toolTrace.map((t) => (
             <span
@@ -254,7 +254,7 @@ export function ChatMessageBubble({
         </div>
       )}
 
-      <div className="subtle-bg whitespace-pre-wrap rounded-2xl rounded-tl-sm border border-def p-4 text-[13.5px] leading-relaxed text-pri sm:p-5 sm:text-sm">
+      <div className="whitespace-pre-wrap text-[15px] leading-[1.7] text-pri">
         {message.text}
       </div>
 
@@ -269,17 +269,17 @@ export function ChatMessageBubble({
             }`}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-pri">{card.title}</span>
+              <span className="text-sm font-semibold text-pri">{card.title}</span>
               {card.meta && (
-                <span className="mono text-right text-[10px] text-mut">{card.meta}</span>
+                <span className="text-right text-[12.5px] text-mut">{card.meta}</span>
               )}
             </div>
-            <p className="mt-1.5 whitespace-pre-wrap text-xs leading-relaxed text-sec">
+            <p className="mt-1.5 whitespace-pre-wrap text-[13.5px] leading-relaxed text-sec">
               {card.body}
             </p>
             {card.type === 'workspace' && <DimensionBars dimensions={card.payload?.dimensions} />}
             {card.applied && appliedNote(card) && (
-              <p className="mt-1.5 text-[11px] text-mut">{appliedNote(card)}</p>
+              <p className="mt-1.5 text-[12.5px] text-mut">{appliedNote(card)}</p>
             )}
             <div className="mt-3">
               {card.type === 'survey' ? (
