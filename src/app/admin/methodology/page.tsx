@@ -106,7 +106,7 @@ export default function MethodologyAdminPage() {
           onClick={() => router.push('/dashboard')}
           className="btn-brand mt-5 rounded-xl px-4 py-2 text-xs font-semibold"
         >
-          Back to Dashboard
+          Back to Home
         </button>
       </div>
     );

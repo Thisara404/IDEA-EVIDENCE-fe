@@ -43,6 +43,7 @@ interface PrismSelectProps {
   menuMinWidth?: number;
   disabled?: boolean;
   ariaLabel?: string;
+  allowReselect?: boolean;
 }
 
 interface MenuPosition {
@@ -73,6 +74,7 @@ export function PrismSelect({
   menuMinWidth = 180,
   disabled = false,
   ariaLabel,
+  allowReselect = false,
 }: PrismSelectProps) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -197,7 +199,7 @@ export function PrismSelect({
   const choose = (index: number) => {
     const opt = options[index];
     if (!opt) return;
-    if (String(opt.value) !== String(value)) onChange(opt.value);
+    if (allowReselect || String(opt.value) !== String(value)) onChange(opt.value);
     closeMenu(true);
   };
 

@@ -3,8 +3,8 @@
 import {
   Archive,
   ChevronDown,
+  Home,
   Layers,
-  LayoutDashboard,
   ListChecks,
   LogOut,
   Menu,
@@ -26,7 +26,6 @@ import { useTheme } from '../context/ThemeContext';
 import { getProjectShortName, getVerdict } from '../lib/score-utils';
 import { UserAvatar } from './profile/UserAvatar';
 import { PrismLogo } from './ui/PrismLogo';
-import { PrismSelect } from './ui/PrismSelect';
 import { SegmentedControl } from './ui/SegmentedControl';
 import { useToast } from './ui/ToastProvider';
 
@@ -48,20 +47,33 @@ export function Navbar() {
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [workspaceMenuOpen, setWorkspaceMenuOpen] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement | null>(null);
+  const workspaceMenuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (!profileMenuOpen) return;
+    if (!profileMenuOpen && !workspaceMenuOpen) return;
     const onDocClick = (e: MouseEvent) => {
       if (
+        profileMenuOpen &&
         profileMenuRef.current &&
         !profileMenuRef.current.contains(e.target as Node)
       ) {
         setProfileMenuOpen(false);
       }
+      if (
+        workspaceMenuOpen &&
+        workspaceMenuRef.current &&
+        !workspaceMenuRef.current.contains(e.target as Node)
+      ) {
+        setWorkspaceMenuOpen(false);
+      }
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setProfileMenuOpen(false);
+      if (e.key === 'Escape') {
+        setProfileMenuOpen(false);
+        setWorkspaceMenuOpen(false);
+      }
     };
     document.addEventListener('mousedown', onDocClick);
     window.addEventListener('keydown', onKeyDown);
@@ -69,7 +81,7 @@ export function Navbar() {
       document.removeEventListener('mousedown', onDocClick);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [profileMenuOpen]);
+  }, [profileMenuOpen, workspaceMenuOpen]);
 
   const handleLogout = () => {
     setMobileMenuOpen(false);
@@ -86,21 +98,17 @@ export function Navbar() {
 
   const completionPct = profile?.profileCompletionPercent ?? 0;
 
-  const workspaceOptions = [
-    ...activeProjects.map((p) => {
-      const score = p.metrics?.scorePercent ?? 45;
-      const verdict = getVerdict(score);
-      return {
-        value: p._id,
-        label: getProjectShortName(p.title),
-        meta: `${score}%`,
-        dot: verdict.color,
-      };
-    }),
-    { value: '__new__', label: '+ Start New Workspace', meta: 'New' },
-  ];
+  const selectedWorkspace =
+    activeProjects.find((p) => p._id === activeProjectId) ||
+    activeProjects[0] ||
+    null;
+
+  const selectedWorkspaceVerdict = selectedWorkspace
+    ? getVerdict(selectedWorkspace.metrics?.scorePercent ?? 45)
+    : null;
 
   const handleWorkspaceSwitch = (val: string) => {
+    setWorkspaceMenuOpen(false);
     if (val === '__new__') {
       router.push('/assessment?new=1');
       return;
@@ -108,7 +116,7 @@ export function Navbar() {
     setActiveProjectId(val);
     const chosen = activeProjects.find((p) => p._id === val);
     router.push(`/projects/${val}`);
-    if (chosen) {
+    if (chosen && val !== activeProjectId) {
       showToast(`Switched to ${getProjectShortName(chosen.title)}`, 'brand');
     }
   };
@@ -129,17 +137,16 @@ export function Navbar() {
   return (
     <>
       <header
-        className="sticky top-0 z-30 border-b border-def px-3 py-2.5 sm:px-6 sm:py-3"
-        style={{ backgroundColor: 'var(--bg-canvas)' }}
+        className="prism-glass sticky top-0 z-30 flex h-16 items-center border-b border-def px-3 sm:px-6"
       >
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 sm:gap-3">
+        <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-2 sm:gap-3">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             {user && (
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
                 aria-label="Open menu"
-                className="btn-ghost flex h-9 w-9 shrink-0 items-center justify-center rounded-xl md:hidden"
+                className="btn-ghost flex h-9 w-9 shrink-0 items-center justify-center rounded-lg md:hidden"
               >
                 <Menu className="h-4 w-4" />
               </button>
@@ -147,9 +154,9 @@ export function Navbar() {
 
             <Link
               href={user ? '/dashboard' : '/'}
-              className="flex shrink-0 items-center gap-2"
+              className="flex h-9 shrink-0 items-center gap-2"
             >
-              <span className="btn-brand flex h-8 w-8 items-center justify-center rounded-lg">
+              <span className="btn-brand flex h-9 w-9 items-center justify-center rounded-lg">
                 <PrismLogo size={16} />
               </span>
               <span className="text-[15px] font-semibold tracking-tight text-pri">
@@ -158,39 +165,125 @@ export function Navbar() {
             </Link>
 
             {user ? (
-              <nav className="ml-2 hidden items-center gap-1.5 md:flex">
+              <nav className="ml-2 hidden min-w-0 items-center gap-1.5 md:flex">
                 <Link
                   href="/dashboard"
-                  className={`rounded-lg px-3 py-1.5 text-[13.5px] font-medium transition ${
+                  className={`inline-flex h-9 items-center rounded-lg px-3 text-[13.5px] font-medium whitespace-nowrap transition ${
                     pathname === '/dashboard' || pathname === '/'
                       ? 'nav-active-pill'
-                      : 'text-sec hover:text-pri'
+                      : 'text-sec hover:bg-[var(--bg-subtle)] hover:text-pri'
                   }`}
                 >
-                  Dashboard
+                  Home
                 </Link>
 
-                <div className="min-w-[152px]">
-                  <PrismSelect
-                    value={activeProjectId || ''}
-                    onChange={handleWorkspaceSwitch}
-                    placeholder="Workspaces"
-                    options={workspaceOptions}
-                    triggerClassName={
+                {/* Split Workspaces Button: always labels "Workspaces", opens active workspace directly, or opens selector */}
+                <div className="relative inline-flex h-9 items-center" ref={workspaceMenuRef}>
+                  <div
+                    className={`inline-flex h-9 items-center overflow-hidden rounded-lg border transition ${
                       pathname?.startsWith('/projects/')
-                        ? 'nav-active-pill h-9 rounded-lg px-3 text-[13.5px] font-medium'
-                        : 'btn-ghost h-9 rounded-lg px-3 text-[13.5px] font-medium'
-                    }
-                    ariaLabel="Switch active workspace"
-                  />
+                        ? 'nav-active-pill'
+                        : 'btn-ghost'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (selectedWorkspace) {
+                          setWorkspaceMenuOpen(false);
+                          setActiveProjectId(selectedWorkspace._id);
+                          router.push(`/projects/${selectedWorkspace._id}`);
+                        } else {
+                          setWorkspaceMenuOpen((p) => !p);
+                        }
+                      }}
+                      title={
+                        selectedWorkspace
+                          ? `Open workspace: ${selectedWorkspace.title}`
+                          : 'Workspaces'
+                      }
+                      className="inline-flex h-full items-center gap-2 px-3 text-[13.5px] font-medium text-pri whitespace-nowrap transition hover:bg-white/[0.04]"
+                    >
+                      {selectedWorkspaceVerdict && (
+                        <span
+                          className="h-2 w-2 shrink-0 rounded-full"
+                          style={{ backgroundColor: selectedWorkspaceVerdict.color }}
+                        />
+                      )}
+                      <span className="max-w-[132px] truncate xl:max-w-[190px]">
+                        {selectedWorkspace
+                          ? `Workspaces · ${getProjectShortName(selectedWorkspace.title)}`
+                          : 'Workspaces'}
+                      </span>
+                    </button>
+                    <span className="h-4 w-px bg-[var(--border-default)]" />
+                    <button
+                      type="button"
+                      onClick={() => setWorkspaceMenuOpen((p) => !p)}
+                      aria-label="Choose workspace"
+                      aria-expanded={workspaceMenuOpen}
+                      className="inline-flex h-full items-center justify-center px-2 text-mut transition hover:bg-white/[0.06] hover:text-pri"
+                    >
+                      <ChevronDown className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+
+                  {workspaceMenuOpen && (
+                    <div className="prism-select-menu select-pop absolute left-0 top-full z-50 mt-1.5 w-72 overflow-hidden rounded-2xl p-1.5 shadow-2xl">
+                      <div className="px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-mut">
+                        Your Workspaces ({activeProjects.length})
+                      </div>
+                      <div className="max-h-64 space-y-0.5 overflow-y-auto">
+                        {activeProjects.map((p) => {
+                          const score = p.metrics?.scorePercent ?? 45;
+                          const verdict = getVerdict(score);
+                          const isSelected = p._id === selectedWorkspace?._id;
+                          return (
+                            <button
+                              key={p._id}
+                              type="button"
+                              onClick={() => handleWorkspaceSwitch(p._id)}
+                              className={`prism-select-option flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-[13px] ${
+                                isSelected ? 'is-selected' : ''
+                              }`}
+                            >
+                              <span className="flex min-w-0 items-center gap-2">
+                                <span
+                                  className="h-2 w-2 shrink-0 rounded-full"
+                                  style={{ backgroundColor: verdict.color }}
+                                />
+                                <span className="truncate font-medium text-pri">
+                                  {getProjectShortName(p.title)}
+                                </span>
+                              </span>
+                              <span className="tabular-nums shrink-0 text-[12px] text-mut">
+                                {score}%
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div className="mt-1 border-t border-def pt-1">
+                        <button
+                          type="button"
+                          onClick={() => handleWorkspaceSwitch('__new__')}
+                          className="prism-select-option flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[13px] font-semibold"
+                          style={{ color: 'var(--brand-soft-fg)' }}
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          <span>Start New Workspace</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <Link
                   href="/chat"
-                  className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13.5px] font-medium transition ${
+                  className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-[13.5px] font-medium whitespace-nowrap transition ${
                     pathname?.startsWith('/chat')
                       ? 'nav-active-pill'
-                      : 'text-sec hover:text-pri'
+                      : 'text-sec hover:bg-[var(--bg-subtle)] hover:text-pri'
                   }`}
                 >
                   <MessageSquare className="h-3.5 w-3.5 text-mut" />
@@ -199,14 +292,15 @@ export function Navbar() {
 
                 <Link
                   href="/assessment"
-                  className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13.5px] font-medium transition ${
+                  className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-[13.5px] font-medium whitespace-nowrap transition xl:px-3 ${
                     pathname === '/assessment'
                       ? 'nav-active-pill'
-                      : 'text-sec hover:text-pri'
+                      : 'text-sec hover:bg-[var(--bg-subtle)] hover:text-pri'
                   }`}
                 >
                   <ListChecks className="h-3.5 w-3.5 text-mut" />
-                  <span>Idea Assessment</span>
+                  <span className="hidden xl:inline">Idea Assessment</span>
+                  <span className="xl:hidden">Assessment</span>
                 </Link>
               </nav>
             ) : (
@@ -233,53 +327,36 @@ export function Navbar() {
                 <button
                   type="button"
                   onClick={openCmdK}
-                  className="btn-ghost hidden items-center gap-2 rounded-xl px-2.5 py-2 text-xs text-mut lg:inline-flex"
+                  className="btn-ghost hidden h-9 w-40 items-center justify-between gap-2 rounded-lg px-3 text-[13px] text-mut lg:inline-flex xl:w-64 2xl:w-72"
                 >
-                  <Search className="h-3.5 w-3.5" />
-                  <span>Jump...</span>
-                  <kbd className="mono rounded border border-def px-1 py-0.5 text-[12px]">
+                  <span className="flex min-w-0 items-center gap-2">
+                    <Search className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">Search ideas, risks, evidence...</span>
+                  </span>
+                  <kbd className="mono shrink-0 rounded border border-def px-1.5 py-0.5 text-[11px]">
                     ⌘K
                   </kbd>
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => {
-                    toggleTheme();
-                    showToast(
-                      `Switched to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`,
-                      'brand',
-                    );
-                  }}
-                  aria-label="Toggle theme"
-                  className="btn-ghost flex h-9 w-9 items-center justify-center rounded-xl md:hidden"
-                >
-                  {theme === 'dark' ? (
-                    <Sun className="h-4 w-4 text-sec" />
-                  ) : (
-                    <Moon className="h-4 w-4 text-sec" />
-                  )}
-                </button>
-
-                <button
-                  type="button"
                   onClick={() => openQuickLog()}
-                  className="btn-brand inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[13.5px]"
+                  className="btn-brand inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-[13.5px] font-semibold whitespace-nowrap"
                 >
                   <Plus className="h-4 w-4" />
                   <span className="hidden sm:inline">Log Evidence</span>
                 </button>
 
-                <div className="relative" ref={profileMenuRef}>
+                <div className="relative flex items-center" ref={profileMenuRef}>
                   <button
                     type="button"
                     onClick={() => setProfileMenuOpen((p) => !p)}
                     title="Account, Settings & Sign Out"
                     aria-expanded={profileMenuOpen}
                     aria-haspopup="menu"
-                    className="btn-ghost flex items-center gap-1.5 rounded-full p-0.5 pr-2 transition hover:border-[var(--brand-solid)]"
+                    className="btn-ghost inline-flex h-9 items-center gap-1.5 rounded-full pl-1 pr-2 transition hover:border-[var(--brand-solid)]"
                   >
-                    <UserAvatar user={user} size="sm" />
+                    <UserAvatar user={user} size="xs" />
                     <ChevronDown className="hidden h-3.5 w-3.5 text-mut sm:block" />
                   </button>
 
@@ -441,7 +518,7 @@ export function Navbar() {
                     handleThemeSelect(theme === 'dark' ? 'light' : 'dark')
                   }
                   aria-label="Toggle theme"
-                  className="btn-ghost flex h-8 w-8 items-center justify-center rounded-xl"
+                  className="btn-ghost hidden h-9 w-9 items-center justify-center rounded-lg md:flex"
                 >
                   {theme === 'dark' ? (
                     <Sun className="h-4 w-4 text-sec" />
@@ -453,14 +530,14 @@ export function Navbar() {
                 <button
                   type="button"
                   onClick={() => openAuthModal('login')}
-                  className="rounded-lg px-3 py-2 text-[13.5px] font-medium text-sec transition hover:text-pri"
+                  className="inline-flex h-9 items-center rounded-lg px-3 text-[13.5px] font-medium text-sec transition hover:bg-[var(--bg-subtle)] hover:text-pri"
                 >
                   Sign in
                 </button>
                 <button
                   type="button"
                   onClick={() => openAuthModal('signup')}
-                  className="btn-brand rounded-lg px-4 py-2 text-[13.5px]"
+                  className="btn-brand inline-flex h-9 items-center rounded-lg px-4 text-[13.5px] font-semibold"
                 >
                   Get started
                 </button>
@@ -511,8 +588,8 @@ export function Navbar() {
                   }}
                   className="btn-ghost flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold"
                 >
-                  <LayoutDashboard className="h-4 w-4 text-mut" />
-                  <span>Dashboard</span>
+                  <Home className="h-4 w-4 text-mut" />
+                  <span>Home</span>
                 </button>
 
                 <button
@@ -539,7 +616,7 @@ export function Navbar() {
                   className="btn-ghost flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold"
                 >
                   <MessageSquare className="h-4 w-4 text-mut" />
-                  <span>Full-Screen Chat</span>
+                  <span>Chat</span>
                 </button>
 
                 <button

@@ -12,7 +12,6 @@ import {
   PinOff,
   Plus,
   Sun,
-  Trash2,
 } from 'lucide-react';
 import React, { useState } from 'react';
 import { useTheme } from '../../context/ThemeContext';
@@ -28,7 +27,6 @@ interface ChatSidebarRailProps {
   onSelectThread: (threadId: string) => void;
   onTogglePinThread: (thread: any) => void;
   onToggleArchiveThread: (thread: any) => void;
-  onDeleteThread: (thread: any) => void;
   onMinimizeToCorner: () => void;
 }
 
@@ -41,7 +39,6 @@ export function ChatSidebarRail({
   onSelectThread,
   onTogglePinThread,
   onToggleArchiveThread,
-  onDeleteThread,
   onMinimizeToCorner,
 }: ChatSidebarRailProps) {
   const { theme, toggleTheme } = useTheme();
@@ -64,17 +61,17 @@ export function ChatSidebarRail({
     return (
       <div
         key={t._id}
-        className={`group relative flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs transition ${
+        className={`rail-chat-row group relative flex w-full items-center gap-2 rounded-xl text-xs ${
           isActive
             ? 'nav-active-pill font-semibold'
-            : 'font-medium text-sec hover:bg-white/5 hover:text-pri'
+            : 'font-medium text-sec hover:bg-[var(--bg-hover)] hover:text-pri'
         }`}
       >
         <button
           type="button"
           onClick={() => onSelectThread(t._id)}
           title={t.title}
-          className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+          className="flex min-w-0 flex-1 items-center gap-3 text-left"
         >
           <span className="relative shrink-0">
             <MessageSquare
@@ -91,8 +88,8 @@ export function ChatSidebarRail({
             )}
           </span>
           <div className="rail-label min-w-0 flex-1">
-            <p className="truncate text-xs text-pri">{t.title}</p>
-            <p className="truncate text-[12px] font-normal text-mut">
+            <p className="truncate text-xs leading-snug text-pri">{t.title}</p>
+            <p className="rail-chat-sub truncate text-[12px] font-normal text-mut">
               {t.messages?.length || 0} msgs ·{' '}
               {t.updatedAt
                 ? new Date(t.updatedAt).toLocaleDateString()
@@ -101,7 +98,7 @@ export function ChatSidebarRail({
           </div>
         </button>
 
-        {/* Thread Pin / Archive / Delete quick actions */}
+        {/* Thread Pin / Archive quick actions */}
         <div className="rail-meta shrink-0">
           <div className="flex items-center gap-0.5 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
             {!t.isArchived && (
@@ -138,18 +135,6 @@ export function ChatSidebarRail({
                 <Archive className="h-3 w-3" />
               )}
             </button>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onDeleteThread(t);
-              }}
-              title="Delete conversation"
-              aria-label="Delete conversation"
-              className="rounded-lg p-1 text-mut transition hover:bg-rose-500/15 hover:text-rose-400"
-            >
-              <Trash2 className="h-3 w-3" />
-            </button>
           </div>
         </div>
       </div>
@@ -158,18 +143,18 @@ export function ChatSidebarRail({
 
   return (
     <aside
-      className={`apple-glass-rail hidden justify-between lg:flex ${
+      className={`apple-glass-rail h-[calc(100vh-92px)] justify-between ${
         pinned ? 'is-pinned' : ''
       }`}
     >
-      <div className="flex min-h-0 flex-1 flex-col space-y-3 overflow-hidden">
+      <div className="flex min-h-0 flex-1 flex-col space-y-2 overflow-hidden">
         {/* Collapse / Pin Rail */}
         <div className="border-b border-def pb-2">
           <button
             type="button"
             onClick={onTogglePinRail}
             title={pinned ? 'Collapse sidebar' : 'Pin sidebar open'}
-            className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-xs text-mut transition hover:bg-white/10 hover:text-pri"
+            className="flex h-[38px] w-full items-center gap-3 rounded-xl px-[13px] text-xs text-mut transition hover:bg-[var(--bg-hover)] hover:text-pri"
           >
             {pinned ? (
               <PanelLeftClose className="h-4 w-4 shrink-0" />
@@ -187,14 +172,14 @@ export function ChatSidebarRail({
           type="button"
           onClick={onNewChat}
           title="Start a new chat"
-          className="btn-brand flex w-full shrink-0 items-center justify-center gap-2 rounded-xl px-2.5 py-2.5 text-xs font-semibold"
+          className="btn-brand flex h-[38px] w-full shrink-0 items-center justify-start gap-3 rounded-xl px-[13px] text-xs font-semibold"
         >
           <Plus className="h-4 w-4 shrink-0" />
           <span className="rail-label truncate">New chat</span>
         </button>
 
-        {/* Active / Archived Segmented Filter */}
-        <div className="rail-label shrink-0">
+        {/* Active / Archived Segmented Filter (hidden height when collapsed) */}
+        <div className="rail-collapsible shrink-0 pt-0.5">
           <SegmentedControl
             value={filterView}
             onChange={(v) => setFilterView(v as 'active' | 'archived')}
@@ -210,7 +195,7 @@ export function ChatSidebarRail({
         </div>
 
         {/* Conversation List */}
-        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overflow-x-hidden pr-0.5">
+        <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overflow-x-hidden pr-0.5">
           {filterView === 'active' ? (
             <>
               {pinnedThreads.length > 0 && (
@@ -260,12 +245,12 @@ export function ChatSidebarRail({
       </div>
 
       {/* Bottom Utility Stack: Light/Dark Mode + Minimize */}
-      <div className="space-y-1 border-t border-def pt-2.5">
+      <div className="space-y-1 border-t border-def pt-2">
         <button
           type="button"
           onClick={handleThemeSwitch}
           title="Switch Light / Dark Mode"
-          className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-medium text-sec transition hover:bg-white/5 hover:text-pri"
+          className="flex h-[38px] w-full items-center justify-between rounded-xl px-[13px] text-xs font-medium text-sec transition hover:bg-[var(--bg-hover)] hover:text-pri"
         >
           <span className="flex min-w-0 items-center gap-3">
             {theme === 'dark' ? (
@@ -286,7 +271,7 @@ export function ChatSidebarRail({
           type="button"
           onClick={onMinimizeToCorner}
           title="Minimize to bottom-right drawer"
-          className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-xs font-medium text-sec transition hover:bg-white/5 hover:text-pri"
+          className="flex h-[38px] w-full items-center gap-3 rounded-xl px-[13px] text-xs font-medium text-sec transition hover:bg-[var(--bg-hover)] hover:text-pri"
         >
           <Minimize2 className="h-4 w-4 shrink-0 text-mut" />
           <span className="rail-label truncate">Minimize to corner</span>

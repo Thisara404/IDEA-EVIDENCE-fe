@@ -234,21 +234,21 @@ export function WorkspaceShowcase() {
       <div className="prism-card overflow-hidden rounded-[22px] shadow-2xl">
         {/* Top Browser Chrome Bar */}
         <div
-          className="flex flex-wrap items-center justify-between gap-3 border-b border-def px-4 py-2.5"
+          className="flex flex-wrap items-center justify-between gap-2.5 border-b border-def px-3 py-2.5 sm:px-4 sm:gap-3"
           style={{ backgroundColor: 'var(--bg-subtle)' }}
         >
-          <div className="flex min-w-0 items-center gap-3.5">
-            <div className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[var(--border-specular)]" />
-              <span className="h-2.5 w-2.5 rounded-full bg-[var(--border-specular)]" />
-              <span className="h-2.5 w-2.5 rounded-full bg-[var(--border-specular)]" />
+          <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3.5">
+            <div className="flex shrink-0 items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-[#FF5F56]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[#FFBD2E]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[#27C93F]" />
             </div>
-            <div className="hidden items-center gap-1 text-mut sm:flex">
+            <div className="hidden shrink-0 items-center gap-1 text-mut sm:flex">
               <ChevronLeft className="h-3.5 w-3.5" />
               <ChevronRight className="h-3.5 w-3.5 opacity-45" />
             </div>
             <div
-              className="flex items-center gap-2 rounded-lg border border-def px-3 py-1 text-[12.5px] font-semibold text-pri"
+              className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-def px-2.5 py-1 text-[12px] font-semibold text-pri sm:flex-initial sm:px-3 sm:text-[12.5px]"
               style={{ backgroundColor: 'var(--bg-surface)' }}
             >
               <Gauge
@@ -261,7 +261,7 @@ export function WorkspaceShowcase() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={() =>
@@ -279,12 +279,12 @@ export function WorkspaceShowcase() {
         </div>
 
         {/* Sub-Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-def px-4 py-2.5 sm:px-5">
-          <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-def px-3.5 py-2.5 sm:px-5">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <span className="text-xs font-semibold text-pri sm:text-sm">
               QuotePulse — Voice CRM for Solo Contractors
             </span>
-            <span className="pill-brand tabular-nums rounded-full px-2 py-0.5 text-[12px] font-semibold">
+            <span className="pill-brand tabular-nums shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[12px] font-semibold">
               {computed.totalPercent}% Readiness
             </span>
           </div>
@@ -535,13 +535,14 @@ export function WorkspaceShowcase() {
                     })}
                   </svg>
 
-                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-def pt-2.5">
+                  <div className="mt-2 flex flex-col gap-2 border-t border-def pt-2.5 sm:flex-row sm:items-center sm:justify-between">
                     <span className="text-[13px] font-medium text-sec">
                       Compare with
                     </span>
                     <SegmentedControl
                       value={benchmark}
                       onChange={(v) => setBenchmark(v as BenchKey)}
+                      className="grid w-full grid-cols-2 sm:inline-flex sm:w-auto"
                       options={[
                         { value: 'none', label: 'Only Idea' },
                         { value: 'airbnb', label: 'Airbnb (94%)' },

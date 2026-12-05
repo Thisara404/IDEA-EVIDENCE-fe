@@ -95,18 +95,18 @@ export function SilkFabricBackground({ theme, variant = 'hero' }: Props) {
         float spec = pow(max(dot(normal, lightDir), 0.0), 4.0);
         float rim  = pow(1.0 - max(normal.z, 0.0), 2.2);
 
-        // Dark Obsidian Prism (#090A0F -> #121526, #6366F1 crests, #10B981 rim)
+        // Dark Obsidian-Graphite & Cool Steel Satin (#0E0F0F -> #1D1E21, titanium-cobalt sheen, subtle emerald rim — no loud purple)
         // Calm specular crests & rim in signed-in workspace views so dark mode stays serene
-        vec3 dBase   = vec3(0.035, 0.039, 0.059);
-        vec3 dShadow = vec3(0.071, 0.082, 0.149);
-        vec3 dIndigo = vec3(0.388, 0.400, 0.945);
-        vec3 dMint   = vec3(0.063, 0.725, 0.506);
-        float dFoldAmt = mix(1.0, 0.42, u_workspace);
-        float dSpecAmt = mix(0.42, 0.11, u_workspace);
-        float dRimAmt  = mix(0.14, 0.03, u_workspace);
+        vec3 dBase   = vec3(0.055, 0.057, 0.060);
+        vec3 dShadow = vec3(0.114, 0.118, 0.129);
+        vec3 dSheen  = vec3(0.365, 0.435, 0.560);
+        vec3 dRim    = vec3(0.145, 0.475, 0.390);
+        float dFoldAmt = mix(0.92, 0.36, u_workspace);
+        float dSpecAmt = mix(0.30, 0.085, u_workspace);
+        float dRimAmt  = mix(0.09, 0.025, u_workspace);
         vec3 darkCol = mix(dBase, dShadow, smoothstep(0.15, 0.85, h) * dFoldAmt);
-        darkCol += dIndigo * spec * dSpecAmt;
-        darkCol += dMint * rim * dRimAmt * smoothstep(0.3, 0.9, uv.x);
+        darkCol += dSheen * spec * dSpecAmt;
+        darkCol += dRim * rim * dRimAmt * smoothstep(0.3, 0.9, uv.x);
 
         // Light Satin Frost (#F5F7FC -> #E6EBF8, #A5B4FC soft highlights)
         vec3 lBase   = vec3(0.961, 0.969, 0.988);
@@ -299,7 +299,7 @@ export function SilkFabricBackground({ theme, variant = 'hero' }: Props) {
         }`}
         style={{
           background:
-            'radial-gradient(120% 90% at 15% 10%, rgba(99, 102, 241, 0.16), transparent 55%), radial-gradient(100% 80% at 85% 90%, rgba(16, 185, 129, 0.10), transparent 55%), var(--bg-canvas)',
+            'radial-gradient(120% 90% at 15% 10%, rgba(111, 140, 250, 0.12), transparent 55%), radial-gradient(100% 80% at 85% 90%, rgba(34, 176, 122, 0.08), transparent 55%), var(--bg-canvas)',
         }}
       />
     );

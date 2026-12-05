@@ -6,6 +6,7 @@ import '@fontsource-variable/fraunces/opsz.css';
 import { Navbar } from '../components/Navbar';
 import { AuthModal } from '../components/auth/AuthModal';
 import { BottomRightFloatingStack } from '../components/layout/BottomRightFloatingStack';
+import { RouteSilkBackdrop } from '../components/layout/RouteSilkBackdrop';
 import { ConfirmProvider } from '../components/ui/ConfirmModal';
 import { ToastProvider } from '../components/ui/ToastProvider';
 import { TooltipLayer } from '../components/ui/TooltipLayer';
@@ -17,15 +18,18 @@ import './globals.css';
 export const metadata: Metadata = {
   title: 'IdeaEvidence — Validate your startup idea with real evidence',
   description:
-    'Tell your idea to an AI coach, get an honest CLARITY-X score, and turn assumptions into experiments and real-world evidence before you build.',
+    'Tell your idea to an AI coach, get an honest IdeaEvidence Framework score, and turn assumptions into experiments and real-world evidence before you build.',
 };
 
-// Light is the default; a saved preference ("dark" or "light") always wins.
+// Respect saved preference ('dark' | 'light'); otherwise default to the user's OS/device preference.
 const themeInitScript = `
 (function() {
   try {
     var saved = localStorage.getItem('idea_evidence_theme');
-    document.documentElement.setAttribute('data-theme', saved === 'dark' ? 'dark' : 'light');
+    var theme = saved === 'dark' || saved === 'light'
+      ? saved
+      : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.setAttribute('data-theme', theme);
   } catch (e) {
     document.documentElement.setAttribute('data-theme', 'light');
   }
@@ -51,6 +55,7 @@ export default function RootLayout({
             <ConfirmProvider>
               <AuthProvider>
                 <AppShellProvider>
+                  <RouteSilkBackdrop />
                   <div className="flex min-h-screen flex-col">
                     <Navbar />
                     <main className="flex-1">{children}</main>

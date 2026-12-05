@@ -23,7 +23,7 @@ const STEPS = [
   {
     icon: Gauge,
     title: 'Get an honest score',
-    body: 'CLARITY-X rates problem, market, validation readiness, monetization and founder fit: 100 points across 20 criteria. Every point starts as self-assessed, so you can see exactly what still needs proof.',
+    body: 'IdeaEvidence Framework rates problem, market, validation readiness, monetization and founder fit: 100 points across 20 criteria. Every point starts as self-assessed, so you can see exactly what still needs proof.',
   },
   {
     icon: FlaskConical,
@@ -82,7 +82,7 @@ export function MarketingLanding({
           Idea validation for first-time founders
         </p>
         <h1 className="font-display mx-auto mt-4 max-w-3xl text-[42px] font-medium leading-[1.05] text-pri sm:text-6xl">
-          Find out if your idea is worth building — before you build it.
+          Find out if your idea is worth building - before you build it.
         </h1>
         <p className="mx-auto mt-6 max-w-2xl text-base text-sec sm:text-lg">
           Tell an AI coach about your startup idea. It asks what an experienced investor would,
@@ -90,7 +90,7 @@ export function MarketingLanding({
           experiments you can run this week.
         </p>
 
-        <div className="mx-auto mt-10 max-w-2xl text-left">{promptBox}</div>
+        <div className="mx-auto mt-10 max-w-3xl text-left">{promptBox}</div>
 
         <p className="mt-5 text-[13px] text-mut">
           Free to try · About five minutes to your first score · Built on Lean Startup, The Mom
@@ -106,7 +106,7 @@ export function MarketingLanding({
               Product preview
             </h2>
             <p className="mt-1 text-lg font-semibold text-pri">
-              Your idea, scored — and what to prove next
+              Your idea, scored  and what to prove next
             </p>
           </div>
           <p className="max-w-sm text-[13.5px] text-sec">
@@ -152,7 +152,7 @@ export function MarketingLanding({
 
           <div className="mt-16 rounded-2xl border border-def p-5 sm:p-6">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <p className="text-sm font-semibold text-pri">The CLARITY-X verdict scale</p>
+              <p className="text-sm font-semibold text-pri">The IdeaEvidence Framework verdict scale</p>
               <p className="text-[13px] text-mut">
                 Problem 25 · Market 25 · Readiness 15 · Monetization 20 · Founder fit 15
               </p>
@@ -214,7 +214,7 @@ export function MarketingLanding({
         >
           <p className="font-display text-4xl font-medium sm:text-5xl">Start with one sentence.</p>
           <p className="mx-auto mt-4 max-w-xl text-base opacity-75">
-            Describe your idea and get your first CLARITY-X score in minutes. Then decide what to
+            Describe your idea and get your first IdeaEvidence Framework score in minutes. Then decide what to
             test before you spend months building.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">

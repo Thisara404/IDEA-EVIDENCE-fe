@@ -1,6 +1,6 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import React, {
   createContext,
   useCallback,
@@ -61,6 +61,7 @@ const AppShellContext = createContext<AppShellContextValue | undefined>(
 export function AppShellProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const pathname = usePathname();
+  const router = useRouter();
 
   const [projects, setProjects] = useState<any[]>([]);
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
@@ -147,6 +148,7 @@ export function AppShellProvider({ children }: { children: React.ReactNode }) {
 
   const openCoachDrawer = useCallback(
     async (threadId?: string) => {
+      let targetThreadId = threadId || activeThreadId || chatThreads[0]?._id;
       if (threadId) {
         setActiveThreadId(threadId);
       } else if (chatThreads.length === 0 && user) {
@@ -156,13 +158,21 @@ export function AppShellProvider({ children }: { children: React.ReactNode }) {
           });
           setChatThreads([created]);
           setActiveThreadId(created._id);
+          targetThreadId = created._id;
         } catch {
           // ignore
         }
       }
+
+      // On mobile/tablet (< lg), always use the single unified chat view instead of a mini drawer.
+      if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+        router.push(targetThreadId ? `/chat/${targetThreadId}` : '/chat');
+        return;
+      }
+
       setCoachDrawerOpen(true);
     },
-    [chatThreads.length, user, activeProjectId],
+    [activeThreadId, chatThreads, user, activeProjectId, router],
   );
 
   const closeCoachDrawer = useCallback(() => setCoachDrawerOpen(false), []);

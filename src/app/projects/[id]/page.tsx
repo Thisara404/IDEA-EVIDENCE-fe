@@ -138,7 +138,7 @@ function WorkspaceContent() {
             href="/dashboard"
             className="btn-brand mt-4 inline-block rounded-xl px-4 py-2 text-xs font-semibold"
           >
-            Back to Dashboard
+            Back to Home
           </Link>
         </div>
       </div>
@@ -158,10 +158,10 @@ function WorkspaceContent() {
         ? 'appearance'
         : 'profile';
 
-  const padClass = sidebarPinned ? 'lg:pl-[256px]' : 'lg:pl-[82px]';
+  const padClass = sidebarPinned ? 'lg:pl-[248px]' : 'lg:pl-[70px]';
 
   return (
-    <div className="mx-auto max-w-7xl px-3.5 py-5 pb-24 sm:px-6 sm:py-6 lg:pb-8">
+    <div className="w-full px-3.5 py-4 pb-24 sm:px-5 lg:px-4 lg:py-4 lg:pb-8">
       <GlassSidebarRail
         activeTab={activeTab}
         onSelectTab={setActiveTab}

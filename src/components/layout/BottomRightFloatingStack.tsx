@@ -13,7 +13,7 @@ import { CommandPalette } from './CommandPalette';
 
 export function BottomRightFloatingStack() {
   const { user } = useAuth();
-  const { surveyState, setSurveyState, openCoachDrawer } = useAppShell();
+  const { surveyState, setSurveyState, openCoachDrawer, coachDrawerOpen } = useAppShell();
   const pathname = usePathname();
   const router = useRouter();
 
@@ -29,12 +29,14 @@ export function BottomRightFloatingStack() {
   const showCornerDock =
     surveyState?.status === 'in_progress' &&
     Boolean(surveyState?.isMinimizedToCorner) &&
-    pathname !== '/assessment';
+    pathname !== '/assessment' &&
+    !pathname?.startsWith('/chat') &&
+    !coachDrawerOpen;
 
   const hideCoachFab =
     pathname?.startsWith('/chat') || pathname === '/assessment';
   const bottomOffsetClass = pathname?.startsWith('/projects/')
-    ? 'bottom-20 lg:bottom-5'
+    ? 'bottom-[76px] lg:bottom-5'
     : 'bottom-5';
 
   const handleResumeAssessment = async () => {
@@ -95,11 +97,11 @@ export function BottomRightFloatingStack() {
           <button
             type="button"
             onClick={() => openCoachDrawer()}
-            className="btn-brand pointer-events-auto flex items-center gap-2 rounded-full px-4 py-2.5 text-[13.5px] shadow-lg"
+            className="btn-brand pointer-events-auto flex items-center gap-2 rounded-full px-3.5 py-2 text-xs shadow-lg sm:px-4 sm:py-2.5 sm:text-[13.5px]"
           >
-            <MessageSquare className="h-4 w-4" />
+            <MessageSquare className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             <span>AI Coach</span>
-            <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[12px] font-semibold">
+            <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[11px] font-semibold sm:text-[12px]">
               @
             </span>
           </button>

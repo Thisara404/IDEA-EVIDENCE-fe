@@ -1,16 +1,22 @@
 'use client';
 
-import { ArrowRight, Check, CloudOff, Trash2, Wrench } from 'lucide-react';
+import { ArrowRight, Check, CloudOff, Copy, Quote, Wrench } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useAppShell } from '../../context/AppShellContext';
 import { api } from '../../lib/api';
 import { useToast } from '../ui/ToastProvider';
+
+export interface QuotedChatRef {
+  role: 'user' | 'ai';
+  text: string;
+}
 
 interface ChatMessageBubbleProps {
   message: any;
   thread: any;
   onThreadUpdated: (updatedThread: any) => void;
+  onQuote?: (quote: QuotedChatRef) => void;
   onBeforeNavigate?: () => void;
 }
 
@@ -41,7 +47,7 @@ const TOOL_LABELS: Record<string, string> = {
   score_idea_and_propose_workspace: 'Scored idea',
 };
 
-/** Five CLARITY-X dimension bars for a scored-idea (workspace) card. */
+/** Five IdeaEvidence Framework dimension bars for a scored-idea (workspace) card. */
 function DimensionBars({ dimensions }: { dimensions: any[] }) {
   if (!Array.isArray(dimensions) || dimensions.length === 0) return null;
   return (
@@ -104,10 +110,26 @@ function messageCards(message: any): any[] {
   return [];
 }
 
+/** Splits leading `> ...` quote lines from user reply body for clean inline display. */
+function parseUserReply(raw: string): { quoted: string | null; body: string } {
+  const text = String(raw || '');
+  if (!text.startsWith('> ')) {
+    return { quoted: null, body: text };
+  }
+  const idx = text.indexOf('\n\n');
+  if (idx > 0) {
+    const quoted = text.slice(2, idx).replace(/\n> ?/g, ' ').trim();
+    const body = text.slice(idx + 2).trim();
+    return { quoted: quoted || null, body: body || text };
+  }
+  return { quoted: null, body: text };
+}
+
 export function ChatMessageBubble({
   message,
   thread,
   onThreadUpdated,
+  onQuote,
   onBeforeNavigate,
 }: ChatMessageBubbleProps) {
   const { refreshProjects, refreshThreads, notifyWorkspaceChanged, setActiveProjectId } =
@@ -115,39 +137,105 @@ export function ChatMessageBubble({
   const { showToast } = useToast();
   const router = useRouter();
   const [applyingCardId, setApplyingCardId] = useState<string | null>(null);
-  const [deletingMsg, setDeletingMsg] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [selectedSnippet, setSelectedSnippet] = useState('');
+  const textContainerRef = useRef<HTMLDivElement | null>(null);
 
-  const handleDeleteMessage = async () => {
-    if (!thread?._id || !message?.id || deletingMsg) return;
-    setDeletingMsg(true);
+  const handleCopy = async (textToCopy?: string) => {
+    const clean = (textToCopy || message?.text || '').trim();
+    if (!clean) return;
     try {
-      const updated = await api.chat.deleteMessage(thread._id, message.id);
-      onThreadUpdated(updated);
-      void refreshThreads();
-      showToast('Message deleted', 'brand');
-    } catch (err: any) {
-      showToast(err.message || 'Could not delete message', 'risk');
-    } finally {
-      setDeletingMsg(false);
+      await navigator.clipboard.writeText(clean);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+      showToast('Copied to clipboard', 'verified');
+    } catch {
+      showToast('Could not access clipboard', 'unverified');
+    }
+  };
+
+  const handleMouseUpSelection = () => {
+    if (!onQuote || !textContainerRef.current) return;
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed) {
+      if (selectedSnippet) setSelectedSnippet('');
+      return;
+    }
+    const anchorIn = textContainerRef.current.contains(sel.anchorNode);
+    const focusIn = textContainerRef.current.contains(sel.focusNode);
+    if (!anchorIn || !focusIn) return;
+    const picked = sel.toString().trim();
+    if (picked.length >= 3 && picked.length <= 500) {
+      setSelectedSnippet(picked);
+    } else {
+      setSelectedSnippet('');
     }
   };
 
   if (message.role === 'user') {
+    const { quoted, body } = parseUserReply(message.text);
     return (
-      <div className="group animate-in flex items-center justify-end gap-2">
-        <button
-          type="button"
-          onClick={handleDeleteMessage}
-          disabled={deletingMsg}
-          title="Delete message"
-          aria-label="Delete message"
-          className="rounded-lg p-1.5 text-mut opacity-0 transition hover:bg-rose-500/10 hover:text-rose-400 focus:opacity-100 group-hover:opacity-100 disabled:opacity-40"
-        >
-          <Trash2 className="h-3.5 w-3.5" />
-        </button>
-        <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-[var(--bg-hover)] px-4 py-2.5 text-[15px] leading-relaxed text-pri">
-          {message.text}
+      <div className="group animate-in flex flex-col items-end gap-1.5">
+        <div className="flex max-w-full items-center justify-end gap-1.5 sm:max-w-[85%]">
+          <div className="flex shrink-0 items-center gap-0.5 opacity-75 transition focus-within:opacity-100 sm:opacity-0 sm:group-hover:opacity-100">
+            <button
+              type="button"
+              onClick={() => handleCopy(message.text)}
+              title="Copy message"
+              aria-label="Copy message"
+              className="rounded-lg p-1.5 text-mut transition hover:bg-[var(--bg-hover)] hover:text-pri"
+            >
+              {copied ? (
+                <Check className="h-3.5 w-3.5" style={{ color: 'var(--verified-solid)' }} />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )}
+            </button>
+            {onQuote && (
+              <button
+                type="button"
+                onClick={() => {
+                  onQuote({
+                    role: 'user',
+                    text: selectedSnippet || body || message.text,
+                  });
+                  setSelectedSnippet('');
+                }}
+                title="Quote in next message"
+                aria-label="Quote in next message"
+                className="rounded-lg p-1.5 text-mut transition hover:bg-[var(--bg-hover)] hover:text-pri"
+              >
+                <Quote className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+          <div
+            ref={textContainerRef}
+            onMouseUp={handleMouseUpSelection}
+            className="chat-user-bubble whitespace-pre-wrap rounded-2xl rounded-br-md px-4 py-2.5 text-[14.5px] leading-relaxed sm:text-[15px]"
+          >
+            {quoted && (
+              <div className="chat-user-quote mb-2 rounded-lg px-2.5 py-1.5 text-[12.5px]">
+                {quoted}
+              </div>
+            )}
+            {body}
+          </div>
         </div>
+        {onQuote && selectedSnippet && (
+          <button
+            type="button"
+            onClick={() => {
+              onQuote({ role: 'user', text: selectedSnippet });
+              setSelectedSnippet('');
+              window.getSelection()?.removeAllRanges();
+            }}
+            className="pill-brand inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-semibold shadow-sm"
+          >
+            <Quote className="h-3 w-3" />
+            <span>Quote selected text</span>
+          </button>
+        )}
       </div>
     );
   }
@@ -227,16 +315,38 @@ export function ChatMessageBubble({
             </span>
           )}
         </div>
-        <button
-          type="button"
-          onClick={handleDeleteMessage}
-          disabled={deletingMsg}
-          title="Delete message"
-          aria-label="Delete message"
-          className="rounded-lg p-1.5 text-mut opacity-0 transition hover:bg-rose-500/10 hover:text-rose-400 focus:opacity-100 group-hover:opacity-100 disabled:opacity-40"
-        >
-          <Trash2 className="h-3.5 w-3.5" />
-        </button>
+        <div className="flex items-center gap-0.5 opacity-75 transition focus-within:opacity-100 sm:opacity-0 sm:group-hover:opacity-100">
+          <button
+            type="button"
+            onClick={() => handleCopy(message.text)}
+            title="Copy message"
+            aria-label="Copy message"
+            className="rounded-lg p-1.5 text-mut transition hover:bg-[var(--bg-hover)] hover:text-pri"
+          >
+            {copied ? (
+              <Check className="h-3.5 w-3.5" style={{ color: 'var(--verified-solid)' }} />
+            ) : (
+              <Copy className="h-3.5 w-3.5" />
+            )}
+          </button>
+          {onQuote && (
+            <button
+              type="button"
+              onClick={() => {
+                onQuote({
+                  role: 'ai',
+                  text: selectedSnippet || message.text,
+                });
+                setSelectedSnippet('');
+              }}
+              title="Quote in next message"
+              aria-label="Quote in next message"
+              className="rounded-lg p-1.5 text-mut transition hover:bg-[var(--bg-hover)] hover:text-pri"
+            >
+              <Quote className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
       </div>
 
       {toolTrace.length > 0 && (
@@ -254,9 +364,30 @@ export function ChatMessageBubble({
         </div>
       )}
 
-      <div className="whitespace-pre-wrap text-[15px] leading-[1.7] text-pri">
+      <div
+        ref={textContainerRef}
+        onMouseUp={handleMouseUpSelection}
+        className="whitespace-pre-wrap text-[14.5px] leading-[1.7] text-pri sm:text-[15px]"
+      >
         {message.text}
       </div>
+
+      {onQuote && selectedSnippet && (
+        <div>
+          <button
+            type="button"
+            onClick={() => {
+              onQuote({ role: 'ai', text: selectedSnippet });
+              setSelectedSnippet('');
+              window.getSelection()?.removeAllRanges();
+            }}
+            className="pill-brand inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-semibold shadow-sm"
+          >
+            <Quote className="h-3 w-3" />
+            <span>Quote selected text</span>
+          </button>
+        </div>
+      )}
 
       {cards.map((card) => {
         const applyLabels = APPLY_LABELS[card.type];

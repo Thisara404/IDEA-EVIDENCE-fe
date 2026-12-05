@@ -89,7 +89,7 @@ export function CommandPalette() {
       {
         id: 'dashboard',
         group: 'Navigation',
-        label: 'Open Dashboard',
+        label: 'Open Home',
         hint: '/dashboard',
         icon: <LayoutGrid className="h-4 w-4" />,
         run: () => {

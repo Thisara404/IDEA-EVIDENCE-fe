@@ -1,11 +1,11 @@
 'use client';
 
-import { Camera, LogOut, Moon, Sun, Trash2 } from 'lucide-react';
+import { Camera, LogOut, Monitor, Moon, Sun, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import React, { useEffect, useRef, useState } from 'react';
 import { useAppShell } from '../../context/AppShellContext';
 import { useAuth } from '../../context/AuthContext';
-import { useTheme } from '../../context/ThemeContext';
+import { ThemePreference, useTheme } from '../../context/ThemeContext';
 import { api } from '../../lib/api';
 import { getVerdict } from '../../lib/score-utils';
 import { resizeAvatarFile, UserAvatar } from '../profile/UserAvatar';
@@ -29,7 +29,7 @@ export function SettingsTab({
 }: SettingsTabProps) {
   const { user, profile, refreshProfile, logout } = useAuth();
   const { archivedProjects, refreshProjects } = useAppShell();
-  const { theme, setTheme } = useTheme();
+  const { preference, setPreference } = useTheme();
   const { showToast } = useToast();
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -425,20 +425,28 @@ export function SettingsTab({
               Appearance &amp; Theme
             </h2>
             <p className="mt-0.5 text-xs text-sec">
-              Switch seamlessly between Obsidian Prism Dark and Light modes
+              Follows your device theme automatically for new visitors, or pick Dark / Light manually
             </p>
           </div>
 
           <SegmentedControl
-            value={theme}
+            value={preference}
             onChange={(val) => {
-              setTheme(val);
+              const nextPref = val as ThemePreference;
+              setPreference(nextPref);
               showToast(
-                `Switched to ${val === 'dark' ? 'Dark' : 'Light'} Mode`,
+                nextPref === 'system'
+                  ? 'Theme set to follow your device'
+                  : `Switched to ${nextPref === 'dark' ? 'Dark' : 'Light'} Mode`,
                 'brand',
               );
             }}
             options={[
+              {
+                value: 'system',
+                label: 'System (Default)',
+                icon: <Monitor className="h-3.5 w-3.5" />,
+              },
               {
                 value: 'dark',
                 label: 'Dark Mode',

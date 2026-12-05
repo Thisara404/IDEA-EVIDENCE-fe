@@ -52,19 +52,20 @@ export function MobileBottomBar({
       aria-label="Workspace mobile navigation"
       className="prism-glass fixed inset-x-0 bottom-0 z-30 border-t border-def px-2 py-1.5 lg:hidden"
     >
-      <div className="mx-auto flex max-w-md items-center justify-around">
+      <div className="mx-auto grid w-full max-w-md grid-cols-5 items-center">
         {items.map((item) => {
           if (item.isAction) {
             return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => openQuickLog()}
-                aria-label="Quick Log Evidence"
-                className="btn-brand flex h-10 w-10 items-center justify-center rounded-full shadow-lg"
-              >
-                {item.icon}
-              </button>
+              <div key={item.id} className="flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => openQuickLog()}
+                  aria-label="Quick Log Evidence"
+                  className="btn-brand flex h-10 w-10 items-center justify-center rounded-full shadow-lg"
+                >
+                  {item.icon}
+                </button>
+              </div>
             );
           }
 
@@ -74,7 +75,7 @@ export function MobileBottomBar({
               key={item.id}
               type="button"
               onClick={() => onSelectTab(item.id)}
-              className="flex flex-col items-center gap-0.5 rounded-xl px-2.5 py-1 text-[12px] font-semibold transition"
+              className="flex flex-col items-center gap-0.5 rounded-xl py-1 text-[11px] font-semibold transition"
               style={{
                 color: active ? 'var(--brand-soft-fg)' : 'var(--text-muted)',
               }}

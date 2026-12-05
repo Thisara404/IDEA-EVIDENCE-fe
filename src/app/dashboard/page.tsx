@@ -4,6 +4,8 @@ import { Archive, ArrowRight, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
+import { CoachMode } from '../../components/chat/chatCommands';
+import { HomeCoachComposer } from '../../components/chat/HomeCoachComposer';
 import { MarketingLanding } from '../../components/landing/MarketingLanding';
 import { useConfirm } from '../../components/ui/ConfirmModal';
 import { WorkspaceSkeleton } from '../../components/ui/Skeleton';
@@ -27,7 +29,6 @@ export default function DashboardPage() {
   const { showToast } = useToast();
   const router = useRouter();
 
-  const [ideaInput, setIdeaInput] = useState('');
   const [startingChat, setStartingChat] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -44,22 +45,46 @@ export default function DashboardPage() {
     }
   }, [authLoading, user, refreshProjects, refreshThreads]);
 
-  // If user came from landing page with a pending prompt, launch full-screen chat right away
+  // If user came from landing page with a pending prompt, launch chat right away
   useEffect(() => {
     if (loading || !user || typeof window === 'undefined') return;
-    const pending = sessionStorage.getItem('pending_idea_prompt');
-    if (pending) {
+    const rawPending = sessionStorage.getItem('pending_idea_prompt');
+    if (rawPending) {
       sessionStorage.removeItem('pending_idea_prompt');
-      launchChatFromPrompt(pending);
+      try {
+        const parsed = JSON.parse(rawPending);
+        if (parsed && typeof parsed.text === 'string') {
+          launchChatFromPrompt({
+            text: parsed.text,
+            mode: parsed.mode || 'Challenge',
+            mentionProjectId: parsed.mentionProjectId || null,
+          });
+          return;
+        }
+      } catch {
+        // backward compatible raw text prompt
+      }
+      launchChatFromPrompt({ text: rawPending, mode: 'Challenge', mentionProjectId: null });
     }
   }, [loading, user]);
 
-  const launchChatFromPrompt = async (promptText: string) => {
-    const clean = promptText.trim();
+  const launchChatFromPrompt = async ({
+    text,
+    mode = 'Challenge',
+    mentionProjectId = null,
+  }: {
+    text: string;
+    mode?: CoachMode;
+    mentionProjectId?: string | null;
+  }) => {
+    const clean = text.trim();
     if (!clean || startingChat) return;
     if (!user) {
       if (typeof window !== 'undefined') {
-        sessionStorage.setItem('pending_idea_prompt', clean);
+        sessionStorage.setItem(
+          'pending_idea_prompt',
+          JSON.stringify({ text: clean, mode, mentionProjectId }),
+        );
       }
       openAuthModal(
         'signup',
@@ -69,8 +94,11 @@ export default function DashboardPage() {
     }
     setStartingChat(true);
     try {
-      // A dashboard prompt is a new idea: start in discovery mode with no workspace attached.
-      const thread = await api.chat.createThread({ initialPrompt: clean });
+      const thread = await api.chat.createThread({
+        initialPrompt: clean,
+        mode,
+        mentionProjectId: mentionProjectId || undefined,
+      });
       await refreshThreads();
       setActiveThreadId(thread._id);
       router.push(`/chat/${thread._id}`);
@@ -78,11 +106,6 @@ export default function DashboardPage() {
       showToast(err.message || 'Could not start chat', 'risk');
       setStartingChat(false);
     }
-  };
-
-  const handleSubmitPrompt = (e: React.FormEvent) => {
-    e.preventDefault();
-    launchChatFromPrompt(ideaInput);
   };
 
   const handleArchiveProject = async (project: any) => {
@@ -107,73 +130,14 @@ export default function DashboardPage() {
     return <WorkspaceSkeleton />;
   }
 
-  const examples = [
-    {
-      label: 'Voice CRM for solo contractors',
-      seed: 'Voice CRM for solo electricians who lose quotes on WhatsApp',
-    },
-    {
-      label: 'Cold-brew refills',
-      seed: 'Weekly zero-waste cold brew bottle refill for apartment buildings',
-    },
-    {
-      label: 'Dental clinic inventory',
-      seed: 'Automated inventory tracker for small dental clinics',
-    },
-  ];
-
   const promptBox = (
-    <div>
-      <form
-        onSubmit={handleSubmitPrompt}
-        className="prism-card rounded-2xl p-2 transition focus-within:border-[var(--border-specular)] focus-within:shadow-[var(--card-hover-shadow)]"
-      >
-        <textarea
-          id="idea-prompt"
-          rows={3}
-          required
-          value={ideaInput}
-          onChange={(e) => setIdeaInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey && ideaInput.trim()) {
-              e.preventDefault();
-              launchChatFromPrompt(ideaInput);
-            }
-          }}
-          placeholder="Describe your idea in a sentence or two: who it's for and what it does…"
-          className="w-full resize-none bg-transparent px-3.5 pt-3 text-[15.5px] leading-relaxed text-pri placeholder:text-mut focus:outline-none"
-        />
-        <div className="flex items-center justify-between gap-3 px-2 pb-1 pt-1">
-          <span className="hidden text-[12.5px] text-mut sm:inline">
-            Press Enter to start · Shift + Enter for a new line
-          </span>
-          <button
-            type="submit"
-            disabled={startingChat || !ideaInput.trim()}
-            className="btn-brand ml-auto inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-[14px]"
-          >
-            <span>
-              {startingChat ? 'Opening…' : user ? 'Start new idea' : 'Score my idea'}
-            </span>
-            <ArrowRight className="h-4 w-4" />
-          </button>
-        </div>
-      </form>
-
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <span className="text-[13px] text-mut">Try an example:</span>
-        {examples.map((chip) => (
-          <button
-            key={chip.label}
-            type="button"
-            onClick={() => setIdeaInput(chip.seed)}
-            className="btn-ghost rounded-full px-3 py-1 text-[13px] text-sec"
-          >
-            {chip.label}
-          </button>
-        ))}
-      </div>
-    </div>
+    <HomeCoachComposer
+      isAuthenticated={Boolean(user)}
+      activeProjects={activeProjects}
+      starting={startingChat}
+      onStartChat={launchChatFromPrompt}
+      onRequestAuth={(reason) => openAuthModal('login', reason)}
+    />
   );
 
   if (!user) {

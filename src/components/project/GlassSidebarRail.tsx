@@ -134,7 +134,7 @@ export function GlassSidebarRail({
   return (
     <aside
       aria-label="Workspace sections"
-      className={`apple-glass-rail hidden lg:flex ${pinned ? 'is-pinned' : ''}`}
+      className={`apple-glass-rail h-[calc(100vh-92px)] justify-between ${pinned ? 'is-pinned' : ''}`}
     >
       <button
         type="button"
@@ -150,7 +150,7 @@ export function GlassSidebarRail({
         <span className="rail-label">{pinned ? 'Collapse' : 'Keep open'}</span>
       </button>
 
-      <nav className="scroll-none min-h-0 overflow-y-auto overflow-x-hidden">
+      <nav className="scroll-none min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
         {phases.map((ph) => (
           <div key={ph.label}>
             <div className="rail-phase-head">

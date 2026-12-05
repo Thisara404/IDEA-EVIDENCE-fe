@@ -227,8 +227,8 @@ export function ScorecardTab({
   return (
     <div className="grid gap-5 lg:grid-cols-12">
       {/* Left 8 columns: Comparison Line Graph + 5-Dimension 20-Parameter Accordion */}
-      <div className="space-y-5 lg:col-span-8">
-        <div className="prism-card rounded-3xl p-5 sm:p-6">
+      <div className="min-w-0 space-y-5 lg:col-span-8">
+        <div className="prism-card overflow-hidden rounded-3xl p-4 sm:p-6">
           <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold text-pri">
@@ -272,7 +272,7 @@ export function ScorecardTab({
             onSelectDimension={handleSelectDimensionFromChart}
           />
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-def pt-4">
+          <div className="mt-4 flex flex-col gap-2.5 border-t border-def pt-4 sm:flex-row sm:items-center sm:justify-between">
             <span className="text-[13px] font-medium text-sec">
               Compare with a well-known startup
             </span>
@@ -281,6 +281,7 @@ export function ScorecardTab({
               onChange={(v) =>
                 setBenchmarkId(v as 'none' | 'airbnb' | 'uber' | 'canva')
               }
+              className="grid w-full grid-cols-2 sm:inline-flex sm:w-auto"
               options={BENCHMARK_OPTIONS}
             />
           </div>
@@ -303,33 +304,33 @@ export function ScorecardTab({
                 <button
                   type="button"
                   onClick={() => toggleDim(dim.key)}
-                  className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left transition hover:bg-white/[0.02]"
+                  className="flex w-full items-start justify-between gap-2.5 px-3.5 py-3.5 text-left transition hover:bg-white/[0.02] sm:items-center sm:gap-3 sm:px-5 sm:py-4"
                 >
-                  <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex min-w-0 items-start gap-2.5 sm:items-center sm:gap-3">
                     {isOpen ? (
-                      <ChevronDown className="h-4 w-4 shrink-0 text-mut" />
+                      <ChevronDown className="mt-0.5 h-4 w-4 shrink-0 text-mut sm:mt-0" />
                     ) : (
-                      <ChevronRight className="h-4 w-4 shrink-0 text-mut" />
+                      <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-mut sm:mt-0" />
                     )}
                     <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-sm font-semibold text-pri">
+                      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                        <h3 className="text-[13.5px] font-semibold leading-snug text-pri sm:text-sm">
                           {dim.name}
                         </h3>
                         {unverifiedCount > 0 && (
-                          <span className="pill-unverified rounded-full px-2 py-0.5 text-[12px] font-semibold">
+                          <span className="pill-unverified rounded-full px-2 py-0.5 text-[11.5px] font-semibold sm:text-[12px]">
                             {unverifiedCount} unverified
                           </span>
                         )}
                       </div>
-                      <p className="mt-0.5 truncate text-xs text-sec">
+                      <p className="mt-0.5 line-clamp-1 text-xs text-sec">
                         {dim.objective}
                       </p>
                     </div>
                   </div>
 
-                  <div className="shrink-0 text-right">
-                    <span className="tabular-nums text-sm font-bold text-pri">
+                  <div className="shrink-0 pt-0.5 text-right sm:pt-0">
+                    <span className="tabular-nums whitespace-nowrap text-xs font-bold text-pri sm:text-sm">
                       {dim.score} / {dim.max} pts
                     </span>
                   </div>
@@ -376,7 +377,7 @@ export function ScorecardTab({
                           </div>
 
                           <div className="flex flex-wrap items-center gap-2">
-                            <div className="flex items-center gap-1">
+                            <div className="flex flex-wrap items-center gap-1">
                               {Array.from(
                                 { length: p.max + 1 },
                                 (_, num) => num,
@@ -441,7 +442,7 @@ export function ScorecardTab({
       </div>
 
       {/* Right 4 columns: Sticky Verdict Ring + 5-Pillar Bars + Highest-Leverage Booster */}
-      <div className="space-y-5 lg:col-span-4">
+      <div className="min-w-0 space-y-5 lg:col-span-4">
         <div className="lg:sticky lg:top-20 space-y-5">
           {/* Score Ring Card */}
           <div className="prism-card rounded-3xl p-6">

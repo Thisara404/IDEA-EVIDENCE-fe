@@ -40,7 +40,7 @@ function SettingsContent() {
             className="mb-1 inline-flex items-center gap-1.5 text-xs font-medium text-mut transition hover:text-pri"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Back to Dashboard</span>
+            <span>Back to Home</span>
           </Link>
           <h1 className="text-lg font-semibold tracking-tight text-pri sm:text-xl">
             Profile, Archived Workspaces &amp; Settings
