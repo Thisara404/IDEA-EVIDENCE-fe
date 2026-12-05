@@ -885,5 +885,11 @@ textarea.input-field {
   textarea {
     font-size: 16px;
   }
+
+  .score-pill {
+    height: 36px;
+    min-width: 36px;
+    padding: 0 10px;
+  }
 }
 

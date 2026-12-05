@@ -177,6 +177,13 @@ export function AiCoachDrawer() {
         ? `> ${quotedItem.text.replace(/\s+/g, ' ').slice(0, 260)}\n\n${clean}`
         : clean;
 
+    const prevThread = currentThread;
+    const optimisticMsg = {
+      id: `opt-${Date.now()}`,
+      role: 'user',
+      text: payloadText,
+    };
+
     if (!textOverride) {
       setInputText('');
       setQuotedItem(null);
@@ -184,23 +191,41 @@ export function AiCoachDrawer() {
     setActiveMenu(null);
     setInlineTrigger({ type: null, query: '', start: 0, end: 0 });
     setSending(true);
+    setCurrentThread((prev: any) =>
+      prev
+        ? { ...prev, messages: [...(prev.messages || []), optimisticMsg] }
+        : {
+            _id: 'optimistic-drawer',
+            title: clean.slice(0, 48),
+            mode,
+            mentionProjectId: mentionId || null,
+            messages: [optimisticMsg],
+          },
+    );
+
     try {
-      let threadId = currentThread?._id;
-      if (!threadId) {
-        const created = await api.chat.createThread({
+      let updated: any;
+      if (
+        !prevThread?._id ||
+        String(prevThread._id).startsWith('optimistic-')
+      ) {
+        updated = await api.chat.createThread({
+          initialPrompt: payloadText,
           mentionProjectId: mentionId || undefined,
           mode,
         });
-        threadId = created._id;
+      } else {
+        updated = await api.chat.sendMessage(prevThread._id, {
+          text: payloadText,
+          mode,
+        });
       }
-      const updated = await api.chat.sendMessage(threadId, {
-        text: payloadText,
-        mode,
-      });
       setCurrentThread(updated);
       setActiveThreadId(updated._id);
-      await refreshThreads();
+      void refreshThreads();
     } catch (err: any) {
+      setCurrentThread(prevThread);
+      if (!textOverride) setInputText(clean);
       showToast(err.message || 'Could not send message', 'risk');
     } finally {
       setSending(false);
