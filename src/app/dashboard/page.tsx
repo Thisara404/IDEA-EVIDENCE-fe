@@ -22,7 +22,6 @@ export default function DashboardPage() {
   const { user, loading: authLoading } = useAuth();
   const {
     activeProjects,
-    activeProjectId,
     setActiveProjectId,
     refreshProjects,
     refreshThreads,
@@ -76,10 +75,8 @@ export default function DashboardPage() {
     }
     setStartingChat(true);
     try {
-      const thread = await api.chat.createThread({
-        initialPrompt: clean,
-        mentionProjectId: activeProjectId || undefined,
-      });
+      // A dashboard prompt is a new idea: start in discovery mode with no workspace attached.
+      const thread = await api.chat.createThread({ initialPrompt: clean });
       await refreshThreads();
       setActiveThreadId(thread._id);
       router.push(`/chat/${thread._id}`);

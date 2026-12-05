@@ -2,6 +2,30 @@
 
 All notable changes to the Next.js frontend (`/frontend`) are documented in this file.
 
+## [0.4.0] - 2026-12-05 — Coach Agent UI
+
+### Added
+- **Multi-card coach replies** (`ChatMessageBubble`): renders `cards[]`, and still renders the legacy single `card`.
+  - Each card has its own applying state.
+  - Apply buttons: Add to Risk Board, Create Experiment, Update Brief, Log Evidence.
+  - Script cards copy to the clipboard. Assessment cards open `/assessment` seeded with the agent's idea summary.
+- **Tool-trace chips** show what the coach read or drafted (one chip per tool). An **Offline coach** badge appears when the deterministic fallback answered.
+- **Workspace picker** (`FullChatView`, `AiCoachDrawer`): the pill is always visible. A new **No workspace · new idea** option detaches the workspace.
+
+### Changed
+- Card apply now calls `api.chat.applyCard(threadId, messageId, cardId)`, which runs the write on the server. The browser no longer makes the write calls itself.
+- After apply, the UI refreshes projects and calls `notifyWorkspaceChanged()`.
+- The chat shows and sends only the workspace actually attached to the thread. It no longer falls back to the active or first workspace.
+- Dashboard idea prompts start a discovery chat with no workspace attached.
+- The drawer's Audit and Outreach DM quick actions appear only when a workspace is attached.
+- Message text and card bodies keep line breaks (`whitespace-pre-wrap`).
+- `api.chat.updateThread` accepts `mentionProjectId: string | null`.
+
+### Removed
+- `api.chat.markCardApplied`.
+
+---
+
 ## [0.3.0] - 2026-12-03 — Obsidian Prism Full Refactor (Pass 1–3)
 
 ### Added

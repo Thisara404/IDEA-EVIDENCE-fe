@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, Check, Trash2 } from 'lucide-react';
+import { ArrowRight, Check, CloudOff, Trash2, Wrench } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import React, { useState } from 'react';
 import { useAppShell } from '../../context/AppShellContext';
@@ -14,16 +14,77 @@ interface ChatMessageBubbleProps {
   onBeforeNavigate?: () => void;
 }
 
+/** Card types the backend executes on approval (POST .../cards/:cardId/apply). */
+const APPLY_LABELS: Record<string, { idle: string; done: string; toast: string }> = {
+  risk: { idle: 'Add to Risk Board', done: 'Added to Risk Board', toast: 'Assumption added to Risk Board' },
+  experiment: { idle: 'Create Experiment', done: 'Experiment created', toast: 'Experiment added to workspace' },
+  brief: { idle: 'Update Brief', done: 'Brief updated', toast: 'Idea brief updated' },
+  evidence: { idle: 'Log Evidence', done: 'Evidence logged', toast: 'Evidence logged to the vault' },
+};
+
+const TOOL_LABELS: Record<string, string> = {
+  list_workspaces: 'Listed workspaces',
+  get_workspace_overview: 'Read workspace',
+  list_hypotheses: 'Read risk board',
+  list_experiments: 'Read experiments',
+  list_evidence: 'Read evidence vault',
+  get_scorecard: 'Read scorecard',
+  evaluate_hypothesis: 'Evaluated evidence',
+  propose_hypothesis: 'Drafted assumption',
+  propose_experiment: 'Drafted experiment',
+  propose_brief_update: 'Drafted brief update',
+  propose_evidence: 'Drafted evidence',
+  draft_outreach_script: 'Drafted script',
+  propose_idea_assessment: 'Suggested assessment',
+};
+
+/**
+ * One chip per tool, in first-use order. A tool counts as failed only if no call to it
+ * succeeded (the agent often retries after a validation error, e.g. an ungrounded quote).
+ */
+function collapseToolTrace(trace: any[]): { name: string; ok: boolean; summary?: string }[] {
+  const byName = new Map<string, { name: string; ok: boolean; summary?: string }>();
+  for (const t of trace) {
+    if (!t?.name) continue;
+    const prev = byName.get(t.name);
+    if (!prev) {
+      byName.set(t.name, { name: t.name, ok: Boolean(t.ok), summary: t.summary });
+    } else if (t.ok && !prev.ok) {
+      byName.set(t.name, { name: t.name, ok: true, summary: t.summary });
+    }
+  }
+  return Array.from(byName.values());
+}
+
+/** Server stores `result` as an object ({ kind, ...ids }); only evidence needs a note. */
+function appliedNote(card: any): string | null {
+  const r = card?.result;
+  if (!r || typeof r !== 'object') return null;
+  if (r.kind === 'evidence') {
+    return r.verified
+      ? 'Counted as verified real-world evidence.'
+      : 'Logged as unverified; it will not count toward marking a hypothesis Supported.';
+  }
+  return null;
+}
+
+/** New messages carry `cards[]`; older ones a single `card` addressed by the id "legacy". */
+function messageCards(message: any): any[] {
+  if (Array.isArray(message?.cards) && message.cards.length > 0) return message.cards;
+  if (message?.card) return [{ ...message.card, id: message.card.id || 'legacy' }];
+  return [];
+}
+
 export function ChatMessageBubble({
   message,
   thread,
   onThreadUpdated,
   onBeforeNavigate,
 }: ChatMessageBubbleProps) {
-  const { activeProjectId, refreshProjects, refreshThreads } = useAppShell();
+  const { refreshProjects, refreshThreads, notifyWorkspaceChanged } = useAppShell();
   const { showToast } = useToast();
   const router = useRouter();
-  const [applying, setApplying] = useState(false);
+  const [applyingCardId, setApplyingCardId] = useState<string | null>(null);
   const [deletingMsg, setDeletingMsg] = useState(false);
 
   const handleDeleteMessage = async () => {
@@ -54,22 +115,24 @@ export function ChatMessageBubble({
         >
           <Trash2 className="h-3.5 w-3.5" />
         </button>
-        <div className="btn-brand max-w-[82%] rounded-2xl rounded-br-sm px-4 py-2.5 text-[13.5px] leading-relaxed">
+        <div className="btn-brand max-w-[82%] whitespace-pre-wrap rounded-2xl rounded-br-sm px-4 py-2.5 text-[13.5px] leading-relaxed">
           {message.text}
         </div>
       </div>
     );
   }
 
-  const card = message.card;
-  const targetProjId = thread?.mentionProjectId || activeProjectId;
+  const cards = messageCards(message);
+  const toolTrace = collapseToolTrace(Array.isArray(message.toolTrace) ? message.toolTrace : []);
+  const isFallback = message.provider === 'deterministic_fallback';
 
-  const handleCardAction = async () => {
-    if (!card || applying) return;
+  const handleCardAction = async (card: any) => {
+    if (!card || applyingCardId) return;
 
     if (card.type === 'survey') {
       if (onBeforeNavigate) onBeforeNavigate();
-      const seed = encodeURIComponent(thread?.ideaSeed || thread?.title || '');
+      const seedSource = card.payload?.ideaSummary || thread?.ideaSeed || thread?.title || '';
+      const seed = encodeURIComponent(seedSource);
       router.push(`/assessment?new=1${seed ? `&seed=${seed}` : ''}`);
       return;
     }
@@ -79,54 +142,26 @@ export function ChatMessageBubble({
         await navigator.clipboard.writeText(card.body || '');
         showToast('Outreach script copied to clipboard', 'verified');
       } catch {
-        showToast('Ready to copy outreach script', 'brand');
+        showToast('Could not access the clipboard; select the text to copy', 'unverified');
       }
       return;
     }
 
-    if (!targetProjId) {
-      showToast('Create or open a workspace first', 'unverified');
-      return;
-    }
+    if (!APPLY_LABELS[card.type] || card.applied || !thread?._id || !message?.id) return;
 
-    setApplying(true);
+    setApplyingCardId(card.id);
     try {
-      if (card.type === 'risk') {
-        await api.hypotheses.create(targetProjId, {
-          statement: card.body,
-          dimension: card.payload?.dimension || 'desirability',
-          impact: card.payload?.impact || 'high',
-          uncertainty: card.payload?.uncertainty || 'high',
-          origin: 'ai_suggested',
-        });
-        showToast('Added assumption to Risk Board', 'verified');
-      } else if (card.type === 'experiment') {
-        let hypId = card.payload?.hypothesisId;
-        if (!hypId) {
-          const hyps = await api.hypotheses.list(targetProjId);
-          hypId = hyps?.[0]?._id;
-        }
-        if (!hypId) {
-          showToast('Add a hypothesis in your workspace first', 'unverified');
-          setApplying(false);
-          return;
-        }
-        await api.experiments.create(targetProjId, {
-          hypothesisIds: [hypId],
-          templateSlug: card.payload?.templateSlug || 'customer_interview',
-          title: card.payload?.title || card.title,
-          objective: card.body,
-        });
-        showToast('Experiment added to Workspace', 'verified');
-      }
-
-      const updated = await api.chat.markCardApplied(thread._id, message.id);
-      onThreadUpdated(updated);
+      // The server re-reads the card's stored payload, verifies workspace ownership,
+      // executes the write once, and returns the updated thread.
+      const res = await api.chat.applyCard(thread._id, message.id, card.id);
+      if (res?.thread) onThreadUpdated(res.thread);
+      showToast(APPLY_LABELS[card.type].toast, 'verified');
+      notifyWorkspaceChanged();
       await refreshProjects();
     } catch (err: any) {
-      showToast(err.message || 'Could not apply action', 'risk');
+      showToast(err.message || 'Could not apply this suggestion', 'risk');
     } finally {
-      setApplying(false);
+      setApplyingCardId(null);
     }
   };
 
@@ -139,6 +174,15 @@ export function ChatMessageBubble({
           </span>
           {message.contextUsed && (
             <span className="text-mut">Using {message.contextUsed}</span>
+          )}
+          {isFallback && (
+            <span
+              className="pill-unverified inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-semibold"
+              title="The AI agent was unavailable, so a basic offline coach answered."
+            >
+              <CloudOff className="h-3 w-3" />
+              Offline coach
+            </span>
           )}
         </div>
         <button
@@ -153,67 +197,88 @@ export function ChatMessageBubble({
         </button>
       </div>
 
-      <div className="subtle-bg rounded-2xl rounded-tl-sm border border-def p-4 text-[13.5px] leading-relaxed text-pri sm:p-5 sm:text-sm">
+      {toolTrace.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+          <Wrench className="h-3 w-3 text-mut" aria-hidden />
+          {toolTrace.map((t) => (
+            <span
+              key={t.name}
+              title={t.summary || t.name}
+              className={`${t.ok ? 'pill-neutral' : 'pill-risk'} rounded-md px-1.5 py-0.5`}
+            >
+              {TOOL_LABELS[t.name] || t.name}
+            </span>
+          ))}
+        </div>
+      )}
+
+      <div className="subtle-bg whitespace-pre-wrap rounded-2xl rounded-tl-sm border border-def p-4 text-[13.5px] leading-relaxed text-pri sm:p-5 sm:text-sm">
         {message.text}
       </div>
 
-      {card && (
-        <div
-          className={`rounded-2xl p-4 transition ${
-            card.applied ? 'pill-verified' : 'prism-card'
-          }`}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-pri">{card.title}</span>
-            {card.meta && (
-              <span className="mono text-[10px] text-mut">{card.meta}</span>
+      {cards.map((card) => {
+        const applyLabels = APPLY_LABELS[card.type];
+        const isApplying = applyingCardId === card.id;
+        return (
+          <div
+            key={card.id || card.title}
+            className={`rounded-2xl p-4 transition ${
+              card.applied ? 'pill-verified' : 'prism-card'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-pri">{card.title}</span>
+              {card.meta && (
+                <span className="mono text-right text-[10px] text-mut">{card.meta}</span>
+              )}
+            </div>
+            <p className="mt-1.5 whitespace-pre-wrap text-xs leading-relaxed text-sec">
+              {card.body}
+            </p>
+            {card.applied && appliedNote(card) && (
+              <p className="mt-1.5 text-[11px] text-mut">{appliedNote(card)}</p>
             )}
+            <div className="mt-3">
+              {card.type === 'survey' ? (
+                <button
+                  type="button"
+                  onClick={() => handleCardAction(card)}
+                  className="btn-brand inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
+                >
+                  <span>Continue to Assessment Page</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              ) : card.type === 'script' ? (
+                <button
+                  type="button"
+                  onClick={() => handleCardAction(card)}
+                  className="btn-brand rounded-xl px-3 py-1.5 text-xs font-semibold"
+                >
+                  Copy Outreach Script
+                </button>
+              ) : applyLabels ? (
+                <button
+                  type="button"
+                  disabled={Boolean(card.applied) || Boolean(applyingCardId)}
+                  onClick={() => handleCardAction(card)}
+                  className={`${
+                    card.applied ? 'pill-verified cursor-default' : 'btn-brand'
+                  } inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold disabled:opacity-70`}
+                >
+                  {card.applied && <Check className="h-3.5 w-3.5" />}
+                  <span>
+                    {card.applied
+                      ? applyLabels.done
+                      : isApplying
+                        ? 'Applying...'
+                        : applyLabels.idle}
+                  </span>
+                </button>
+              ) : null}
+            </div>
           </div>
-          <p className="mt-1.5 text-xs leading-relaxed text-sec">{card.body}</p>
-          <div className="mt-3">
-            {card.type === 'survey' ? (
-              <button
-                type="button"
-                onClick={handleCardAction}
-                className="btn-brand inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
-              >
-                <span>Continue to Assessment Page</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </button>
-            ) : card.type === 'script' ? (
-              <button
-                type="button"
-                onClick={handleCardAction}
-                className="btn-brand rounded-xl px-3 py-1.5 text-xs font-semibold"
-              >
-                Copy Outreach Script
-              </button>
-            ) : (
-              <button
-                type="button"
-                disabled={Boolean(card.applied) || applying}
-                onClick={handleCardAction}
-                className={`${
-                  card.applied
-                    ? 'pill-verified cursor-default'
-                    : 'btn-brand'
-                } inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold`}
-              >
-                {card.applied && <Check className="h-3.5 w-3.5" />}
-                <span>
-                  {card.applied
-                    ? 'Applied'
-                    : applying
-                      ? 'Applying...'
-                      : card.type === 'risk'
-                        ? 'Add to Risk Board'
-                        : 'Create Experiment'}
-                </span>
-              </button>
-            )}
-          </div>
-        </div>
-      )}
+        );
+      })}
     </div>
   );
 }

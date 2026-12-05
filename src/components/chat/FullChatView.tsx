@@ -105,10 +105,16 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
     }
   }, [currentThread?.messages?.length, sending]);
 
-  const mentionedProject =
-    activeProjects.find((p) => p._id === currentThread?.mentionProjectId) ||
-    activeProjects.find((p) => p._id === activeProjectId) ||
-    activeProjects[0];
+  // The coach only sees the workspace actually attached to this thread (no silent fallback).
+  const mentionId: string | null = currentThread?.mentionProjectId || null;
+  const mentionedProject = mentionId
+    ? activeProjects.find((p) => p._id === mentionId)
+    : undefined;
+  const mentionLabel = mentionedProject
+    ? `@${getProjectShortName(mentionedProject.title)}`
+    : mentionId
+      ? '@Archived workspace'
+      : '@ No workspace';
 
   const handleNewChat = async () => {
     const created = await api.chat.createThread({
@@ -140,7 +146,6 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
       const updated = await api.chat.sendMessage(currentThread._id, {
         text: clean,
         mode,
-        mentionProjectId: mentionedProject?._id,
       });
       setCurrentThread(updated);
       await refreshThreads();
@@ -151,14 +156,19 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
     }
   };
 
-  const handleSelectMention = async (projId: string) => {
+  /** `null` detaches the workspace so the coach switches to new-idea discovery. */
+  const handleSelectMention = async (projId: string | null) => {
     setMentionPickerOpen(false);
     if (!currentThread) return;
-    const updated = await api.chat.updateThread(currentThread._id, {
-      mentionProjectId: projId,
-    });
-    setCurrentThread(updated);
-    await refreshThreads();
+    try {
+      const updated = await api.chat.updateThread(currentThread._id, {
+        mentionProjectId: projId,
+      });
+      setCurrentThread(updated);
+      await refreshThreads();
+    } catch (err: any) {
+      showToast(err.message || 'Could not change the attached workspace', 'risk');
+    }
   };
 
   const handleMinimizeToCorner = () => {
@@ -472,8 +482,18 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
             {mentionPickerOpen && (
               <div className="prism-select-menu animate-in absolute bottom-full left-0 z-50 mb-2 w-72 space-y-1 rounded-2xl p-2">
                 <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-mut">
-                  Mention a Workspace
+                  Coach Context
                 </div>
+                <button
+                  type="button"
+                  onClick={() => handleSelectMention(null)}
+                  className={`prism-select-option flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-xs ${
+                    !mentionId ? 'is-selected' : ''
+                  }`}
+                >
+                  <span className="font-semibold">No workspace</span>
+                  <span className="text-[10px] text-mut">new idea</span>
+                </button>
                 {activeProjects.length === 0 ? (
                   <div className="px-2.5 py-2 text-xs text-mut">
                     No active workspaces yet
@@ -510,16 +530,17 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
             >
               <div className="flex flex-wrap items-center justify-between gap-2 px-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  {mentionedProject && (
-                    <button
-                      type="button"
-                      onClick={() => setMentionPickerOpen((prev) => !prev)}
-                      className="pill-brand inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition hover:opacity-90"
-                    >
-                      <span>@{getProjectShortName(mentionedProject.title)}</span>
-                      <ChevronDown className="h-3 w-3" />
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => setMentionPickerOpen((prev) => !prev)}
+                    title="Choose which workspace the coach can read"
+                    className={`${
+                      mentionId ? 'pill-brand' : 'pill-neutral'
+                    } inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition hover:opacity-90`}
+                  >
+                    <span>{mentionLabel}</span>
+                    <ChevronDown className="h-3 w-3" />
+                  </button>
 
                   <SegmentedControl
                     value={mode}

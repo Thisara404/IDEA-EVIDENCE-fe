@@ -185,7 +185,8 @@ export const api = {
       threadId: string,
       data: {
         title?: string;
-        mentionProjectId?: string;
+        /** `null` detaches the workspace (new-idea discovery). */
+        mentionProjectId?: string | null;
         mode?: 'Challenge' | 'Script' | 'Synthesize';
         isPinned?: boolean;
         isArchived?: boolean;
@@ -207,10 +208,12 @@ export const api = {
         method: 'POST',
         body: JSON.stringify(data),
       }),
-    markCardApplied: (threadId: string, messageId: string) =>
-      apiRequest(`/chat/threads/${threadId}/cards/${messageId}/apply`, {
-        method: 'PATCH',
-      }),
+    /** Executes a coach approval card server-side from its stored payload (one-time). */
+    applyCard: (threadId: string, messageId: string, cardId: string) =>
+      apiRequest(
+        `/chat/threads/${threadId}/messages/${messageId}/cards/${encodeURIComponent(cardId)}/apply`,
+        { method: 'POST' },
+      ),
     deleteMessage: (threadId: string, messageId: string) =>
       apiRequest(`/chat/threads/${threadId}/messages/${messageId}`, {
         method: 'DELETE',
