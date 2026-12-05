@@ -1,0 +1,42 @@
+name: idea-evidence-fe
+
+services:
+  idea_evidence_fe:
+    image: ${FE_IMAGE:-ghcr.io/thisara404/idea-evidence-fe:latest}
+    pull_policy: always
+    container_name: idea_evidence_fe
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+    ports:
+      - '127.0.0.1:${FE_PORT:-3100}:3000'
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    mem_limit: 512m
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+    networks:
+      - idea_evidence_fe_net
+
+networks:
+  idea_evidence_fe_net:
+    name: idea_evidence_fe_net
+    driver: bridge
