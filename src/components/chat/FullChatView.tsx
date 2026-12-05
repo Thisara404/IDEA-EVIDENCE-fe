@@ -25,6 +25,7 @@ import { WorkspaceSkeleton } from '../ui/Skeleton';
 import { useToast } from '../ui/ToastProvider';
 import { ChatMessageBubble } from './ChatMessageBubble';
 import { ChatSidebarRail } from './ChatSidebarRail';
+import { IdeaStoryProgress } from './IdeaStoryProgress';
 
 type CoachMode = 'Challenge' | 'Script' | 'Synthesize';
 
@@ -431,9 +432,10 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
                   What are we validating today?
                 </h2>
                 <p className="mx-auto max-w-md text-xs text-sec sm:text-sm">
-                  Chat naturally about a brand-new startup idea, or tag an
-                  existing workspace with <strong>@</strong> to audit risks and
-                  draft outreach.
+                  Tell me about your idea: the whole story or just a spark. I
+                  will ask about what is missing, score it with CLARITY-X, and
+                  set up your workspace. Or pick an existing workspace with{' '}
+                  <strong>@</strong> to audit risks and draft outreach.
                 </p>
               </div>
             ) : (
@@ -523,6 +525,8 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
                 )}
               </div>
             )}
+
+            {!mentionId && <IdeaStoryProgress ideaDraft={currentThread?.ideaDraft} />}
 
             <form
               onSubmit={handleSend}

@@ -2,6 +2,32 @@
 
 All notable changes to the Next.js frontend (`/frontend`) are documented in this file.
 
+## [0.5.0] - 2026-12-05 — Idea Story in Chat
+
+### Added
+- **`IdeaStoryProgress`**: appears above the composer in chats with no workspace attached.
+  - Shows "Idea story · X/8", a progress bar and a chip for each required fact.
+  - Shows the latest CLARITY-X score once the idea has been scored. Hidden after the workspace is created.
+  - The `AiCoachDrawer` uses a compact version.
+- **Workspace card** (`ChatMessageBubble`): shows CLARITY-X % and verdict, dimension bars (`DimensionBars`), and a **Create Workspace** button.
+  - Clicking it creates the workspace on the server, selects it, refreshes threads, shows "Workspace created · N% verdict", and opens `/dashboard`.
+  - Once applied, the card shows **Workspace created · Open**, which links to the project.
+- Tool chips for the story tools: "Updated idea story" and "Scored idea".
+
+### Changed
+- Empty-state copy in the full chat and drawer explains that the coach will interview the founder when no workspace is attached.
+
+---
+
+## [0.4.1] - 2026-12-05 — Security: Google Sign-In & Admin Page
+
+### Security
+- Removed the demo "Continue with Google" chooser (`AuthModal`). It sent a typed email to the server instead of a Google token. The Google button now appears only when `NEXT_PUBLIC_GOOGLE_CLIENT_ID` is set.
+- `api.auth.googleLogin` now takes only `{ idToken }`.
+- `/admin/methodology` shows an "Admin access required" screen to non-admins and no longer loads the cross-user tracker for them. Load and trigger errors now show a toast instead of failing unhandled.
+
+---
+
 ## [0.4.0] - 2026-12-05 — Coach Agent UI
 
 ### Added

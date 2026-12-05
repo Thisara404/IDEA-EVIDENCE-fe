@@ -11,6 +11,7 @@ import { SegmentedControl } from '../ui/SegmentedControl';
 import { SlideOverDrawer } from '../ui/SlideOverDrawer';
 import { useToast } from '../ui/ToastProvider';
 import { ChatMessageBubble } from './ChatMessageBubble';
+import { IdeaStoryProgress } from './IdeaStoryProgress';
 
 type CoachMode = 'Challenge' | 'Script' | 'Synthesize';
 
@@ -199,8 +200,9 @@ export function AiCoachDrawer() {
         >
           {(currentThread?.messages || []).length === 0 ? (
             <div className="subtle-bg rounded-2xl border border-def p-5 text-center text-xs text-sec">
-              Ask your validation coach to challenge assumptions, write
-              non-leading outreach scripts, or design your next test.
+              {mentionId
+                ? 'Ask your validation coach to challenge assumptions, write non-leading outreach scripts, or design your next test.'
+                : 'Tell me about your new idea. I will ask about what is missing, score it with CLARITY-X, and set up your workspace.'}
             </div>
           ) : (
             currentThread.messages.map((m: any) => (
@@ -276,6 +278,8 @@ export function AiCoachDrawer() {
               })}
             </div>
           )}
+
+          {!mentionId && <IdeaStoryProgress ideaDraft={currentThread?.ideaDraft} compact />}
 
           {mentionedShort && (
           <div className="flex flex-wrap gap-1.5">

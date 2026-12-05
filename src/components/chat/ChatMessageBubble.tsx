@@ -20,6 +20,7 @@ const APPLY_LABELS: Record<string, { idle: string; done: string; toast: string }
   experiment: { idle: 'Create Experiment', done: 'Experiment created', toast: 'Experiment added to workspace' },
   brief: { idle: 'Update Brief', done: 'Brief updated', toast: 'Idea brief updated' },
   evidence: { idle: 'Log Evidence', done: 'Evidence logged', toast: 'Evidence logged to the vault' },
+  workspace: { idle: 'Create Workspace', done: 'Workspace created', toast: 'Workspace created' },
 };
 
 const TOOL_LABELS: Record<string, string> = {
@@ -36,7 +37,35 @@ const TOOL_LABELS: Record<string, string> = {
   propose_evidence: 'Drafted evidence',
   draft_outreach_script: 'Drafted script',
   propose_idea_assessment: 'Suggested assessment',
+  record_idea_facts: 'Updated idea story',
+  score_idea_and_propose_workspace: 'Scored idea',
 };
+
+/** Five CLARITY-X dimension bars for a scored-idea (workspace) card. */
+function DimensionBars({ dimensions }: { dimensions: any[] }) {
+  if (!Array.isArray(dimensions) || dimensions.length === 0) return null;
+  return (
+    <div className="mt-2.5 grid gap-1.5 sm:grid-cols-2">
+      {dimensions.map((d) => {
+        const pct = d.max ? Math.round((d.score / d.max) * 100) : 0;
+        return (
+          <div key={d.key} className="flex items-center gap-2 text-[10px]">
+            <span className="w-20 shrink-0 truncate text-sec">{d.short}</span>
+            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--border-default)]">
+              <div
+                className="h-full rounded-full"
+                style={{ width: `${pct}%`, backgroundColor: 'var(--brand-solid)' }}
+              />
+            </div>
+            <span className="mono w-10 shrink-0 text-right tabular-nums text-mut">
+              {d.score}/{d.max}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 /**
  * One chip per tool, in first-use order. A tool counts as failed only if no call to it
@@ -81,7 +110,8 @@ export function ChatMessageBubble({
   onThreadUpdated,
   onBeforeNavigate,
 }: ChatMessageBubbleProps) {
-  const { refreshProjects, refreshThreads, notifyWorkspaceChanged } = useAppShell();
+  const { refreshProjects, refreshThreads, notifyWorkspaceChanged, setActiveProjectId } =
+    useAppShell();
   const { showToast } = useToast();
   const router = useRouter();
   const [applyingCardId, setApplyingCardId] = useState<string | null>(null);
@@ -155,9 +185,21 @@ export function ChatMessageBubble({
       // executes the write once, and returns the updated thread.
       const res = await api.chat.applyCard(thread._id, message.id, card.id);
       if (res?.thread) onThreadUpdated(res.thread);
-      showToast(APPLY_LABELS[card.type].toast, 'verified');
       notifyWorkspaceChanged();
       await refreshProjects();
+      if (card.type === 'workspace' && res?.result?.projectId) {
+        // The scored idea is now a workspace: make it active and land on the dashboard.
+        setActiveProjectId(res.result.projectId);
+        void refreshThreads();
+        showToast(
+          `Workspace created · ${res.result.scorePercent}% ${res.result.verdict || ''}`.trim(),
+          'verified',
+        );
+        if (onBeforeNavigate) onBeforeNavigate();
+        router.push('/dashboard');
+        return;
+      }
+      showToast(APPLY_LABELS[card.type].toast, 'verified');
     } catch (err: any) {
       showToast(err.message || 'Could not apply this suggestion', 'risk');
     } finally {
@@ -235,6 +277,7 @@ export function ChatMessageBubble({
             <p className="mt-1.5 whitespace-pre-wrap text-xs leading-relaxed text-sec">
               {card.body}
             </p>
+            {card.type === 'workspace' && <DimensionBars dimensions={card.payload?.dimensions} />}
             {card.applied && appliedNote(card) && (
               <p className="mt-1.5 text-[11px] text-mut">{appliedNote(card)}</p>
             )}
@@ -255,6 +298,19 @@ export function ChatMessageBubble({
                   className="btn-brand rounded-xl px-3 py-1.5 text-xs font-semibold"
                 >
                   Copy Outreach Script
+                </button>
+              ) : card.type === 'workspace' && card.applied && card.result?.projectId ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (onBeforeNavigate) onBeforeNavigate();
+                    router.push(`/projects/${card.result.projectId}`);
+                  }}
+                  className="pill-verified inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold"
+                >
+                  <Check className="h-3.5 w-3.5" />
+                  <span>Workspace created · Open</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
                 </button>
               ) : applyLabels ? (
                 <button

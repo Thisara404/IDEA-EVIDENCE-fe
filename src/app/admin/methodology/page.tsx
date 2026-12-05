@@ -1,6 +1,6 @@
 'use client';
 
-import { Mail, Send, Upload } from 'lucide-react';
+import { Lock, Mail, Send, Upload } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
 import { WorkspaceSkeleton } from '../../../components/ui/Skeleton';
@@ -21,6 +21,8 @@ export default function MethodologyAdminPage() {
   const [loading, setLoading] = useState(true);
   const [researchJsonInput, setResearchJsonInput] = useState('');
   const [triggeringEmails, setTriggeringEmails] = useState(false);
+  // The server enforces this too (AdminGuard); the check here only avoids doomed requests.
+  const isAdmin = user?.role === 'admin';
 
   const loadData = async () => {
     setLoading(true);
@@ -33,6 +35,8 @@ export default function MethodologyAdminPage() {
       setFrameworks(fws);
       setTemplates(tmpls);
       setTrackerData(tracker);
+    } catch (err: any) {
+      showToast(err.message || 'Could not load admin data', 'risk');
     } finally {
       setLoading(false);
     }
@@ -42,11 +46,13 @@ export default function MethodologyAdminPage() {
     if (!authLoading) {
       if (!user) {
         router.push('/login');
-      } else {
+      } else if (isAdmin) {
         loadData();
+      } else {
+        setLoading(false);
       }
     }
-  }, [authLoading, user]);
+  }, [authLoading, user, isAdmin]);
 
   const handleTriggerDropoffEmails = async () => {
     setTriggeringEmails(true);
@@ -57,6 +63,8 @@ export default function MethodologyAdminPage() {
         'verified',
       );
       await loadData();
+    } catch (err: any) {
+      showToast(err.message || 'Could not run the drop-off check', 'risk');
     } finally {
       setTriggeringEmails(false);
     }
@@ -80,6 +88,28 @@ export default function MethodologyAdminPage() {
 
   if (authLoading || loading) {
     return <WorkspaceSkeleton />;
+  }
+
+  if (!isAdmin) {
+    return (
+      <div className="mx-auto max-w-md px-4 py-24 text-center">
+        <span className="subtle-bg inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-def">
+          <Lock className="h-5 w-5 text-mut" />
+        </span>
+        <h1 className="mt-4 text-lg font-bold text-pri">Admin access required</h1>
+        <p className="mt-1.5 text-xs text-sec">
+          This page shows every founder&apos;s journey and can email users, so it is
+          limited to admin accounts.
+        </p>
+        <button
+          type="button"
+          onClick={() => router.push('/dashboard')}
+          className="btn-brand mt-5 rounded-xl px-4 py-2 text-xs font-semibold"
+        >
+          Back to Dashboard
+        </button>
+      </div>
+    );
   }
 
   return (

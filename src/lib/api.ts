@@ -75,13 +75,8 @@ export async function apiRequest<T = any>(
 
 export const api = {
   auth: {
-    googleLogin: (data: {
-      idToken?: string;
-      email?: string;
-      name?: string;
-      googleId?: string;
-      avatarUrl?: string;
-    }) =>
+    /** Only a Google-signed ID token (GIS `credential`) is accepted by the server. */
+    googleLogin: (data: { idToken: string }) =>
       apiRequest('/auth/google', {
         method: 'POST',
         body: JSON.stringify(data),
