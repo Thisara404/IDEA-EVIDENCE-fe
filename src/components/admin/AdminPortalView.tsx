@@ -215,7 +215,11 @@ export function AdminPortalView({
   };
 
   return (
-    <div className="animate-in mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+    <div
+      className={`animate-in mx-auto space-y-6 px-4 py-8 sm:px-6 ${
+        activeTab === 'questions' ? 'max-w-[1440px]' : 'max-w-6xl'
+      }`}
+    >
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-def pb-5">
         <div>
           <div className="flex items-center gap-2">
