@@ -6,6 +6,7 @@ export interface SegmentedOption<T extends string = string> {
   value: T;
   label: string;
   icon?: React.ReactNode;
+  tooltip?: string;
 }
 
 interface SegmentedControlProps<T extends string = string> {
@@ -31,6 +32,7 @@ export function SegmentedControl<T extends string = string>({
             type="button"
             role="tab"
             aria-selected={active}
+            title={opt.tooltip}
             onClick={() => onChange(opt.value)}
             className={`seg-btn ${active ? 'seg-btn-active' : ''}`}
           >

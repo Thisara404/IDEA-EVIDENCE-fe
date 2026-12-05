@@ -153,6 +153,17 @@ export const api = {
         method: 'POST',
         body: JSON.stringify({ nodes }),
       }),
+    getQuestionTree: () => apiRequest('/onboarding/question-tree'),
+    updateQuestionNode: (nodeId: string, patch: any) =>
+      apiRequest(`/onboarding/question-tree/${encodeURIComponent(nodeId)}`, {
+        method: 'PUT',
+        body: JSON.stringify(patch),
+      }),
+    resetQuestionNode: (nodeId: string) =>
+      apiRequest(
+        `/onboarding/question-tree/${encodeURIComponent(nodeId)}/reset`,
+        { method: 'POST' },
+      ),
     reset: (initialPrompt?: string) =>
       apiRequest('/onboarding/reset', {
         method: 'POST',
@@ -386,6 +397,15 @@ export const api = {
     delete: (projectId: string, experimentId: string) =>
       apiRequest(`/projects/${projectId}/experiments/${experimentId}`, {
         method: 'DELETE',
+      }),
+  },
+  admin: {
+    getOverview: () => apiRequest('/admin/overview'),
+    listUsers: () => apiRequest('/admin/users'),
+    updateUserRole: (userId: string, role: 'founder' | 'admin') =>
+      apiRequest(`/admin/users/${encodeURIComponent(userId)}/role`, {
+        method: 'PATCH',
+        body: JSON.stringify({ role }),
       }),
   },
   evidence: {

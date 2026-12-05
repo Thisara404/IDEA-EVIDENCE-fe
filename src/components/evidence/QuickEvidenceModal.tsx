@@ -4,6 +4,7 @@ import { ChevronDown, Mic, MicOff, ShieldAlert, ShieldCheck, X } from 'lucide-re
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppShell } from '../../context/AppShellContext';
 import { api, EvidenceOriginType } from '../../lib/api';
+import { validateMeaningfulText } from '../../lib/validation';
 import { NumberField } from '../ui/NumberField';
 import { PrismSelect } from '../ui/PrismSelect';
 import { useToast } from '../ui/ToastProvider';
@@ -72,6 +73,7 @@ export function QuickEvidenceModal() {
   const [participantCount, setParticipantCount] = useState<string>('1');
   const [submitting, setSubmitting] = useState(false);
   const [dictating, setDictating] = useState(false);
+  const [quoteError, setQuoteError] = useState<string | null>(null);
   const recognitionRef = useRef<any>(null);
 
   useEffect(() => {
@@ -79,6 +81,7 @@ export function QuickEvidenceModal() {
     const target = activeProjectId || activeProjects[0]?._id || '';
     setSelectedProjectId(target);
     setQuoteText('');
+    setQuoteError(null);
     setTitleText('');
     setDirection('supports');
     setOriginType('participant_observation');
@@ -179,10 +182,15 @@ export function QuickEvidenceModal() {
       return;
     }
     const cleanQuote = quoteText.trim();
-    if (!cleanQuote) {
-      showToast('Enter a real-world quote or metric first.', 'risk');
+    const quoteCheck = validateMeaningfulText(cleanQuote, {
+      minChars: 8,
+      label: 'Quote or observation',
+    });
+    if (!quoteCheck.valid) {
+      setQuoteError(quoteCheck.error || 'Enter a real-world quote or metric.');
       return;
     }
+    setQuoteError(null);
 
     setSubmitting(true);
     try {
@@ -290,7 +298,7 @@ export function QuickEvidenceModal() {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <div>
             <div className="mb-1.5 flex items-center justify-between gap-2">
               <label className="text-xs font-semibold text-sec">
@@ -316,13 +324,20 @@ export function QuickEvidenceModal() {
             </div>
             <textarea
               rows={3}
-              required
               autoFocus
               value={quoteText}
-              onChange={(e) => setQuoteText(e.target.value)}
-              placeholder='e.g., "8 of 10 contractors clicked pricing, and 4 paid the $19 deposit link."'
+              onChange={(e) => {
+                setQuoteText(e.target.value);
+                if (quoteError) setQuoteError(null);
+              }}
+              placeholder='e.g., "12 of 15 neighborhood shoppers asked when we open and 4 pre-ordered pastry boxes."'
               className="input-field w-full rounded-2xl p-3.5 text-sm"
             />
+            {quoteError && (
+              <p className="mt-1.5 text-xs font-medium" style={{ color: 'var(--risk-fg)' }}>
+                {quoteError}
+              </p>
+            )}
           </div>
 
           {/* 3 Signal Buttons */}

@@ -33,9 +33,11 @@ import {
   autoResizeTextarea,
   CHAT_QUICK_COMMANDS,
   ChatQuickCommand,
+  COACH_MODE_OPTIONS,
   CoachMode,
   ComposerTriggerState,
   detectComposerTrigger,
+  getChatValidationError,
   isSendableMessage,
 } from './chatCommands';
 import { IdeaStoryProgress } from './IdeaStoryProgress';
@@ -221,7 +223,12 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
   const handleSend = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     const clean = inputText.trim();
-    if (!isSendableMessage(clean) || !currentThread || sending) return;
+    const err = getChatValidationError(clean);
+    if (err) {
+      showToast(err, 'risk');
+      return;
+    }
+    if (!currentThread || sending) return;
 
     const payloadText = quotedItem
       ? `> ${quotedItem.text.replace(/\s+/g, ' ').slice(0, 260)}\n\n${clean}`
@@ -752,11 +759,7 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
                       <SegmentedControl
                         value={mode}
                         onChange={(val) => setMode(val as CoachMode)}
-                        options={[
-                          { value: 'Challenge', label: 'Challenge' },
-                          { value: 'Script', label: 'Script' },
-                          { value: 'Synthesize', label: 'Synthesize' },
-                        ]}
+                        options={COACH_MODE_OPTIONS}
                       />
                     </div>
 
@@ -788,6 +791,18 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
                       </button>
                     </div>
                   )}
+
+                  {inputText.trim().length >= 3 &&
+                    !/^[@/]/.test(inputText.trim()) &&
+                    getChatValidationError(inputText) && (
+                      <p
+                        role="alert"
+                        className="px-2 text-xs font-medium"
+                        style={{ color: 'var(--risk-fg)' }}
+                      >
+                        {getChatValidationError(inputText)}
+                      </p>
+                    )}
 
                   <div className="flex items-end gap-2">
                     <textarea

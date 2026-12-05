@@ -18,9 +18,11 @@ import {
   autoResizeTextarea,
   CHAT_QUICK_COMMANDS,
   ChatQuickCommand,
+  COACH_MODE_OPTIONS,
   CoachMode,
   ComposerTriggerState,
   detectComposerTrigger,
+  getChatValidationError,
   isSendableMessage,
 } from './chatCommands';
 
@@ -50,16 +52,20 @@ const SIGNED_IN_QUICK_CHIPS: Array<{
 
 const STARTER_IDEA_EXAMPLES = [
   {
-    label: 'Voice CRM for solo contractors',
-    seed: 'Voice CRM for solo electricians who lose quotes on WhatsApp',
+    label: 'I want to start a bakery shop',
+    seed: 'I want to start a bakery shop in my neighborhood — how should I test if locals will buy daily before renting a shop?',
   },
   {
-    label: 'Cold-brew refills',
-    seed: 'Weekly zero-waste cold brew bottle refill for apartment buildings',
+    label: 'I want to open a small café',
+    seed: 'I want to open a small specialty coffee & snack café near offices — what should I prove first?',
   },
   {
-    label: 'Dental clinic inventory',
-    seed: 'Automated inventory tracker for small dental clinics',
+    label: 'I have an idea, how do I execute?',
+    seed: 'I have a business idea but I do not know how to start or execute it step-by-step. Help me test it safely.',
+  },
+  {
+    label: 'Start my own local business',
+    seed: 'I want to start my own local service business for busy families or small shops — help me pick and validate a profitable niche.',
   },
 ];
 
@@ -81,6 +87,7 @@ export function HomeCoachComposer({
     end: 0,
   });
   const [menuHighlight, setMenuHighlight] = useState(0);
+  const [validationError, setValidationError] = useState<string | null>(null);
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const composerBoxRef = useRef<HTMLDivElement | null>(null);
@@ -165,7 +172,13 @@ export function HomeCoachComposer({
 
   const submitCurrent = () => {
     const clean = inputText.trim();
-    if (!isSendableMessage(clean) || starting) return;
+    const err = getChatValidationError(clean);
+    if (err) {
+      setValidationError(err);
+      return;
+    }
+    if (starting) return;
+    setValidationError(null);
     setActiveMenu(null);
     onStartChat({
       text: clean,
@@ -232,6 +245,7 @@ export function HomeCoachComposer({
     const val = e.target.value;
     const caret = e.target.selectionStart ?? val.length;
     setInputText(val);
+    if (validationError) setValidationError(null);
     const trig = detectComposerTrigger(val, caret);
     setInlineTrigger(trig);
     if (trig.type) {
@@ -386,6 +400,7 @@ export function HomeCoachComposer({
             e.preventDefault();
             submitCurrent();
           }}
+          noValidate
           className="chat-composer-glass rounded-3xl p-3 sm:p-3.5"
         >
           <textarea
@@ -398,10 +413,24 @@ export function HomeCoachComposer({
             placeholder={
               selectedShortName
                 ? `Ask the AI coach about ${selectedShortName}... (type @ for commands, / to switch)`
-                : "Describe your idea or ask the AI coach... (type @ for commands, / to attach workspace)"
+                : "Tell me your idea — a bakery, café, shop, service, or app... (type @ for commands)"
             }
             className="min-h-[56px] max-h-[220px] w-full resize-none bg-transparent px-2.5 pt-1 text-[15.5px] leading-relaxed text-pri placeholder:text-mut focus:outline-none"
           />
+
+          {/* Live / Submit Validation Error */}
+          {(validationError ||
+            (inputText.trim().length >= 3 &&
+              !/^[@/]/.test(inputText.trim()) &&
+              getChatValidationError(inputText))) && (
+            <p
+              role="alert"
+              className="px-2.5 pb-1 text-xs font-medium"
+              style={{ color: 'var(--risk-fg)' }}
+            >
+              {validationError || getChatValidationError(inputText)}
+            </p>
+          )}
 
           {/* Bottom Gemini-Style Coach Control Row */}
           <div className="mt-2 flex flex-wrap items-end justify-between gap-2 px-1 pt-1">
@@ -441,11 +470,7 @@ export function HomeCoachComposer({
               <SegmentedControl
                 value={mode}
                 onChange={(val) => setMode(val as CoachMode)}
-                options={[
-                  { value: 'Challenge', label: 'Challenge' },
-                  { value: 'Script', label: 'Script' },
-                  { value: 'Synthesize', label: 'Synthesize' },
-                ]}
+                options={COACH_MODE_OPTIONS}
               />
             </div>
 

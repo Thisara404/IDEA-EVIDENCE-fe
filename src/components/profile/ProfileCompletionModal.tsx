@@ -6,6 +6,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useAppShell } from '../../context/AppShellContext';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../lib/api';
+import {
+  validatePersonName,
+  validatePhoneOptional,
+  validateUrlOptional,
+} from '../../lib/validation';
 import { PrismSelect } from '../ui/PrismSelect';
 import { useToast } from '../ui/ToastProvider';
 import { resizeAvatarFile, UserAvatar } from './UserAvatar';
@@ -41,6 +46,7 @@ export function ProfileCompletionModal() {
   const [educationBackground, setEducationBackground] = useState('');
   const [pastProjects, setPastProjects] = useState('');
   const [linkedinOrWebsite, setLinkedinOrWebsite] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   // Auto-open once per login if profile is incomplete and not skipped
   useEffect(() => {
@@ -128,6 +134,20 @@ export function ProfileCompletionModal() {
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    const errs: Record<string, string> = {};
+    const nameCheck = validatePersonName(name);
+    if (!nameCheck.valid && nameCheck.error) errs.name = nameCheck.error;
+    const phoneCheck = validatePhoneOptional(phoneNumber);
+    if (!phoneCheck.valid && phoneCheck.error) errs.phone = phoneCheck.error;
+    const urlCheck = validateUrlOptional(linkedinOrWebsite);
+    if (!urlCheck.valid && urlCheck.error) errs.url = urlCheck.error;
+
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs);
+      setStep(errs.name || errs.phone ? 1 : 2);
+      return;
+    }
+    setFieldErrors({});
     setSaving(true);
     try {
       await api.auth.updateProfile({
@@ -209,7 +229,7 @@ export function ProfileCompletionModal() {
           </div>
         </div>
 
-        <form onSubmit={handleSaveProfile} className="space-y-4">
+        <form onSubmit={handleSaveProfile} noValidate className="space-y-4">
           {step === 1 ? (
             <>
               <div className="subtle-bg flex flex-wrap items-center gap-4 rounded-2xl border border-def p-4">
@@ -258,12 +278,19 @@ export function ProfileCompletionModal() {
                   </label>
                   <input
                     type="text"
-                    required
                     value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    onChange={(e) => {
+                      setName(e.target.value);
+                      if (fieldErrors.name) setFieldErrors((p) => ({ ...p, name: '' }));
+                    }}
                     placeholder="Alex Founder"
                     className="input-field w-full rounded-xl px-3.5 py-2.5 text-sm"
                   />
+                  {fieldErrors.name && (
+                    <p className="mt-1 text-[11.5px] font-medium" style={{ color: 'var(--risk-fg)' }}>
+                      {fieldErrors.name}
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold text-sec">
@@ -272,10 +299,18 @@ export function ProfileCompletionModal() {
                   <input
                     type="tel"
                     value={phoneNumber}
-                    onChange={(e) => setPhoneNumber(e.target.value)}
+                    onChange={(e) => {
+                      setPhoneNumber(e.target.value);
+                      if (fieldErrors.phone) setFieldErrors((p) => ({ ...p, phone: '' }));
+                    }}
                     placeholder="+1 555 234 5678"
                     className="input-field w-full rounded-xl px-3.5 py-2.5 text-sm"
                   />
+                  {fieldErrors.phone && (
+                    <p className="mt-1 text-[11.5px] font-medium" style={{ color: 'var(--risk-fg)' }}>
+                      {fieldErrors.phone}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -380,10 +415,18 @@ export function ProfileCompletionModal() {
                 <input
                   type="url"
                   value={linkedinOrWebsite}
-                  onChange={(e) => setLinkedinOrWebsite(e.target.value)}
+                  onChange={(e) => {
+                    setLinkedinOrWebsite(e.target.value);
+                    if (fieldErrors.url) setFieldErrors((p) => ({ ...p, url: '' }));
+                  }}
                   placeholder="https://linkedin.com/in/..."
                   className="input-field w-full rounded-xl px-3.5 py-2.5 text-sm"
                 />
+                {fieldErrors.url && (
+                  <p className="mt-1 text-[11.5px] font-medium" style={{ color: 'var(--risk-fg)' }}>
+                    {fieldErrors.url}
+                  </p>
+                )}
               </div>
             </>
           )}

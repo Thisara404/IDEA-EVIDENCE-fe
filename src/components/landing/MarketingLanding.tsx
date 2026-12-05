@@ -79,22 +79,21 @@ export function MarketingLanding({
       {/* Hero */}
       <section className="mx-auto max-w-6xl px-5 pb-16 pt-16 text-center sm:px-8 sm:pt-24">
         <p className="text-[13px] font-medium text-mut">
-          Idea validation for first-time founders
+          Business &amp; idea validation for first-time founders
         </p>
         <h1 className="font-display mx-auto mt-4 max-w-3xl text-[42px] font-medium leading-[1.05] text-pri sm:text-6xl">
-          Find out if your idea is worth building - before you build it.
+          Find out if your idea is worth building - before you spend big on it.
         </h1>
         <p className="mx-auto mt-6 max-w-2xl text-base text-sec sm:text-lg">
-          Tell an AI coach about your startup idea. It asks what an experienced investor would,
-          scores it honestly across 20 criteria, and turns your riskiest assumptions into small
-          experiments you can run this week.
+          Opening a neighborhood bakery, launching a café, offering a local service, or building an
+          app? Tell our AI coach your idea in plain words — it asks practical customer questions,
+          scores readiness out of 100%, and maps small real-world tests you can run this week.
         </p>
 
         <div className="mx-auto mt-10 max-w-3xl text-left">{promptBox}</div>
 
         <p className="mt-5 text-[13px] text-mut">
-          Free to try · About five minutes to your first score · Built on Lean Startup, The Mom
-          Test and Jobs-to-be-Done
+          Free to try · Works for shops, cafés, bakeries, services &amp; apps · About 5 minutes to your first score
         </p>
       </section>
 

@@ -13,6 +13,7 @@ import {
   Plus,
   Search,
   Settings,
+  ShieldCheck,
   Sun,
   User as UserIcon,
   X,
@@ -453,6 +454,22 @@ export function Navbar() {
                           <span>Settings &amp; Appearance</span>
                         </button>
 
+                        {user.role === 'admin' && (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setProfileMenuOpen(false);
+                              router.push('/admin');
+                            }}
+                            className="prism-select-option flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs font-semibold"
+                            style={{ color: 'var(--brand-soft-fg)' }}
+                          >
+                            <ShieldCheck className="h-3.5 w-3.5" />
+                            <span>Admin Portal</span>
+                          </button>
+                        )}
+
                         <button
                           type="button"
                           role="menuitem"
@@ -648,6 +665,21 @@ export function Navbar() {
                   <Archive className="h-4 w-4 text-mut" />
                   <span>Archived Workspaces</span>
                 </button>
+
+                {user.role === 'admin' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      router.push('/admin');
+                    }}
+                    className="btn-ghost flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold"
+                    style={{ color: 'var(--brand-soft-fg)' }}
+                  >
+                    <ShieldCheck className="h-4 w-4" />
+                    <span>Admin Portal</span>
+                  </button>
+                )}
               </div>
             </div>
 

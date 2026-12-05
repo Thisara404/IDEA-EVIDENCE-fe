@@ -15,9 +15,11 @@ import {
   autoResizeTextarea,
   CHAT_QUICK_COMMANDS,
   ChatQuickCommand,
+  COACH_MODE_OPTIONS,
   CoachMode,
   ComposerTriggerState,
   detectComposerTrigger,
+  getChatValidationError,
   isSendableMessage,
 } from './chatCommands';
 import { IdeaStoryProgress } from './IdeaStoryProgress';
@@ -163,7 +165,12 @@ export function AiCoachDrawer() {
 
   const handleSend = async (textOverride?: string) => {
     const clean = (textOverride ?? inputText).trim();
-    if (!isSendableMessage(clean) || sending) return;
+    const err = getChatValidationError(clean);
+    if (err) {
+      showToast(err, 'risk');
+      return;
+    }
+    if (sending) return;
 
     const payloadText =
       !textOverride && quotedItem
@@ -553,11 +560,7 @@ export function AiCoachDrawer() {
                     value={mode}
                     onChange={(val) => setMode(val as CoachMode)}
                     className="grid w-full grid-cols-3"
-                    options={[
-                      { value: 'Challenge', label: 'Challenge' },
-                      { value: 'Script', label: 'Script' },
-                      { value: 'Synthesize', label: 'Synthesize' },
-                    ]}
+                    options={COACH_MODE_OPTIONS}
                   />
                 </div>
 
@@ -584,6 +587,18 @@ export function AiCoachDrawer() {
                     </button>
                   </div>
                 )}
+
+                {inputText.trim().length >= 3 &&
+                  !/^[@/]/.test(inputText.trim()) &&
+                  getChatValidationError(inputText) && (
+                    <p
+                      role="alert"
+                      className="px-2 text-[11.5px] font-medium"
+                      style={{ color: 'var(--risk-fg)' }}
+                    >
+                      {getChatValidationError(inputText)}
+                    </p>
+                  )}
 
                 <div className="flex items-end gap-2">
                   <textarea

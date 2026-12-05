@@ -9,6 +9,7 @@ import { useAppShell } from '../../context/AppShellContext';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../lib/api';
 import { getVerdict } from '../../lib/score-utils';
+import { validateMeaningfulText } from '../../lib/validation';
 
 function AssessmentContent() {
   const { user, loading: authLoading } = useAuth();
@@ -30,6 +31,7 @@ function AssessmentContent() {
   const [loadingScenarios, setLoadingScenarios] = useState(false);
   const [customScenarios, setCustomScenarios] = useState<any[] | null>(null);
   const [customTopicLabel, setCustomTopicLabel] = useState('');
+  const [customError, setCustomError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [completedProjectInfo, setCompletedProjectInfo] = useState<{
     projectId: string;
@@ -82,6 +84,7 @@ function AssessmentContent() {
     setSelectedOptId('');
     setCustomOpen(false);
     setCustomInput('');
+    setCustomError(null);
     setCustomScenarios(null);
     setCustomTopicLabel('');
   }, [surveyState?.currentQuestionId]);
@@ -160,7 +163,16 @@ function AssessmentContent() {
   const handleCustomSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const clean = customInput.trim();
-    if (!clean || !node) return;
+    const check = validateMeaningfulText(clean, {
+      minChars: 3,
+      label: 'Custom answer',
+    });
+    if (!check.valid) {
+      setCustomError(check.error || 'Please describe your answer clearly.');
+      return;
+    }
+    if (!node) return;
+    setCustomError(null);
     setLoadingScenarios(true);
     setCustomTopicLabel(clean);
     setCustomOpen(false);
@@ -463,20 +475,28 @@ function AssessmentContent() {
                 ) : (
                   <form
                     onSubmit={handleCustomSubmit}
+                    noValidate
                     className="subtle-bg space-y-3 rounded-2xl border border-def p-4"
                   >
                     <input
                       type="text"
-                      required
                       autoFocus
                       value={customInput}
-                      onChange={(e) => setCustomInput(e.target.value)}
+                      onChange={(e) => {
+                        setCustomInput(e.target.value);
+                        if (customError) setCustomError(null);
+                      }}
                       placeholder={
                         node.customInputPlaceholder ||
                         'Describe your exact situation...'
                       }
                       className="input-field w-full rounded-xl px-3.5 py-2.5 text-sm"
                     />
+                    {customError && (
+                      <p className="text-xs font-medium" style={{ color: 'var(--risk-fg)' }}>
+                        {customError}
+                      </p>
+                    )}
                     <div className="flex items-center justify-end gap-2">
                       <button
                         type="button"

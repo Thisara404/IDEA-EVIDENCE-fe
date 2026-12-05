@@ -8,6 +8,11 @@ import { useAuth } from '../../context/AuthContext';
 import loginArt from '../../img/login.png';
 import signupArt from '../../img/signup.png';
 import { api } from '../../lib/api';
+import {
+  validateEmail,
+  validatePassword,
+  validatePersonName,
+} from '../../lib/validation';
 import { PrismLogo } from '../ui/PrismLogo';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { useToast } from '../ui/ToastProvider';
@@ -58,11 +63,13 @@ export function AuthCard({
   const [password, setPassword] = useState('');
   const [industryBackground, setIndustryBackground] = useState('');
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     setMode(initialMode);
     setError('');
+    setFieldErrors({});
   }, [initialMode]);
 
   useEffect(() => {
@@ -107,6 +114,23 @@ export function AuthCard({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+
+    const nextFieldErrors: Record<string, string> = {};
+    if (mode === 'signup') {
+      const nameRes = validatePersonName(name);
+      if (!nameRes.valid && nameRes.error) nextFieldErrors.name = nameRes.error;
+    }
+    const emailRes = validateEmail(email);
+    if (!emailRes.valid && emailRes.error) nextFieldErrors.email = emailRes.error;
+
+    const passRes = validatePassword(password, mode === 'signup');
+    if (!passRes.valid && passRes.error) nextFieldErrors.password = passRes.error;
+
+    if (Object.keys(nextFieldErrors).length > 0) {
+      setFieldErrors(nextFieldErrors);
+      return;
+    }
+    setFieldErrors({});
     setSubmitting(true);
     try {
       if (mode === 'login') {
@@ -282,7 +306,7 @@ export function AuthCard({
             </>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-2.5">
+          <form onSubmit={handleSubmit} noValidate className="space-y-2.5">
             {mode === 'signup' && (
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <div>
@@ -291,22 +315,31 @@ export function AuthCard({
                   </label>
                   <input
                     type="text"
-                    required
                     value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    onChange={(e) => {
+                      setName(e.target.value);
+                      if (fieldErrors.name) {
+                        setFieldErrors((prev) => ({ ...prev, name: '' }));
+                      }
+                    }}
                     placeholder="Alex Founder"
                     className="input-field w-full rounded-xl px-3 py-2 text-sm"
                   />
+                  {fieldErrors.name && (
+                    <p className="mt-1 text-[11.5px] font-medium" style={{ color: 'var(--risk-fg)' }}>
+                      {fieldErrors.name}
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-sec">
-                    Domain (Optional)
+                    Business / Domain (Optional)
                   </label>
                   <input
                     type="text"
                     value={industryBackground}
                     onChange={(e) => setIndustryBackground(e.target.value)}
-                    placeholder="e.g., B2B SaaS"
+                    placeholder="e.g., Bakery, Retail, SaaS"
                     className="input-field w-full rounded-xl px-3 py-2 text-sm"
                   />
                 </div>
@@ -319,12 +352,21 @@ export function AuthCard({
               </label>
               <input
                 type="email"
-                required
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="founder@startup.io"
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (fieldErrors.email) {
+                    setFieldErrors((prev) => ({ ...prev, email: '' }));
+                  }
+                }}
+                placeholder="you@example.com"
                 className="input-field w-full rounded-xl px-3.5 py-2 text-sm"
               />
+              {fieldErrors.email && (
+                <p className="mt-1 text-[11.5px] font-medium" style={{ color: 'var(--risk-fg)' }}>
+                  {fieldErrors.email}
+                </p>
+              )}
             </div>
 
             <div>
@@ -333,15 +375,23 @@ export function AuthCard({
               </label>
               <input
                 type="password"
-                required
-                minLength={mode === 'signup' ? 6 : 1}
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (fieldErrors.password) {
+                    setFieldErrors((prev) => ({ ...prev, password: '' }));
+                  }
+                }}
                 placeholder={
                   mode === 'signup' ? 'At least 6 characters' : '••••••••'
                 }
                 className="input-field w-full rounded-xl px-3.5 py-2 text-sm"
               />
+              {fieldErrors.password && (
+                <p className="mt-1 text-[11.5px] font-medium" style={{ color: 'var(--risk-fg)' }}>
+                  {fieldErrors.password}
+                </p>
+              )}
             </div>
 
             <button

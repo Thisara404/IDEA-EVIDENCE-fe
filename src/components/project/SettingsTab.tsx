@@ -8,6 +8,11 @@ import { useAuth } from '../../context/AuthContext';
 import { ThemePreference, useTheme } from '../../context/ThemeContext';
 import { api } from '../../lib/api';
 import { getVerdict } from '../../lib/score-utils';
+import {
+  validatePersonName,
+  validatePhoneOptional,
+  validateUrlOptional,
+} from '../../lib/validation';
 import { resizeAvatarFile, UserAvatar } from '../profile/UserAvatar';
 import { PrismSelect } from '../ui/PrismSelect';
 import { SegmentedControl } from '../ui/SegmentedControl';
@@ -57,6 +62,7 @@ export function SettingsTab({
     profile?.linkedinOrWebsite || '',
   );
   const [saving, setSaving] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
     setSection(initialSection);
@@ -97,6 +103,20 @@ export function SettingsTab({
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    const errs: Record<string, string> = {};
+    const nameCheck = validatePersonName(name);
+    if (!nameCheck.valid && nameCheck.error) errs.name = nameCheck.error;
+    const phoneCheck = validatePhoneOptional(phoneNumber);
+    if (!phoneCheck.valid && phoneCheck.error) errs.phone = phoneCheck.error;
+    const urlCheck = validateUrlOptional(linkedinOrWebsite);
+    if (!urlCheck.valid && urlCheck.error) errs.url = urlCheck.error;
+
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs);
+      showToast('Please fix the highlighted profile fields.', 'risk');
+      return;
+    }
+    setFieldErrors({});
     setSaving(true);
     try {
       await api.auth.updateProfile({
@@ -158,6 +178,7 @@ export function SettingsTab({
       {section === 'profile' && (
         <form
           onSubmit={handleSaveProfile}
+          noValidate
           className="prism-card space-y-5 rounded-3xl p-6"
         >
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-def pb-5">
@@ -226,11 +247,18 @@ export function SettingsTab({
               </label>
               <input
                 type="text"
-                required
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  if (fieldErrors.name) setFieldErrors((p) => ({ ...p, name: '' }));
+                }}
                 className="input-field w-full rounded-xl px-3.5 py-2.5 text-sm"
               />
+              {fieldErrors.name && (
+                <p className="mt-1 text-[11.5px] font-medium" style={{ color: 'var(--risk-fg)' }}>
+                  {fieldErrors.name}
+                </p>
+              )}
             </div>
 
             <div>
@@ -240,10 +268,18 @@ export function SettingsTab({
               <input
                 type="tel"
                 value={phoneNumber}
-                onChange={(e) => setPhoneNumber(e.target.value)}
+                onChange={(e) => {
+                  setPhoneNumber(e.target.value);
+                  if (fieldErrors.phone) setFieldErrors((p) => ({ ...p, phone: '' }));
+                }}
                 placeholder="+1 555 234 5678"
                 className="input-field w-full rounded-xl px-3.5 py-2.5 text-sm"
               />
+              {fieldErrors.phone && (
+                <p className="mt-1 text-[11.5px] font-medium" style={{ color: 'var(--risk-fg)' }}>
+                  {fieldErrors.phone}
+                </p>
+              )}
             </div>
 
             <div>
@@ -344,10 +380,18 @@ export function SettingsTab({
             <input
               type="url"
               value={linkedinOrWebsite}
-              onChange={(e) => setLinkedinOrWebsite(e.target.value)}
+              onChange={(e) => {
+                setLinkedinOrWebsite(e.target.value);
+                if (fieldErrors.url) setFieldErrors((p) => ({ ...p, url: '' }));
+              }}
               placeholder="https://linkedin.com/in/..."
               className="input-field w-full rounded-xl px-3.5 py-2.5 text-sm"
             />
+            {fieldErrors.url && (
+              <p className="mt-1 text-[11.5px] font-medium" style={{ color: 'var(--risk-fg)' }}>
+                {fieldErrors.url}
+              </p>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-def pt-4">
