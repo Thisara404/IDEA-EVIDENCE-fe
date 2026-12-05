@@ -67,6 +67,18 @@ html[data-theme="light"] {
 
   --bg-composer-glass: rgba(255, 255, 255, 0.78);
   --chat-fade-solid: rgba(248, 250, 254, 0.92);
+
+  --logo-left-top: #6462F3;
+  --logo-left-mid: #6462F3;
+  --logo-left-bot: #5745FB;
+  --logo-bottom-a: #5445FA;
+  --logo-bottom-b: #483CEB;
+  --logo-green-top: #15B881;
+  --logo-green-bot: #16B781;
+  --logo-check-main-a: #5A48FA;
+  --logo-check-main-b: #4736EE;
+  --logo-check-fold-a: #706CF6;
+  --logo-check-fold-b: #5F58F3;
 }
 
 html[data-theme="dark"] {
@@ -121,6 +133,18 @@ html[data-theme="dark"] {
 
   --bg-composer-glass: rgba(24, 24, 22, 0.76);
   --chat-fade-solid: rgba(22, 22, 20, 0.92);
+
+  --logo-left-top: #5A4DF2;
+  --logo-left-mid: #3C7DF1;
+  --logo-left-bot: #5540F5;
+  --logo-bottom-a: #645FF0;
+  --logo-bottom-b: #5248E8;
+  --logo-green-top: #13B77B;
+  --logo-green-bot: #0CAC7E;
+  --logo-check-main-a: #FFFFFF;
+  --logo-check-main-b: #E5EEFF;
+  --logo-check-fold-a: #CBD3EE;
+  --logo-check-fold-b: #9098C8;
 }
 
 * {

@@ -11,7 +11,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import React from 'react';
-import { PrismLogo } from '../ui/PrismLogo';
+import { BrandLogo } from '../BrandLogo';
 import { WorkspaceShowcase } from './WorkspaceShowcase';
 
 const STEPS = [
@@ -241,10 +241,7 @@ export function MarketingLanding({
       <footer className="border-t border-def">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-[13px] text-mut sm:px-8">
           <div className="flex items-center gap-2.5">
-            <span className="btn-brand flex h-7 w-7 items-center justify-center rounded-md">
-              <PrismLogo size={14} />
-            </span>
-            <span className="font-semibold text-pri">IdeaEvidence</span>
+            <BrandLogo size="sm" />
             <span>· Evidence-first idea validation</span>
           </div>
           <span>Early preview · © 2026 IdeaEvidence</span>

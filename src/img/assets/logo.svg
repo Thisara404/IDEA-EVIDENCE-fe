@@ -1,0 +1,28 @@
+<svg width="32" height="32" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="ie-ic-bottom" x1="10" y1="70" x2="90" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#645FF0" />
+      <stop offset="100%" stop-color="#5248E8" />
+    </linearGradient>
+    <linearGradient id="ie-ic-check-fold" x1="31.4" y1="50.5" x2="50.5" y2="77.6" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#CBD3EE" />
+      <stop offset="100%" stop-color="#9098C8" />
+    </linearGradient>
+    <linearGradient id="ie-ic-check-main" x1="36.7" y1="77.6" x2="94.6" y2="26.5" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#E5EEFF" />
+    </linearGradient>
+  </defs>
+  <rect width="100" height="100" rx="22" fill="#090A0F" />
+  <g transform="translate(10 10) scale(0.8)">
+    <path d="M48.6 4 L15.5 27 L33 39.9 Z" fill="#5A4DF2" />
+    <path d="M15.5 27 L33 39.9 L22.9 63.3 Z" fill="#3C7DF1" />
+    <path d="M15.5 27 L22.9 63.3 L4 73 Z" fill="#5540F5" />
+    <path d="M22.9 68.9 L5.4 77.6 L48.6 96 Z" fill="url(#ie-ic-bottom)" />
+    <path d="M77.1 68.9 L94.6 77.6 L51.4 96 Z" fill="url(#ie-ic-bottom)" />
+    <path d="M51.4 4 L84.5 27 L67.1 40.3 Z" fill="#13B77B" />
+    <path d="M88.6 43 L96 73 L77.1 63.3 L75 58.5 Z" fill="#0CAC7E" />
+    <path d="M36.7 50.5 L50.5 77.6 L31.4 61.5 Z" fill="url(#ie-ic-check-fold)" />
+    <path d="M36.7 50.5 L49.8 60.6 L94.6 26.5 L50.5 77.6 Z" fill="url(#ie-ic-check-main)" />
+  </g>
+</svg>

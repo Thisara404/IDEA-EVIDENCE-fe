@@ -16,9 +16,17 @@ import { ThemeProvider } from '../context/ThemeContext';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'IdeaEvidence — Validate your startup idea with real evidence',
+  applicationName: 'IdeaEvidence',
+  title: 'IdeaEvidence | Validate your startup idea with real evidence',
   description:
-    'Tell your idea to an AI coach, get an honest IdeaEvidence Framework score, and turn assumptions into experiments and real-world evidence before you build.',
+    'Tell your idea to an AI coach, get an honest validation score, and turn assumptions into experiments and real-world evidence before you build.',
+  openGraph: {
+    title: 'IdeaEvidence | Validate your startup idea with real evidence',
+    description:
+      'Tell your idea to an AI coach, get an honest validation score, and turn assumptions into experiments and real-world evidence before you build.',
+    siteName: 'IdeaEvidence',
+    type: 'website',
+  },
 };
 
 // Respect saved preference ('dark' | 'light'); otherwise default to the user's OS/device preference.

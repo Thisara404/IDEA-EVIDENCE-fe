@@ -26,7 +26,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { getProjectShortName, getVerdict } from '../lib/score-utils';
 import { UserAvatar } from './profile/UserAvatar';
-import { PrismLogo } from './ui/PrismLogo';
+import { BrandLogo } from './BrandLogo';
 import { SegmentedControl } from './ui/SegmentedControl';
 import { useToast } from './ui/ToastProvider';
 
@@ -155,14 +155,10 @@ export function Navbar() {
 
             <Link
               href={user ? '/dashboard' : '/'}
-              className="flex h-9 shrink-0 items-center gap-2"
+              className="flex h-9 shrink-0 items-center"
+              aria-label="IdeaEvidence Home"
             >
-              <span className="btn-brand flex h-9 w-9 items-center justify-center rounded-lg">
-                <PrismLogo size={16} />
-              </span>
-              <span className="text-[15px] font-semibold tracking-tight text-pri">
-                IdeaEvidence
-              </span>
+              <BrandLogo size="md" />
             </Link>
 
             {user ? (
@@ -575,25 +571,35 @@ export function Navbar() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="space-y-4">
-              <div className="flex items-center justify-between border-b border-def pb-3.5">
-                <div className="flex items-center gap-2.5">
-                  <UserAvatar user={user} size="sm" />
-                  <div className="min-w-0">
-                    <div className="truncate text-xs font-semibold text-pri">
-                      {user.name}
-                    </div>
-                    <div className="text-[12px] text-mut">
-                      {profile?.careerRole || 'Founder'} · {completionPct}% profile
-                    </div>
-                  </div>
-                </div>
+              <div className="flex items-center justify-between border-b border-def pb-3">
+                <Link
+                  href={user ? '/dashboard' : '/'}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center"
+                  aria-label="IdeaEvidence Home"
+                >
+                  <BrandLogo size="sm" />
+                </Link>
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
+                  aria-label="Close menu"
                   className="rounded-lg p-1.5 text-mut hover:text-pri"
                 >
                   <X className="h-4 w-4" />
                 </button>
+              </div>
+
+              <div className="flex items-center gap-2.5 border-b border-def pb-3.5">
+                <UserAvatar user={user} size="sm" />
+                <div className="min-w-0">
+                  <div className="truncate text-xs font-semibold text-pri">
+                    {user.name}
+                  </div>
+                  <div className="text-[12px] text-mut">
+                    {profile?.careerRole || 'Founder'} · {completionPct}% profile
+                  </div>
+                </div>
               </div>
 
               <div className="space-y-1.5">

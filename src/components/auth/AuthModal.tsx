@@ -13,7 +13,7 @@ import {
   validatePassword,
   validatePersonName,
 } from '../../lib/validation';
-import { PrismLogo } from '../ui/PrismLogo';
+import { BrandLogo } from '../BrandLogo';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { useToast } from '../ui/ToastProvider';
 
@@ -194,13 +194,8 @@ export function AuthCard({
           }}
         />
 
-        <div className="relative z-10 flex items-center gap-2.5">
-          <span className="btn-brand flex h-8 w-8 items-center justify-center rounded-xl">
-            <PrismLogo size={16} />
-          </span>
-          <span className="text-sm font-bold tracking-tight text-white">
-            IdeaEvidence
-          </span>
+        <div className="relative z-10">
+          <BrandLogo size="md" variant="dark" className="text-white" />
         </div>
 
         <div className="relative z-10 space-y-2">
@@ -279,6 +274,16 @@ export function AuthCard({
               alt="IdeaEvidence Visual"
               className="h-full w-full object-cover"
             />
+            <div
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  'linear-gradient(135deg, rgba(9,10,15,0.72) 0%, rgba(9,10,15,0.18) 65%, rgba(9,10,15,0.35) 100%)',
+              }}
+            />
+            <div className="absolute left-3 top-3 z-10">
+              <BrandLogo size="sm" variant="dark" className="text-white" />
+            </div>
           </div>
 
           {error && (
