@@ -35,7 +35,7 @@ export function SlideOverDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/55 sm:p-3"
+      className="fixed inset-0 z-[90] flex justify-end bg-black/55 sm:p-3"
       onClick={onClose}
     >
       <div

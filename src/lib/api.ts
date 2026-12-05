@@ -154,6 +154,25 @@ export const api = {
         body: JSON.stringify({ nodes }),
       }),
     getQuestionTree: () => apiRequest('/onboarding/question-tree'),
+    exportQuestionTree: () => apiRequest('/onboarding/question-tree/export'),
+    importQuestionTree: (payload: {
+      nodes: any[];
+      mode?: 'merge' | 'replace';
+      entryNodeId?: string;
+      summary?: string;
+    }) =>
+      apiRequest('/onboarding/question-tree/import', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+    listQuestionTreeVersions: () =>
+      apiRequest('/onboarding/question-tree/versions'),
+    getQuestionTreeVersion: (versionNumber: number) =>
+      apiRequest(`/onboarding/question-tree/versions/${versionNumber}`),
+    restoreQuestionTreeVersion: (versionNumber: number) =>
+      apiRequest(`/onboarding/question-tree/versions/${versionNumber}/restore`, {
+        method: 'POST',
+      }),
     updateQuestionNode: (nodeId: string, patch: any) =>
       apiRequest(`/onboarding/question-tree/${encodeURIComponent(nodeId)}`, {
         method: 'PUT',

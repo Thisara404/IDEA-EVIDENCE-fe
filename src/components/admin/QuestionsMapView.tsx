@@ -2,13 +2,21 @@
 
 import {
   CheckCircle2,
+  Copy,
+  Download,
   Edit3,
+  Expand,
   GitBranch,
   GripHorizontal,
+  History,
   LayoutGrid,
   Maximize2,
+  Minimize2,
+  Plus,
   RotateCcw,
   Save,
+  Trash2,
+  Upload,
   X,
   ZoomIn,
   ZoomOut,
@@ -16,7 +24,10 @@ import {
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../../lib/api';
 import { validateMeaningfulText } from '../../lib/validation';
+import { useConfirm } from '../ui/ConfirmModal';
 import { PrismSelect } from '../ui/PrismSelect';
+import { SegmentedControl } from '../ui/SegmentedControl';
+import { SlideOverDrawer } from '../ui/SlideOverDrawer';
 import { useToast } from '../ui/ToastProvider';
 
 interface SurveyOptionNode {
@@ -30,6 +41,13 @@ interface SurveyOptionNode {
   mapsToStage?: string;
 }
 
+interface SurveyScenarioNode {
+  id: string;
+  title: string;
+  subtitle?: string;
+  nextNodeId?: string;
+}
+
 interface QuestionTreeNode {
   id: string;
   type: 'question' | 'milestone';
@@ -39,6 +57,7 @@ interface QuestionTreeNode {
   allowCustomInput?: boolean;
   customInputPlaceholder?: string;
   options: SurveyOptionNode[];
+  customScenarios?: SurveyScenarioNode[];
   defaultNextNodeId: string;
   isCustomized?: boolean;
   incomingFrom?: string[];
@@ -54,6 +73,26 @@ interface EdgeDef {
   branchKind: 'main' | 'traction' | 'terminal';
 }
 
+interface TreeVersionSummary {
+  versionNumber: number;
+  versionTag: string;
+  changeType:
+    | 'seed'
+    | 'json_import'
+    | 'question_edit'
+    | 'question_reset'
+    | 'version_restore';
+  summary: string;
+  changedNodeIds: string[];
+  diff: { added: string[]; modified: string[]; removed: string[] };
+  entryNodeId: string;
+  nodeCount: number;
+  createdByEmail: string;
+  createdByName: string;
+  isActive: boolean;
+  createdAt?: string;
+}
+
 const NODE_WIDTH = 280;
 const HEADER_HEIGHT = 34;
 const PROMPT_HEIGHT = 68;
@@ -61,41 +100,34 @@ const BODY_TOP = HEADER_HEIGHT + PROMPT_HEIGHT; // 102px
 const ROW_HEIGHT = 38;
 const COL_STEP = 360;
 
-const PHASE_META: Record<
-  string,
-  { label: string; dot: string; badgeClass: string }
-> = {
-  founder_profile: {
-    label: 'Founder Profile',
-    dot: '#6F8CFA',
-    badgeClass: 'pill-brand',
-  },
-  idea_branch: {
-    label: 'Idea Branch',
-    dot: '#8B5CF6',
-    badgeClass: 'pill-brand',
-  },
-  traction_branch: {
-    label: 'Traction Fork',
-    dot: '#F59E0B',
-    badgeClass: 'pill-unverified',
-  },
-  viability_branch: {
-    label: 'Viability & Launch',
-    dot: '#06B6D4',
-    badgeClass: 'pill-brand',
-  },
-  completion: {
-    label: 'Completion',
-    dot: '#10B981',
-    badgeClass: 'pill-verified',
-  },
-  terminal: {
-    label: 'Workspace Created',
-    dot: '#10B981',
-    badgeClass: 'pill-verified',
-  },
+const PHASE_PALETTE = [
+  '#6F8CFA',
+  '#8B5CF6',
+  '#F59E0B',
+  '#06B6D4',
+  '#EC4899',
+  '#10B981',
+];
+
+const BUILTIN_PHASE_META: Record<string, { label: string; dot: string }> = {
+  founder_profile: { label: 'Founder Profile', dot: '#6F8CFA' },
+  idea_branch: { label: 'Idea Branch', dot: '#8B5CF6' },
+  traction_branch: { label: 'Traction Fork', dot: '#F59E0B' },
+  viability_branch: { label: 'Viability & Launch', dot: '#06B6D4' },
+  completion: { label: 'Completion', dot: '#10B981' },
 };
+
+function getPhaseMeta(phase: string): { label: string; dot: string } {
+  if (BUILTIN_PHASE_META[phase]) return BUILTIN_PHASE_META[phase];
+  let hash = 0;
+  for (let i = 0; i < phase.length; i += 1) {
+    hash = (hash * 31 + phase.charCodeAt(i)) >>> 0;
+  }
+  return {
+    label: phase.replace(/_/g, ' '),
+    dot: PHASE_PALETTE[hash % PHASE_PALETTE.length],
+  };
+}
 
 function getNodeHeight(node: QuestionTreeNode | { id: 'COMPLETED' }): number {
   if (!('options' in node)) return BODY_TOP + ROW_HEIGHT;
@@ -103,7 +135,11 @@ function getNodeHeight(node: QuestionTreeNode | { id: 'COMPLETED' }): number {
   return BODY_TOP + rows * ROW_HEIGHT;
 }
 
-/** Longest-path topological layout separating the Traction Fork into a lower visual lane. */
+/**
+ * Multi-branch topological auto-layout:
+ * Places the tree cleanly left-to-right by longest reachable depth, separating
+ * divergent branches/phases into distinct vertical lanes so diversified trees fan out without overlap.
+ */
 function computeAutoLayout(
   nodes: QuestionTreeNode[],
   entryNodeId: string,
@@ -114,7 +150,6 @@ function computeAutoLayout(
   const colMap = new Map<string, number>();
   colMap.set(entryNodeId, 0);
 
-  // Relax longest topological depth safely (handles arbitrary edits without infinite loops).
   for (let pass = 0; pass < nodes.length + 2; pass += 1) {
     let changed = false;
     for (const n of nodes) {
@@ -137,7 +172,6 @@ function computeAutoLayout(
     if (!changed) break;
   }
 
-  // Ensure disconnected custom nodes still get placed cleanly.
   let maxNodeCol = 0;
   for (const n of nodes) {
     if (!colMap.has(n.id)) colMap.set(n.id, 0);
@@ -145,7 +179,23 @@ function computeAutoLayout(
   }
   colMap.set('COMPLETED', Math.max(colMap.get('COMPLETED') ?? maxNodeCol + 1, maxNodeCol + 1));
 
-  // Group nodes by (column + lane) so sibling nodes stack vertically without overlap.
+  // Assign each phase/branch a stable vertical lane index when multiple phases exist in the tree.
+  const distinctForkPhases = Array.from(
+    new Set(
+      nodes
+        .map((n) => n.phase)
+        .filter(
+          (p) =>
+            p !== 'founder_profile' &&
+            p !== 'idea_branch' &&
+            p !== 'viability_branch' &&
+            p !== 'completion',
+        ),
+    ),
+  );
+  const forkIndexByPhase = new Map<string, number>();
+  distinctForkPhases.forEach((p, idx) => forkIndexByPhase.set(p, idx + 1));
+
   const positions: Record<string, { x: number; y: number }> = {};
   const bucketHeights = new Map<string, number>();
 
@@ -155,9 +205,9 @@ function computeAutoLayout(
 
   for (const n of orderedNodes) {
     const col = colMap.get(n.id) ?? 0;
-    const isLowerFork = n.phase === 'traction_branch';
-    const laneKey = `${col}:${isLowerFork ? 'low' : 'main'}`;
-    const baseY = isLowerFork ? 390 : 48;
+    const laneIdx = forkIndexByPhase.get(n.phase) ?? 0;
+    const laneKey = `${col}:lane${laneIdx}`;
+    const baseY = 48 + laneIdx * 342;
     const usedY = bucketHeights.get(laneKey) ?? baseY;
     positions[n.id] = { x: 48 + col * COL_STEP, y: usedY };
     bucketHeights.set(laneKey, usedY + getNodeHeight(n) + 42);
@@ -169,16 +219,50 @@ function computeAutoLayout(
   return positions;
 }
 
+function downloadJsonFile(data: any, filename: string) {
+  const blob = new Blob([JSON.stringify(data, null, 2)], {
+    type: 'application/json',
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+const CHANGE_TYPE_LABELS: Record<
+  TreeVersionSummary['changeType'],
+  { label: string; badge: string }
+> = {
+  seed: { label: 'Initial Seed', badge: 'pill-neutral' },
+  json_import: { label: 'JSON Import', badge: 'pill-brand' },
+  question_edit: { label: 'Question Edit', badge: 'pill-unverified' },
+  question_reset: { label: 'Question Reset', badge: 'pill-neutral' },
+  version_restore: { label: 'Restored Snapshot', badge: 'pill-verified' },
+};
+
 export function QuestionsMapView() {
   const { showToast } = useToast();
+  const { confirm } = useConfirm();
+
   const [nodes, setNodes] = useState<QuestionTreeNode[]>([]);
   const [entryNodeId, setEntryNodeId] = useState('founder_starting_point');
+  const [activeVersion, setActiveVersion] = useState<any>({
+    versionNumber: 1,
+    versionTag: 'v1',
+    summary: 'Initial built-in Question Tree baseline',
+  });
+  const [totalVersions, setTotalVersions] = useState(1);
   const [loading, setLoading] = useState(true);
 
-  // Canvas viewport & layout state
+  // Canvas viewport & full screen state
   const canvasRef = useRef<HTMLDivElement | null>(null);
+  const [isFullScreen, setIsFullScreen] = useState(false);
   const [positions, setPositions] = useState<Record<string, { x: number; y: number }>>({});
-  const [zoom, setZoom] = useState(0.75);
+  const [zoom, setZoom] = useState(0.78);
   const [pan, setPan] = useState({ x: 24, y: 24 });
   const zoomRef = useRef(zoom);
   const panRef = useRef(pan);
@@ -199,13 +283,29 @@ export function QuestionsMapView() {
     Array<{ edgeKey: string; fromId: string; toId: string; optionTitle: string }>
   >([]);
 
-  // Node editor modal state
+  // Question-by-Question Editor modal state
   const [editingNode, setEditingNode] = useState<QuestionTreeNode | null>(null);
   const [draftPrompt, setDraftPrompt] = useState('');
   const [draftSubtext, setDraftSubtext] = useState('');
   const [draftOptions, setDraftOptions] = useState<SurveyOptionNode[]>([]);
+  const [draftScenarios, setDraftScenarios] = useState<SurveyScenarioNode[]>([]);
+  const [draftChangeNote, setDraftChangeNote] = useState('');
   const [editError, setEditError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  // JSON Import modal state
+  const [importOpen, setImportOpen] = useState(false);
+  const [importJsonText, setImportJsonText] = useState('');
+  const [importMode, setImportMode] = useState<'replace' | 'merge'>('replace');
+  const [importSummary, setImportSummary] = useState('');
+  const [importing, setImporting] = useState(false);
+  const jsonFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Version History drawer state
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [versionsList, setVersionsList] = useState<TreeVersionSummary[]>([]);
+  const [loadingVersions, setLoadingVersions] = useState(false);
+  const [restoringVersion, setRestoringVersion] = useState<number | null>(null);
 
   const fitViewToForkOrAll = useCallback(
     (
@@ -237,22 +337,30 @@ export function QuestionsMapView() {
       const worldH = Math.max(300, maxY - minY + pad * 2);
 
       if (mode === 'readable') {
-        // Focus nicely at a readable zoom centered right near the branching fork.
         const forkNode = posMap['idea_category'] || posMap[entryNodeId] || { x: 48, y: 48 };
         const z = 0.78;
-        setZoom(z);
-        setPan({
+        const nextPan = {
           x: Math.max(-forkNode.x * z + 40, 28 - forkNode.x * z + 260),
           y: 28,
-        });
+        };
+        zoomRef.current = z;
+        panRef.current = nextPan;
+        setZoom(z);
+        setPan(nextPan);
         return;
       }
 
-      const nextZoom = Math.max(0.28, Math.min(1.05, Math.min(vw / worldW, vh / worldH)));
-      const nextPanX = (vw - (maxX - minX) * nextZoom) / 2 - minX * nextZoom;
-      const nextPanY = (vh - (maxY - minY) * nextZoom) / 2 - minY * nextZoom;
-      setZoom(Number(nextZoom.toFixed(2)));
-      setPan({ x: Math.round(nextPanX), y: Math.round(nextPanY) });
+      const nextZoom = Number(
+        Math.max(0.28, Math.min(1.05, Math.min(vw / worldW, vh / worldH))).toFixed(2),
+      );
+      const nextPan = {
+        x: Math.round((vw - (maxX - minX) * nextZoom) / 2 - minX * nextZoom),
+        y: Math.round((vh - (maxY - minY) * nextZoom) / 2 - minY * nextZoom),
+      };
+      zoomRef.current = nextZoom;
+      panRef.current = nextPan;
+      setZoom(nextZoom);
+      setPan(nextPan);
     },
     [entryNodeId],
   );
@@ -265,6 +373,8 @@ export function QuestionsMapView() {
       const list: QuestionTreeNode[] = Array.isArray(res.nodes) ? res.nodes : [];
       setEntryNodeId(entry);
       setNodes(list);
+      if (res.activeVersion) setActiveVersion(res.activeVersion);
+      if (typeof res.totalVersions === 'number') setTotalVersions(res.totalVersions);
       const autoPos = computeAutoLayout(list, entry);
       setPositions(autoPos);
       requestAnimationFrame(() => fitViewToForkOrAll(autoPos, list, 'readable'));
@@ -279,7 +389,19 @@ export function QuestionsMapView() {
     loadTree();
   }, [loadTree]);
 
-  // Attach non-passive wheel listener so scroll / Ctrl+Wheel / trackpad pinch zoom the canvas toward the cursor without zooming the browser page.
+  // Escape exits Full Screen mode cleanly when sub-modals are closed.
+  useEffect(() => {
+    if (!isFullScreen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !editingNode && !importOpen && !historyOpen) {
+        setIsFullScreen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isFullScreen, editingNode, importOpen, historyOpen]);
+
+  // Non-passive wheel listener so scroll / Ctrl+Wheel / pinch zoom the canvas toward the cursor without zooming the browser.
   useEffect(() => {
     const el = canvasRef.current;
     if (!el || loading) return;
@@ -314,7 +436,7 @@ export function QuestionsMapView() {
 
     el.addEventListener('wheel', handleWheel, { passive: false });
     return () => el.removeEventListener('wheel', handleWheel);
-  }, [loading]);
+  }, [loading, isFullScreen]);
 
   // Global mouse/pointer drag tracking for smooth panning and node dragging
   useEffect(() => {
@@ -322,13 +444,15 @@ export function QuestionsMapView() {
       const d = dragRef.current;
       if (!d) return;
       if (d.kind === 'pan') {
-        setPan({
+        const nextPan = {
           x: d.origPanX + (e.clientX - d.startX),
           y: d.origPanY + (e.clientY - d.startY),
-        });
+        };
+        panRef.current = nextPan;
+        setPan(nextPan);
       } else if (d.kind === 'node') {
-        const dx = (e.clientX - d.startX) / zoom;
-        const dy = (e.clientY - d.startY) / zoom;
+        const dx = (e.clientX - d.startX) / zoomRef.current;
+        const dy = (e.clientY - d.startY) / zoomRef.current;
         setPositions((prev) => ({
           ...prev,
           [d.nodeId]: {
@@ -350,7 +474,7 @@ export function QuestionsMapView() {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
     };
-  }, [zoom]);
+  }, []);
 
   const nodeById = useMemo(() => {
     const map = new Map<string, QuestionTreeNode>();
@@ -424,7 +548,7 @@ export function QuestionsMapView() {
     let maxY = 1200;
     for (const [id, p] of Object.entries(positions)) {
       const n = nodeById.get(id);
-      maxX = Math.max(maxX, p.x + NODE_WIDTH + 300);
+      maxX = Math.max(maxX, p.x + NODE_WIDTH + 320);
       maxY = Math.max(maxY, p.y + getNodeHeight(n || { id: 'COMPLETED' }) + 260);
     }
     return { width: maxX, height: maxY };
@@ -442,14 +566,94 @@ export function QuestionsMapView() {
     [nodes],
   );
 
+  // Live pre-validation for the JSON Import modal
+  const importAnalysis = useMemo(() => {
+    const raw = importJsonText.trim();
+    if (!raw) {
+      return { valid: false, error: null, nodeCount: 0, scenarioCount: 0, entry: '' };
+    }
+    try {
+      const parsed = JSON.parse(raw);
+      const candidateNodes: any[] = Array.isArray(parsed) ? parsed : parsed?.nodes;
+      if (!Array.isArray(candidateNodes) || candidateNodes.length === 0) {
+        return {
+          valid: false,
+          error: 'JSON must be a non-empty array of nodes or an object with "nodes": [...].',
+          nodeCount: 0,
+          scenarioCount: 0,
+          entry: '',
+        };
+      }
+      const nextMap = new Map<string, any>();
+      if (importMode === 'merge') {
+        for (const existing of nodes) nextMap.set(existing.id, existing);
+      }
+      let scenarioCount = 0;
+      for (let i = 0; i < candidateNodes.length; i += 1) {
+        const cn = candidateNodes[i];
+        if (!cn?.id || !cn?.prompt) {
+          return {
+            valid: false,
+            error: `Node #${i + 1} is missing required "id" or "prompt".`,
+            nodeCount: candidateNodes.length,
+            scenarioCount: 0,
+            entry: '',
+          };
+        }
+        nextMap.set(String(cn.id).trim(), cn);
+        if (Array.isArray(cn.customScenarios)) {
+          scenarioCount += cn.customScenarios.length;
+        }
+      }
+
+      const broken: string[] = [];
+      for (const n of Array.from(nextMap.values())) {
+        const def = String(n.defaultNextNodeId || 'COMPLETED').trim();
+        if (def !== 'COMPLETED' && !nextMap.has(def)) {
+          broken.push(`${n.id} -> ${def}`);
+        }
+        if (Array.isArray(n.options)) {
+          for (const opt of n.options) {
+            const nxt = String(opt?.nextNodeId || def).trim();
+            if (nxt !== 'COMPLETED' && !nextMap.has(nxt)) {
+              broken.push(`${n.id}("${opt?.title}") -> ${nxt}`);
+            }
+          }
+        }
+      }
+      if (broken.length > 0) {
+        return {
+          valid: false,
+          error: `Broken nextNodeId reference(s): ${broken.slice(0, 3).join(', ')}`,
+          nodeCount: candidateNodes.length,
+          scenarioCount,
+          entry: parsed?.entryNodeId || '',
+        };
+      }
+      return {
+        valid: true,
+        error: null,
+        nodeCount: candidateNodes.length,
+        scenarioCount,
+        entry: parsed?.entryNodeId || '',
+      };
+    } catch (err: any) {
+      return {
+        valid: false,
+        error: `JSON Syntax Error: ${err.message}`,
+        nodeCount: 0,
+        scenarioCount: 0,
+        entry: '',
+      };
+    }
+  }, [importJsonText, importMode, nodes]);
+
   const handleTraceOption = (edge: EdgeDef) => {
     setTracedEdges((prev) => {
-      // If clicking the exact same edge already at tail, toggle it off.
       const existingIdx = prev.findIndex((t) => t.edgeKey === edge.key);
       if (existingIdx !== -1) {
         return prev.slice(0, existingIdx);
       }
-      // If clicking an option on the same node already in trace, fork cleanly from that node!
       const sameNodeIdx = prev.findIndex((t) => t.fromId === edge.fromId);
       if (sameNodeIdx !== -1) {
         return [
@@ -481,11 +685,133 @@ export function QuestionsMapView() {
     const vw = el.clientWidth || 900;
     const vh = el.clientHeight || 600;
     const nextZoom = Math.max(zoom, 0.85);
-    setZoom(nextZoom);
-    setPan({
+    const nextPan = {
       x: Math.round(vw / 2 - (pos.x + NODE_WIDTH / 2) * nextZoom),
       y: Math.round(vh / 2 - (pos.y + 120) * nextZoom),
+    };
+    zoomRef.current = nextZoom;
+    panRef.current = nextPan;
+    setZoom(nextZoom);
+    setPan(nextPan);
+  };
+
+  const handleExportJson = async () => {
+    try {
+      const exported = await api.onboarding.exportQuestionTree();
+      downloadJsonFile(
+        exported,
+        `idea-evidence-questions-${exported.versionTag || 'v1'}.json`,
+      );
+      showToast(
+        `Exported Question Tree (${exported.versionTag || 'v1'}) as JSON`,
+        'verified',
+      );
+    } catch (err: any) {
+      showToast(err.message || 'Could not export JSON', 'risk');
+    }
+  };
+
+  const handleCopyCurrentJson = async () => {
+    try {
+      const exported = await api.onboarding.exportQuestionTree();
+      await navigator.clipboard.writeText(JSON.stringify(exported, null, 2));
+      showToast('Copied current Question Tree JSON to clipboard', 'verified');
+    } catch (err: any) {
+      showToast(err.message || 'Could not copy JSON', 'risk');
+    }
+  };
+
+  const handleJsonFilePick = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      setImportJsonText(String(reader.result || ''));
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  const handleImportSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!importAnalysis.valid) return;
+    setImporting(true);
+    try {
+      const parsed = JSON.parse(importJsonText);
+      const parsedNodes = Array.isArray(parsed) ? parsed : parsed.nodes;
+      const res = await api.onboarding.importQuestionTree({
+        nodes: parsedNodes,
+        mode: importMode,
+        entryNodeId: parsed?.entryNodeId || undefined,
+        summary:
+          importSummary.trim() ||
+          parsed?.summary ||
+          undefined,
+      });
+      showToast(
+        `Imported ${res.importedCount} node(s) as ${res.version?.versionTag || 'new version'}`,
+        'verified',
+      );
+      setImportOpen(false);
+      setImportJsonText('');
+      setImportSummary('');
+      await loadTree();
+    } catch (err: any) {
+      showToast(err.message || 'JSON import failed', 'risk');
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const openVersionHistory = async () => {
+    setHistoryOpen(true);
+    setLoadingVersions(true);
+    try {
+      const list = await api.onboarding.listQuestionTreeVersions();
+      setVersionsList(Array.isArray(list) ? list : []);
+    } catch (err: any) {
+      showToast(err.message || 'Could not load version history', 'risk');
+    } finally {
+      setLoadingVersions(false);
+    }
+  };
+
+  const handleDownloadVersion = async (versionNumber: number) => {
+    try {
+      const snap = await api.onboarding.getQuestionTreeVersion(versionNumber);
+      downloadJsonFile(
+        snap,
+        `idea-evidence-questions-v${versionNumber}.json`,
+      );
+      showToast(`Downloaded snapshot v${versionNumber}`, 'verified');
+    } catch (err: any) {
+      showToast(err.message || 'Could not download version snapshot', 'risk');
+    }
+  };
+
+  const handleRestoreVersion = async (ver: TreeVersionSummary) => {
+    const ok = await confirm({
+      title: `Restore ${ver.versionTag}?`,
+      message: `Create a new active version from ${ver.versionTag} ("${ver.summary}")? Your full version history stays preserved.`,
+      confirmLabel: `Restore ${ver.versionTag}`,
+      tone: 'brand',
     });
+    if (!ok) return;
+
+    setRestoringVersion(ver.versionNumber);
+    try {
+      const res = await api.onboarding.restoreQuestionTreeVersion(ver.versionNumber);
+      showToast(
+        `Restored ${res.restoredFrom} as active ${res.version?.versionTag}`,
+        'verified',
+      );
+      setHistoryOpen(false);
+      await loadTree();
+    } catch (err: any) {
+      showToast(err.message || 'Could not restore version', 'risk');
+    } finally {
+      setRestoringVersion(null);
+    }
   };
 
   const handleOpenEdit = (node: QuestionTreeNode) => {
@@ -493,6 +819,12 @@ export function QuestionsMapView() {
     setDraftPrompt(node.prompt);
     setDraftSubtext(node.subtext || '');
     setDraftOptions(node.options.map((o) => ({ ...o })));
+    setDraftScenarios(
+      Array.isArray(node.customScenarios)
+        ? node.customScenarios.map((s) => ({ ...s }))
+        : [],
+    );
+    setDraftChangeNote('');
     setEditError(null);
   };
 
@@ -523,15 +855,33 @@ export function QuestionsMapView() {
     setEditError(null);
     setSaving(true);
     try {
+      const cleanedScenarios = draftScenarios
+        .filter((s) => s.title.trim())
+        .map((s, idx) => ({
+          id: s.id.trim() || `scenario_${idx + 1}`,
+          title: s.title.trim(),
+          subtitle: s.subtitle?.trim() || '',
+          nextNodeId: s.nextNodeId || undefined,
+        }));
+
       const updated = await api.onboarding.updateQuestionNode(editingNode.id, {
         prompt: draftPrompt.trim(),
         subtext: draftSubtext.trim(),
         options: draftOptions,
+        customScenarios: cleanedScenarios,
+        changeNote: draftChangeNote.trim() || undefined,
       });
       setNodes((prev) =>
         prev.map((n) => (n.id === editingNode.id ? { ...n, ...updated } : n)),
       );
-      showToast(`Saved "${editingNode.id}" & updated flow lines`, 'verified');
+      if (updated.version) {
+        setActiveVersion(updated.version);
+        setTotalVersions((c) => c + 1);
+      }
+      showToast(
+        `Saved "${editingNode.id}" as ${updated.version?.versionTag || 'new version'}`,
+        'verified',
+      );
       setEditingNode(null);
     } catch (err: any) {
       setEditError(err.message || 'Could not save question node');
@@ -546,7 +896,11 @@ export function QuestionsMapView() {
       setNodes((prev) =>
         prev.map((n) => (n.id === nodeId ? { ...n, ...restored } : n)),
       );
-      showToast(`Reset "${nodeId}" to built-in default`, 'brand');
+      if (restored.version) {
+        setActiveVersion(restored.version);
+        setTotalVersions((c) => c + 1);
+      }
+      showToast(`Reset "${nodeId}" to default`, 'brand');
       if (editingNode?.id === nodeId) {
         setEditingNode(null);
       }
@@ -567,24 +921,34 @@ export function QuestionsMapView() {
   const hasFocus = Boolean(hoveredEdgeKey || tracedEdges.length > 0);
 
   return (
-    <div className="space-y-3">
+    <div
+      className={
+        isFullScreen
+          ? 'fixed inset-0 z-[80] flex flex-col gap-3 p-3 sm:p-4'
+          : 'space-y-3'
+      }
+      style={isFullScreen ? { backgroundColor: 'var(--bg-canvas)' } : undefined}
+    >
       {/* Top Figma / ERD Canvas Toolbar */}
-      <div className="prism-card flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
-        <div className="flex flex-wrap items-center gap-3 text-xs">
+      <div className="prism-card flex shrink-0 flex-wrap items-center justify-between gap-2.5 rounded-2xl px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2.5 text-xs">
           <div className="flex items-center gap-2 font-semibold text-pri">
             <GitBranch
               className="h-4 w-4"
               style={{ color: 'var(--brand-soft-fg)' }}
             />
             <span>Question Flow Tree Map ({nodes.length} nodes)</span>
+            <span className="mono pill-brand rounded-full px-2 py-0.5 text-[11px] font-semibold">
+              {activeVersion?.versionTag || 'v1'}
+            </span>
           </div>
 
-          <div className="hidden h-4 w-px bg-[var(--border-default)] sm:block" />
+          <div className="hidden h-4 w-px bg-[var(--border-default)] lg:block" />
 
-          <div className="flex flex-wrap items-center gap-3 text-[11.5px] text-sec">
+          <div className="hidden flex-wrap items-center gap-3 text-[11.5px] text-sec xl:flex">
             {[
               { label: 'Main Path', color: '#6F8CFA' },
-              { label: 'Traction Fork', color: '#F59E0B' },
+              { label: 'Traction / Branch Fork', color: '#F59E0B' },
               { label: 'Finish', color: '#10B981' },
             ].map((item) => (
               <span key={item.label} className="inline-flex items-center gap-1.5">
@@ -613,13 +977,35 @@ export function QuestionsMapView() {
 
           <button
             type="button"
-            onClick={() => handleCenterOnNode('current_stage')}
-            className="btn-ghost inline-flex h-8 items-center gap-1 rounded-xl px-2.5 text-xs font-semibold"
-            title="Jump straight to the 3-way stage fork"
+            onClick={handleExportJson}
+            className="btn-ghost inline-flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold"
+            title="Download full Questions & Scenarios JSON"
           >
-            <GitBranch className="h-3.5 w-3.5" />
-            <span>Jump to Fork</span>
+            <Download className="h-3.5 w-3.5" />
+            <span>Export JSON</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => setImportOpen(true)}
+            className="btn-ghost inline-flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold"
+            title="Import new Questions & Scenarios JSON (Merge or Replace)"
+          >
+            <Upload className="h-3.5 w-3.5" />
+            <span>Import JSON</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={openVersionHistory}
+            className="btn-ghost inline-flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold"
+            title="View JSON & question-by-question version history"
+          >
+            <History className="h-3.5 w-3.5" />
+            <span>History ({totalVersions})</span>
+          </button>
+
+          <div className="hidden h-4 w-px bg-[var(--border-default)] sm:block" />
 
           <button
             type="button"
@@ -632,7 +1018,7 @@ export function QuestionsMapView() {
             title="Reset node coordinates to auto-aligned tree"
           >
             <LayoutGrid className="h-3.5 w-3.5" />
-            <span>Auto-Layout</span>
+            <span className="hidden sm:inline">Auto-Layout</span>
           </button>
 
           <button
@@ -642,7 +1028,7 @@ export function QuestionsMapView() {
             title="Fit entire question tree in view"
           >
             <Maximize2 className="h-3.5 w-3.5" />
-            <span>Fit All</span>
+            <span className="hidden sm:inline">Fit All</span>
           </button>
 
           <div className="subtle-bg inline-flex h-8 items-center rounded-xl border border-def px-1">
@@ -666,12 +1052,31 @@ export function QuestionsMapView() {
               <ZoomIn className="h-3.5 w-3.5" />
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={() => setIsFullScreen((f) => !f)}
+            className="btn-brand inline-flex h-8 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold"
+            title={isFullScreen ? 'Exit Full Screen (Esc)' : 'Expand ERD Map Full Screen'}
+          >
+            {isFullScreen ? (
+              <>
+                <Minimize2 className="h-3.5 w-3.5" />
+                <span>Exit Full Screen</span>
+              </>
+            ) : (
+              <>
+                <Expand className="h-3.5 w-3.5" />
+                <span>Full Screen</span>
+              </>
+            )}
+          </button>
         </div>
       </div>
 
-      {/* Live Trace Breadcrumb Strip (when user clicks options to trace path) */}
+      {/* Live Trace Breadcrumb Strip */}
       {tracedEdges.length > 0 && (
-        <div className="prism-card flex flex-wrap items-center gap-1.5 rounded-2xl px-4 py-2.5 text-xs">
+        <div className="prism-card flex shrink-0 flex-wrap items-center gap-1.5 rounded-2xl px-4 py-2.5 text-xs">
           <span className="font-semibold text-mut">Traced Path:</span>
           {tracedEdges.map((step, i) => (
             <React.Fragment key={step.edgeKey}>
@@ -711,9 +1116,11 @@ export function QuestionsMapView() {
           };
           setIsPanning(true);
         }}
-        className={`prism-card relative h-[68vh] min-h-[540px] max-h-[820px] w-full select-none overflow-hidden rounded-3xl ${
-          isPanning ? 'cursor-grabbing' : 'cursor-grab'
-        }`}
+        className={`prism-card relative w-full select-none overflow-hidden rounded-3xl ${
+          isFullScreen
+            ? 'min-h-0 flex-1'
+            : 'h-[68vh] min-h-[540px] max-h-[820px]'
+        } ${isPanning ? 'cursor-grabbing' : 'cursor-grab'}`}
         style={{
           backgroundImage:
             'radial-gradient(circle, var(--border-specular) 1px, transparent 1px)',
@@ -721,7 +1128,7 @@ export function QuestionsMapView() {
           backgroundPosition: `${pan.x}px ${pan.y}px`,
         }}
       >
-        {/* Bottom-left micro controls & hover inspector */}
+        {/* Bottom-left inspector bar */}
         <div className="pointer-events-none absolute bottom-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2">
           <div className="prism-select-menu pointer-events-auto rounded-xl px-3 py-1.5 text-[11.5px] text-sec">
             {hoveredEdge ? (
@@ -733,6 +1140,7 @@ export function QuestionsMapView() {
             ) : (
               <span>
                 Drag canvas to pan · Drag node header to move · Scroll or pinch to zoom · Click any answer row to trace branch
+                {isFullScreen ? ' · Esc to exit full screen' : ''}
               </span>
             )}
           </div>
@@ -825,7 +1233,6 @@ export function QuestionsMapView() {
 
               return (
                 <g key={edge.key}>
-                  {/* Wide invisible hit target so users can hover edges directly */}
                   <path
                     d={d}
                     fill="none"
@@ -859,11 +1266,12 @@ export function QuestionsMapView() {
           {nodes.map((node) => {
             const pos = positions[node.id];
             if (!pos) return null;
-            const meta = PHASE_META[node.phase] || PHASE_META.idea_branch;
+            const meta = getPhaseMeta(node.phase);
             const isHighlighted =
               tracedNodeIds.has(node.id) ||
               hoveredEdge?.fromId === node.id ||
               hoveredEdge?.toId === node.id;
+            const scenarioCount = node.customScenarios?.length || 0;
 
             return (
               <div
@@ -878,7 +1286,6 @@ export function QuestionsMapView() {
                   isHighlighted ? 'ring-2 ring-[var(--brand-solid)] shadow-2xl' : ''
                 }`}
               >
-                {/* Left Input Port Dot (or Entry Green Dot) */}
                 <span
                   title={
                     node.id === entryNodeId
@@ -917,8 +1324,16 @@ export function QuestionsMapView() {
                     <span className="mono truncate text-[11px] font-bold text-pri">
                       {node.id}
                     </span>
+                    {scenarioCount > 0 && (
+                      <span
+                        title={`${scenarioCount} custom scenario(s)`}
+                        className="pill-brand rounded px-1 text-[9.5px] font-semibold"
+                      >
+                        {scenarioCount}S
+                      </span>
+                    )}
                     {node.isCustomized && (
-                      <span className="pill-verified rounded px-1 py-0.2 text-[9.5px] font-semibold">
+                      <span className="pill-verified rounded px-1 text-[9.5px] font-semibold">
                         edited
                       </span>
                     )}
@@ -968,7 +1383,7 @@ export function QuestionsMapView() {
                   </p>
                 </div>
 
-                {/* Option Rows (exact 38px each to align output port dots to SVG paths) */}
+                {/* Option Rows */}
                 <div>
                   {node.type === 'milestone' ? (
                     (() => {
@@ -1112,7 +1527,7 @@ export function QuestionsMapView() {
               <div
                 style={{ height: ROW_HEIGHT }}
                 className="flex items-center gap-2 px-3 text-[11.5px] font-medium"
-                >
+              >
                 <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#10B981]" />
                 <span className="text-sec">Redirects founder to /projects/[id]</span>
               </div>
@@ -1121,10 +1536,280 @@ export function QuestionsMapView() {
         </div>
       </div>
 
-      {/* Inline Question Node Editor Modal */}
+      {/* JSON Import Modal (supports File Upload, Paste, Replace/Merge, Scenarios, & Pre-Validation) */}
+      {importOpen && (
+        <div
+          className="fixed inset-0 z-[95] flex items-end justify-center bg-black/65 sm:items-center sm:p-4"
+          onClick={() => setImportOpen(false)}
+        >
+          <form
+            onSubmit={handleImportSubmit}
+            noValidate
+            onClick={(e) => e.stopPropagation()}
+            className="prism-card animate-in max-h-[90vh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-t-3xl p-5 sm:rounded-3xl sm:p-6"
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-def pb-3">
+              <div>
+                <h3 className="text-base font-semibold text-pri">
+                  Import Diversified Questions &amp; Scenarios JSON
+                </h3>
+                <p className="mt-0.5 text-xs text-sec">
+                  Upload or paste your researched JSON tree. Every import creates a
+                  tracked version snapshot you can compare or restore anytime.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setImportOpen(false)}
+                aria-label="Close import modal"
+                className="rounded-lg p-1.5 text-mut hover:text-pri"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <input
+                  ref={jsonFileInputRef}
+                  type="file"
+                  accept=".json,application/json"
+                  onChange={handleJsonFilePick}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => jsonFileInputRef.current?.click()}
+                  className="btn-ghost inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold"
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>Choose .json File</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyCurrentJson}
+                  className="btn-ghost inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold"
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                  <span>Copy Current JSON Template</span>
+                </button>
+              </div>
+
+              <SegmentedControl
+                value={importMode}
+                onChange={(v) => setImportMode(v as 'replace' | 'merge')}
+                options={[
+                  {
+                    value: 'replace',
+                    label: 'Replace Full Map',
+                    tooltip: 'Replace the entire tree with your imported diversified JSON',
+                  },
+                  {
+                    value: 'merge',
+                    label: 'Merge Nodes',
+                    tooltip: 'Update matching question IDs and append new branches',
+                  },
+                ]}
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-sec">
+                Version Change Note (Optional)
+              </label>
+              <input
+                type="text"
+                value={importSummary}
+                onChange={(e) => setImportSummary(e.target.value)}
+                placeholder="e.g., Added bakery, SaaS & marketplace multi-branch scenarios"
+                className="input-field w-full rounded-xl px-3.5 py-2 text-xs"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-sec">
+                JSON Payload (&#123; &quot;entryNodeId&quot;, &quot;nodes&quot;: [...] &#125;) *
+              </label>
+              <textarea
+                rows={8}
+                value={importJsonText}
+                onChange={(e) => setImportJsonText(e.target.value)}
+                placeholder='{"entryNodeId": "founder_starting_point", "nodes": [{"id": "...", "type": "question", "phase": "idea_branch", "prompt": "...", "options": [...], "customScenarios": [...]}]}'
+                className="input-field mono w-full rounded-xl p-3 text-xs"
+              />
+            </div>
+
+            {importJsonText.trim() && (
+              <div
+                className={`rounded-xl px-3 py-2 text-xs font-semibold ${
+                  importAnalysis.valid ? 'pill-verified' : 'pill-risk'
+                }`}
+              >
+                {importAnalysis.valid
+                  ? `Ready to import: ${importAnalysis.nodeCount} question node(s)${
+                      importAnalysis.scenarioCount > 0
+                        ? ` · ${importAnalysis.scenarioCount} custom scenario(s)`
+                        : ''
+                    } · Mode: ${importMode === 'replace' ? 'Replace Full Map' : 'Merge Nodes'}`
+                  : importAnalysis.error}
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-2 border-t border-def pt-3">
+              <button
+                type="button"
+                onClick={() => setImportOpen(false)}
+                className="btn-ghost rounded-xl px-4 py-2 text-xs font-semibold"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={importing || !importAnalysis.valid}
+                className="btn-brand inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold disabled:opacity-50"
+              >
+                <Upload className="h-3.5 w-3.5" />
+                <span>{importing ? 'Importing...' : 'Import & Publish Version'}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Version History Drawer (tracks JSON-by-JSON imports and Question-by-Question edits) */}
+      <SlideOverDrawer
+        open={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+        title="Question Tree Version History"
+        subtitle="Audit every JSON import and single-question edit, download snapshots, or roll back anytime"
+      >
+        {loadingVersions ? (
+          <div className="space-y-3">
+            <div className="skeleton h-20 rounded-2xl" />
+            <div className="skeleton h-20 rounded-2xl" />
+          </div>
+        ) : versionsList.length === 0 ? (
+          <p className="py-12 text-center text-xs text-mut">
+            No version snapshots recorded yet.
+          </p>
+        ) : (
+          <div className="space-y-3">
+            {versionsList.map((ver) => {
+              const typeMeta = CHANGE_TYPE_LABELS[ver.changeType] || {
+                label: ver.changeType,
+                badge: 'pill-neutral',
+              };
+              const added = ver.diff?.added?.length || 0;
+              const modified = ver.diff?.modified?.length || 0;
+              const removed = ver.diff?.removed?.length || 0;
+              return (
+                <div
+                  key={ver.versionNumber}
+                  className={`subtle-bg space-y-2.5 rounded-2xl border p-4 text-xs ${
+                    ver.isActive
+                      ? 'border-[var(--brand-solid)]'
+                      : 'border-def'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="mono font-bold text-pri">
+                        {ver.versionTag}
+                      </span>
+                      {ver.isActive && (
+                        <span className="pill-verified rounded-full px-2 py-0.5 text-[11px] font-semibold">
+                          Active
+                        </span>
+                      )}
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${typeMeta.badge}`}
+                      >
+                        {typeMeta.label}
+                      </span>
+                    </div>
+
+                    <span className="text-[11px] text-mut">
+                      {ver.createdAt
+                        ? new Date(ver.createdAt).toLocaleString()
+                        : 'Built-in'}
+                    </span>
+                  </div>
+
+                  <p className="font-medium text-pri">
+                    {ver.summary || 'Tree update'}
+                  </p>
+
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <span className="pill-neutral tabular-nums rounded px-1.5 py-0.5">
+                      {ver.nodeCount} nodes
+                    </span>
+                    {added > 0 && (
+                      <span className="pill-verified tabular-nums rounded px-1.5 py-0.5">
+                        +{added} added
+                      </span>
+                    )}
+                    {modified > 0 && (
+                      <span className="pill-unverified tabular-nums rounded px-1.5 py-0.5">
+                        ~{modified} modified
+                      </span>
+                    )}
+                    {removed > 0 && (
+                      <span className="pill-risk tabular-nums rounded px-1.5 py-0.5">
+                        -{removed} removed
+                      </span>
+                    )}
+                  </div>
+
+                  {ver.changedNodeIds && ver.changedNodeIds.length > 0 && (
+                    <p className="mono line-clamp-2 text-[11px] text-mut">
+                      Changed: {ver.changedNodeIds.slice(0, 6).join(', ')}
+                      {ver.changedNodeIds.length > 6
+                        ? ` +${ver.changedNodeIds.length - 6} more`
+                        : ''}
+                    </p>
+                  )}
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-def pt-2">
+                    <span className="text-[11px] text-mut">
+                      By {ver.createdByName || ver.createdByEmail || 'Admin'}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadVersion(ver.versionNumber)}
+                        className="btn-ghost inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold"
+                      >
+                        <Download className="h-3 w-3" />
+                        <span>JSON</span>
+                      </button>
+                      {!ver.isActive && (
+                        <button
+                          type="button"
+                          disabled={restoringVersion === ver.versionNumber}
+                          onClick={() => handleRestoreVersion(ver)}
+                          className="btn-brand inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold disabled:opacity-50"
+                        >
+                          <RotateCcw className="h-3 w-3" />
+                          <span>
+                            {restoringVersion === ver.versionNumber
+                              ? 'Restoring...'
+                              : 'Restore'}
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </SlideOverDrawer>
+
+      {/* Inline Question-by-Question Editor Modal (with Change Note & Scenarios) */}
       {editingNode && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center sm:p-4"
+          className="fixed inset-0 z-[95] flex items-end justify-center bg-black/65 sm:items-center sm:p-4"
           onClick={() => setEditingNode(null)}
         >
           <form
@@ -1139,7 +1824,7 @@ export function QuestionsMapView() {
                   Editing Node: {editingNode.id}
                 </span>
                 <h3 className="text-base font-semibold text-pri">
-                  Edit Question &amp; Branch Targets
+                  Edit Question, Branches &amp; Scenarios
                 </h3>
               </div>
               <button
@@ -1170,16 +1855,30 @@ export function QuestionsMapView() {
               />
             </div>
 
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-sec">
-                Helper Subtext (Optional)
-              </label>
-              <input
-                type="text"
-                value={draftSubtext}
-                onChange={(e) => setDraftSubtext(e.target.value)}
-                className="input-field w-full rounded-xl px-3.5 py-2 text-sm"
-              />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-sec">
+                  Helper Subtext (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={draftSubtext}
+                  onChange={(e) => setDraftSubtext(e.target.value)}
+                  className="input-field w-full rounded-xl px-3.5 py-2 text-xs"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-sec">
+                  Version Change Note (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={draftChangeNote}
+                  onChange={(e) => setDraftChangeNote(e.target.value)}
+                  placeholder="Why you updated this question..."
+                  className="input-field w-full rounded-xl px-3.5 py-2 text-xs"
+                />
+              </div>
             </div>
 
             {draftOptions.length > 0 && (
@@ -1252,6 +1951,89 @@ export function QuestionsMapView() {
               </div>
             )}
 
+            {/* Custom Follow-Up Scenarios Editor */}
+            <div className="space-y-2.5 border-t border-def pt-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-semibold text-sec">
+                    Custom Scenarios ({draftScenarios.length})
+                  </p>
+                  <p className="text-[11px] text-mut">
+                    Optional pre-defined follow-up scenarios when users submit custom text (supports {'{input}'})
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDraftScenarios((prev) => [
+                      ...prev,
+                      {
+                        id: `scenario_${prev.length + 1}`,
+                        title: '',
+                        subtitle: '',
+                      },
+                    ])
+                  }
+                  className="btn-ghost inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-semibold"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Add Scenario</span>
+                </button>
+              </div>
+
+              {draftScenarios.map((sc, idx) => (
+                <div
+                  key={`${sc.id}-${idx}`}
+                  className="subtle-bg grid gap-2 rounded-2xl border border-def p-3 sm:grid-cols-12"
+                >
+                  <div className="sm:col-span-5">
+                    <input
+                      type="text"
+                      value={sc.title}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setDraftScenarios((prev) =>
+                          prev.map((s, i) => (i === idx ? { ...s, title: val } : s)),
+                        );
+                      }}
+                      placeholder="Scenario title..."
+                      className="input-field w-full rounded-xl px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                  <div className="sm:col-span-6">
+                    <input
+                      type="text"
+                      value={sc.subtitle || ''}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setDraftScenarios((prev) =>
+                          prev.map((s, i) =>
+                            i === idx ? { ...s, subtitle: val } : s,
+                          ),
+                        );
+                      }}
+                      placeholder="Scenario description..."
+                      className="input-field w-full rounded-xl px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                  <div className="flex items-center justify-end sm:col-span-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDraftScenarios((prev) =>
+                          prev.filter((_, i) => i !== idx),
+                        )
+                      }
+                      aria-label="Remove scenario"
+                      className="rounded-lg p-1.5 text-mut hover:bg-[var(--bg-hover)] hover:text-pri"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-def pt-3">
               {editingNode.isCustomized ? (
                 <button
@@ -1280,7 +2062,7 @@ export function QuestionsMapView() {
                   className="btn-brand inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold disabled:opacity-60"
                 >
                   <Save className="h-3.5 w-3.5" />
-                  <span>{saving ? 'Saving...' : 'Save Question'}</span>
+                  <span>{saving ? 'Saving...' : 'Save as New Version'}</span>
                 </button>
               </div>
             </div>
