@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import React from 'react';
 import { Navbar } from '../components/Navbar';
@@ -31,6 +31,13 @@ const fraunces = localFont({
   preload: true,
   adjustFontFallback: 'Times New Roman',
 });
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  interactiveWidget: 'resizes-content',
+};
 
 export const metadata: Metadata = {
   applicationName: 'IdeaEvidence',
@@ -78,7 +85,7 @@ export default function RootLayout({
       </head>
       <body
         suppressHydrationWarning
-        className="min-h-screen antialiased"
+        className="min-h-[100dvh] antialiased"
       >
         <ThemeProvider>
           <ToastProvider>
@@ -86,7 +93,7 @@ export default function RootLayout({
               <AuthProvider>
                 <AppShellProvider>
                   <RouteSilkBackdrop />
-                  <div className="flex min-h-screen flex-col">
+                  <div className="flex min-h-[100dvh] flex-col">
                     <Navbar />
                     <main className="flex-1">{children}</main>
                   </div>

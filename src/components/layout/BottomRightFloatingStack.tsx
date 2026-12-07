@@ -148,7 +148,7 @@ export function BottomRightFloatingStack() {
           >
             <MessageSquare className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             <span>AI Coach</span>
-            <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[11px] font-semibold sm:text-[12px]">
+            <span className="hidden rounded-full bg-white/20 px-1.5 py-0.5 text-[11px] font-semibold md:inline md:text-[12px]">
               @
             </span>
           </button>

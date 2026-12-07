@@ -5,18 +5,15 @@ import {
   ArchiveRestore,
   MessageSquare,
   Minimize2,
-  Moon,
   PanelLeftClose,
   PanelLeftOpen,
   Pin,
   PinOff,
   Plus,
-  Sun,
+  Trash2,
 } from 'lucide-react';
 import React, { useState } from 'react';
-import { useTheme } from '../../context/ThemeContext';
 import { SegmentedControl } from '../ui/SegmentedControl';
-import { useToast } from '../ui/ToastProvider';
 
 interface ChatSidebarRailProps {
   threads: any[];
@@ -27,6 +24,7 @@ interface ChatSidebarRailProps {
   onSelectThread: (threadId: string) => void;
   onTogglePinThread: (thread: any) => void;
   onToggleArchiveThread: (thread: any) => void;
+  onDeleteThread?: (thread: any) => void;
   onMinimizeToCorner: () => void;
 }
 
@@ -39,22 +37,15 @@ export function ChatSidebarRail({
   onSelectThread,
   onTogglePinThread,
   onToggleArchiveThread,
+  onDeleteThread,
   onMinimizeToCorner,
 }: ChatSidebarRailProps) {
-  const { theme, toggleTheme } = useTheme();
-  const { showToast } = useToast();
   const [filterView, setFilterView] = useState<'active' | 'archived'>('active');
 
   const activeThreads = threads.filter((t) => !t.isArchived);
   const archivedThreads = threads.filter((t) => Boolean(t.isArchived));
   const pinnedThreads = activeThreads.filter((t) => Boolean(t.isPinned));
   const recentThreads = activeThreads.filter((t) => !t.isPinned);
-
-  const handleThemeSwitch = () => {
-    const next = theme === 'dark' ? 'light' : 'dark';
-    toggleTheme();
-    showToast(`Switched to ${next === 'dark' ? 'Dark' : 'Light'} Mode`, 'brand');
-  };
 
   const renderThreadRow = (t: any) => {
     const isActive = t._id === currentThreadId;
@@ -135,6 +126,20 @@ export function ChatSidebarRail({
                 <Archive className="h-3 w-3" />
               )}
             </button>
+            {onDeleteThread && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDeleteThread(t);
+                }}
+                title="Delete chat"
+                aria-label="Delete chat"
+                className="rounded-lg p-1 text-mut transition hover:bg-rose-500/10 hover:text-[var(--risk-fg)]"
+              >
+                <Trash2 className="h-3 w-3" />
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -143,7 +148,7 @@ export function ChatSidebarRail({
 
   return (
     <aside
-      className={`apple-glass-rail h-[calc(100vh-92px)] justify-between ${
+      className={`apple-glass-rail h-[calc(100dvh-92px)] justify-between ${
         pinned ? 'is-pinned' : ''
       }`}
     >
@@ -179,19 +184,21 @@ export function ChatSidebarRail({
         </button>
 
         {/* Active / Archived Segmented Filter (hidden height when collapsed) */}
-        <div className="rail-collapsible shrink-0 pt-0.5">
-          <SegmentedControl
-            value={filterView}
-            onChange={(v) => setFilterView(v as 'active' | 'archived')}
-            className="w-full justify-between"
-            options={[
-              { value: 'active', label: `Active (${activeThreads.length})` },
-              {
-                value: 'archived',
-                label: `Archived (${archivedThreads.length})`,
-              },
-            ]}
-          />
+        <div className="rail-collapsible shrink-0">
+          <div className="pt-1">
+            <SegmentedControl
+              value={filterView}
+              onChange={(v) => setFilterView(v as 'active' | 'archived')}
+              className="grid w-full grid-cols-2"
+              options={[
+                { value: 'active', label: `Active (${activeThreads.length})` },
+                {
+                  value: 'archived',
+                  label: `Archived (${archivedThreads.length})`,
+                },
+              ]}
+            />
+          </div>
         </div>
 
         {/* Conversation List */}
@@ -244,29 +251,8 @@ export function ChatSidebarRail({
         </div>
       </div>
 
-      {/* Bottom Utility Stack: Light/Dark Mode + Minimize */}
-      <div className="space-y-1 border-t border-def pt-2">
-        <button
-          type="button"
-          onClick={handleThemeSwitch}
-          title="Switch Light / Dark Mode"
-          className="flex h-[38px] w-full items-center justify-between rounded-xl px-[13px] text-xs font-medium text-sec transition hover:bg-[var(--bg-hover)] hover:text-pri"
-        >
-          <span className="flex min-w-0 items-center gap-3">
-            {theme === 'dark' ? (
-              <Sun className="h-4 w-4 shrink-0 text-mut" />
-            ) : (
-              <Moon className="h-4 w-4 shrink-0 text-mut" />
-            )}
-            <span className="rail-label truncate">
-              {theme === 'dark' ? 'Light mode' : 'Dark mode'}
-            </span>
-          </span>
-          <span className="rail-meta pill-neutral rounded-md px-1.5 py-0.5 text-[12px]">
-            {theme === 'dark' ? 'Dark' : 'Light'}
-          </span>
-        </button>
-
+      {/* Bottom Utility: Minimize */}
+      <div className="border-t border-def pt-2">
         <button
           type="button"
           onClick={onMinimizeToCorner}

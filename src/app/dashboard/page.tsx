@@ -153,7 +153,7 @@ export default function DashboardPage() {
     (authLoading || !projectsLoaded) && activeProjects.length === 0;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-20 pt-8 sm:px-8 sm:pt-12">
+    <div className="mx-auto max-w-6xl px-4 pb-28 pt-8 sm:px-8 sm:pt-12 md:pb-20">
       <header className="max-w-2xl">
         <p className="h-5 truncate text-[13px] font-semibold uppercase tracking-[0.08em] text-mut">
           {eyebrowText}
@@ -177,12 +177,21 @@ export default function DashboardPage() {
               {activeProjects.length}
             </span>
           </h2>
-          <Link
-            href="/settings?section=archived"
-            className="text-[13.5px] font-medium text-sec transition hover:text-pri"
-          >
-            Archived
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link
+              href="/assessment?new=1"
+              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[13px] font-semibold text-pri transition hover:bg-[var(--bg-subtle)]"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>New</span>
+            </Link>
+            <Link
+              href="/settings?section=archived"
+              className="text-[13.5px] font-medium text-sec transition hover:text-pri"
+            >
+              Archived
+            </Link>
+          </div>
         </div>
 
         {showWorkspaceSkeletons ? (
@@ -196,9 +205,14 @@ export default function DashboardPage() {
           </div>
         ) : activeProjects.length === 0 ? (
           <div className="mt-5 rounded-2xl border border-dashed border-def px-6 py-14 text-center">
-            <span className="subtle-bg mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-def">
-              <Plus className="h-5 w-5 text-sec" />
-            </span>
+            <Link
+              href="/assessment?new=1"
+              aria-label="Create new workspace"
+              title="Create new workspace"
+              className="subtle-bg mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-def text-sec transition hover:border-[var(--brand-solid)] hover:bg-[var(--brand-soft-bg)] hover:text-pri"
+            >
+              <Plus className="h-5 w-5" />
+            </Link>
             <p className="mt-4 text-[15px] font-semibold text-pri">No workspaces yet</p>
             <p className="mx-auto mt-1.5 max-w-md text-[14px] text-sec">
               Describe your idea above and the coach will build your first workspace. Prefer a

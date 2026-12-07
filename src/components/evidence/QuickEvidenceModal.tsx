@@ -1,6 +1,17 @@
 'use client';
 
-import { ChevronDown, Mic, MicOff, ShieldAlert, ShieldCheck, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  ChevronDown,
+  FolderPlus,
+  Mic,
+  MicOff,
+  ShieldAlert,
+  ShieldCheck,
+  X,
+} from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppShell } from '../../context/AppShellContext';
 import { api, EvidenceOriginType } from '../../lib/api';
@@ -51,13 +62,18 @@ export function QuickEvidenceModal() {
     closeQuickLog,
     quickLogPreselectHypId,
     activeProjectId,
+    setActiveProjectId,
     activeProjects,
+    projectsLoaded,
     refreshProjects,
     notifyWorkspaceChanged,
   } = useAppShell();
   const { showToast } = useToast();
+  const router = useRouter();
 
   const [selectedProjectId, setSelectedProjectId] = useState<string>('');
+  const [newWorkspaceTitle, setNewWorkspaceTitle] = useState<string>('');
+  const [workspaceError, setWorkspaceError] = useState<string | null>(null);
   const [hypotheses, setHypotheses] = useState<any[]>([]);
   const [experiments, setExperiments] = useState<any[]>([]);
   const [selectedHypId, setSelectedHypId] = useState<string>('');
@@ -75,18 +91,31 @@ export function QuickEvidenceModal() {
   const [dictating, setDictating] = useState(false);
   const [quoteError, setQuoteError] = useState<string | null>(null);
   const recognitionRef = useRef<any>(null);
+  const workspaceInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!quickLogOpen) return;
     const target = activeProjectId || activeProjects[0]?._id || '';
     setSelectedProjectId(target);
+    setNewWorkspaceTitle('');
+    setWorkspaceError(null);
     setQuoteText('');
     setQuoteError(null);
     setTitleText('');
     setDirection('supports');
     setOriginType('participant_observation');
     setParticipantCount('1');
-  }, [quickLogOpen, activeProjectId, activeProjects]);
+    // Reset only when opening the modal so project list refreshes don't wipe user input.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quickLogOpen]);
+
+  useEffect(() => {
+    if (!quickLogOpen || selectedProjectId) return;
+    const target = activeProjectId || activeProjects[0]?._id || '';
+    if (target) {
+      setSelectedProjectId(target);
+    }
+  }, [quickLogOpen, selectedProjectId, activeProjectId, activeProjects]);
 
   useEffect(() => {
     if (!quickLogOpen || !selectedProjectId) return;
@@ -175,28 +204,78 @@ export function QuickEvidenceModal() {
     recognition.start();
   };
 
+  const hasNoWorkspace = projectsLoaded && activeProjects.length === 0;
+  const isLoadingWorkspaces = !projectsLoaded && activeProjects.length === 0;
+  const selectedProject = activeProjects.find(
+    (p) => p._id === selectedProjectId,
+  );
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedProjectId) {
-      showToast('Create or select a workspace first.', 'risk');
-      return;
-    }
+    if (isLoadingWorkspaces) return;
+
     const cleanQuote = quoteText.trim();
     const quoteCheck = validateMeaningfulText(cleanQuote, {
       minChars: 8,
       label: 'Quote or observation',
     });
+
+    const cleanWsTitle = newWorkspaceTitle.trim();
+    const wsCheck = hasNoWorkspace
+      ? validateMeaningfulText(cleanWsTitle, {
+          minChars: 2,
+          label: 'Workspace name',
+        })
+      : { valid: true };
+
     if (!quoteCheck.valid) {
       setQuoteError(quoteCheck.error || 'Enter a real-world quote or metric.');
+    } else {
+      setQuoteError(null);
+    }
+
+    if (!wsCheck.valid) {
+      setWorkspaceError(wsCheck.error || 'Enter a name for your workspace.');
+    } else {
+      setWorkspaceError(null);
+    }
+
+    if (!wsCheck.valid) {
+      workspaceInputRef.current?.focus();
       return;
     }
-    setQuoteError(null);
+    if (!quoteCheck.valid) {
+      return;
+    }
+
+    if (!selectedProjectId && !hasNoWorkspace) {
+      showToast('Select a workspace first.', 'risk');
+      return;
+    }
 
     setSubmitting(true);
     try {
+      let targetProjectId = selectedProjectId;
+      let createdNewWorkspace = false;
+
+      if (!targetProjectId && hasNoWorkspace) {
+        const created = await api.projects.create({
+          title: cleanWsTitle,
+          rawDescription: cleanQuote,
+          category: 'other',
+          stage: 'idea',
+        });
+        targetProjectId = created?.project?._id || created?._id;
+        if (!targetProjectId) {
+          throw new Error('Could not create workspace');
+        }
+        setActiveProjectId(targetProjectId);
+        createdNewWorkspace = true;
+      }
+
       let targetHypId = selectedHypId;
       if (!targetHypId) {
-        const createdHyp = await api.hypotheses.create(selectedProjectId, {
+        const createdHyp = await api.hypotheses.create(targetProjectId, {
           statement:
             titleText.trim() ||
             (cleanQuote.length > 90
@@ -217,7 +296,7 @@ export function QuickEvidenceModal() {
           ? `${cleanQuote.slice(0, 61)}...`
           : cleanQuote);
 
-      await api.evidence.create(selectedProjectId, {
+      await api.evidence.create(targetProjectId, {
         hypothesisIds: [targetHypId],
         experimentId: selectedExpId || undefined,
         originType,
@@ -229,12 +308,21 @@ export function QuickEvidenceModal() {
       });
 
       await Promise.all([refreshProjects(), notifyWorkspaceChanged()]);
-      showToast(
-        isVerifiedSource
-          ? 'Verified proof logged & scorecard boosted'
-          : 'Saved as unverified prediction (excluded from score)',
-        isVerifiedSource ? 'verified' : 'unverified',
-      );
+      if (createdNewWorkspace) {
+        showToast(
+          isVerifiedSource
+            ? 'Workspace created & verified proof logged!'
+            : 'Workspace created & saved as unverified prediction',
+          isVerifiedSource ? 'verified' : 'unverified',
+        );
+      } else {
+        showToast(
+          isVerifiedSource
+            ? 'Verified proof logged & scorecard boosted'
+            : 'Saved as unverified prediction (excluded from score)',
+          isVerifiedSource ? 'verified' : 'unverified',
+        );
+      }
       closeQuickLog();
     } catch (err: any) {
       showToast(err.message || 'Could not log evidence', 'risk');
@@ -274,24 +362,31 @@ export function QuickEvidenceModal() {
       />
 
       <div
-        className="prism-card animate-in relative z-10 max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl p-5 shadow-2xl sm:rounded-3xl sm:p-6"
+        className="prism-card animate-in relative z-10 max-h-[92dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:p-6"
         role="dialog"
         aria-modal="true"
         aria-label="30-Second Quick Evidence Capture"
       >
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-semibold text-pri">
-              Quick Evidence Capture
-            </h2>
-            <p className="text-xs text-sec">
+        <div className="mb-4 flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-base font-semibold text-pri">
+                Quick Evidence Capture
+              </h2>
+              {selectedProject && (
+                <span className="pill-brand max-w-[190px] truncate rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold">
+                  Saving to: {selectedProject.title}
+                </span>
+              )}
+            </div>
+            <p className="mt-0.5 text-xs text-sec">
               Log a customer quote, test metric, or field signal in 30 seconds.
             </p>
           </div>
           <button
             type="button"
             onClick={closeQuickLog}
-            className="rounded-lg p-1.5 text-mut transition hover:bg-white/10 hover:text-pri"
+            className="shrink-0 rounded-lg p-1.5 text-mut transition hover:bg-white/10 hover:text-pri"
             aria-label="Close modal"
           >
             <X className="h-4 w-4" />
@@ -299,6 +394,79 @@ export function QuickEvidenceModal() {
         </div>
 
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          {isLoadingWorkspaces && (
+            <div className="subtle-bg rounded-xl border border-def px-3.5 py-2.5 text-xs text-mut">
+              Loading your workspaces...
+            </div>
+          )}
+
+          {hasNoWorkspace && (
+            <div
+              className="space-y-2.5 rounded-2xl border p-3.5"
+              style={{
+                backgroundColor: 'var(--unverified-bg)',
+                borderColor: 'var(--unverified-bd)',
+              }}
+            >
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle
+                  className="mt-0.5 h-4 w-4 shrink-0"
+                  style={{ color: 'var(--unverified-fg)' }}
+                />
+                <div className="min-w-0 flex-1">
+                  <p
+                    className="text-xs font-semibold"
+                    style={{ color: 'var(--unverified-fg)' }}
+                  >
+                    No workspace yet
+                  </p>
+                  <p className="mt-0.5 text-xs text-sec">
+                    Evidence is saved inside a workspace. Name your idea below to
+                    create one and save this proof in one step.
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-pri">
+                  <FolderPlus className="h-3.5 w-3.5 text-mut" />
+                  <span>Workspace / Idea Name *</span>
+                </label>
+                <input
+                  ref={workspaceInputRef}
+                  type="text"
+                  value={newWorkspaceTitle}
+                  onChange={(e) => {
+                    setNewWorkspaceTitle(e.target.value);
+                    if (workspaceError) setWorkspaceError(null);
+                  }}
+                  placeholder="e.g., Neighborhood Bakery or JobTruth"
+                  className="input-field w-full rounded-xl px-3.5 py-2.5 text-sm"
+                />
+                {workspaceError && (
+                  <p
+                    className="mt-1 text-xs font-medium"
+                    style={{ color: 'var(--risk-fg)' }}
+                  >
+                    {workspaceError}
+                  </p>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  closeQuickLog();
+                  router.push('/assessment?new=1');
+                }}
+                className="inline-flex items-center gap-1 text-xs font-semibold transition hover:underline"
+                style={{ color: 'var(--brand-soft-fg)' }}
+              >
+                <span>Or run guided Idea Assessment</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
           <div>
             <div className="mb-1.5 flex items-center justify-between gap-2">
               <label className="text-xs font-semibold text-sec">
@@ -324,7 +492,7 @@ export function QuickEvidenceModal() {
             </div>
             <textarea
               rows={3}
-              autoFocus
+              autoFocus={!hasNoWorkspace}
               value={quoteText}
               onChange={(e) => {
                 setQuoteText(e.target.value);
@@ -424,13 +592,15 @@ export function QuickEvidenceModal() {
           <details className="disclosure subtle-bg rounded-xl border border-def px-3.5 py-3">
             <summary className="text-[13.5px] font-medium text-pri">
               <span>
-                Link to a hypothesis or experiment{' '}
+                {hasNoWorkspace
+                  ? 'Additional details '
+                  : 'Link to a hypothesis or experiment '}
                 <span className="font-normal text-mut">(optional)</span>
               </span>
               <ChevronDown className="disclosure-chevron h-4 w-4 shrink-0 text-mut" />
             </summary>
             <div className="mt-3 space-y-3">
-              {projectOptions.length > 0 && (
+              {!hasNoWorkspace && projectOptions.length > 0 && (
                 <div>
                   <label className="mb-1 block text-[12.5px] font-semibold text-mut">
                     Workspace
@@ -445,31 +615,35 @@ export function QuickEvidenceModal() {
                 </div>
               )}
 
-              <div>
-                <label className="mb-1 block text-[12.5px] font-semibold text-mut">
-                  Linked Hypothesis
-                </label>
-                <PrismSelect
-                  value={selectedHypId}
-                  onChange={setSelectedHypId}
-                  options={hypOptions}
-                  direction="up"
-                  ariaLabel="Select linked hypothesis"
-                />
-              </div>
+              {!hasNoWorkspace && (
+                <>
+                  <div>
+                    <label className="mb-1 block text-[12.5px] font-semibold text-mut">
+                      Linked Hypothesis
+                    </label>
+                    <PrismSelect
+                      value={selectedHypId}
+                      onChange={setSelectedHypId}
+                      options={hypOptions}
+                      direction="up"
+                      ariaLabel="Select linked hypothesis"
+                    />
+                  </div>
 
-              <div>
-                <label className="mb-1 block text-[12.5px] font-semibold text-mut">
-                  Linked Experiment
-                </label>
-                <PrismSelect
-                  value={selectedExpId}
-                  onChange={setSelectedExpId}
-                  options={expOptions}
-                  direction="up"
-                  ariaLabel="Select linked experiment"
-                />
-              </div>
+                  <div>
+                    <label className="mb-1 block text-[12.5px] font-semibold text-mut">
+                      Linked Experiment
+                    </label>
+                    <PrismSelect
+                      value={selectedExpId}
+                      onChange={setSelectedExpId}
+                      options={expOptions}
+                      direction="up"
+                      ariaLabel="Select linked experiment"
+                    />
+                  </div>
+                </>
+              )}
 
               <div className="grid grid-cols-3 gap-2">
                 <div className="col-span-2">
@@ -509,10 +683,16 @@ export function QuickEvidenceModal() {
             </button>
             <button
               type="submit"
-              disabled={submitting || !selectedProjectId}
-              className="btn-brand rounded-xl px-5 py-2 text-xs font-semibold disabled:opacity-60"
+              disabled={submitting || isLoadingWorkspaces}
+              className="btn-brand rounded-xl px-5 py-2.5 text-xs font-semibold disabled:opacity-60 sm:py-2"
             >
-              {submitting ? 'Saving Proof...' : 'Save Evidence'}
+              {submitting
+                ? 'Saving Proof...'
+                : isLoadingWorkspaces
+                  ? 'Loading...'
+                  : hasNoWorkspace
+                    ? 'Create Workspace & Save'
+                    : 'Save Evidence'}
             </button>
           </div>
         </form>
