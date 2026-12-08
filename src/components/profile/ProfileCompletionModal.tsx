@@ -1,7 +1,6 @@
 'use client';
 
 import { Camera, CheckCircle2, X } from 'lucide-react';
-import { usePathname } from 'next/navigation';
 import React, { useEffect, useRef, useState } from 'react';
 import { useAppShell } from '../../context/AppShellContext';
 import { useAuth } from '../../context/AuthContext';
@@ -24,11 +23,9 @@ const EXPERIENCE_OPTIONS = [
 
 export function ProfileCompletionModal() {
   const { user, profile, refreshProfile } = useAuth();
-  const { profileCompletionOpen, openProfileCompletion, closeProfileCompletion } =
-    useAppShell();
+  const { profileCompletionOpen, closeProfileCompletion } = useAppShell();
   const { showToast } = useToast();
-  const pathname = usePathname();
-  const autoShownForUserRef = useRef<string>('');
+  const wasOpenRef = useRef(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [step, setStep] = useState<1 | 2>(1);
@@ -48,31 +45,16 @@ export function ProfileCompletionModal() {
   const [linkedinOrWebsite, setLinkedinOrWebsite] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
-  // Auto-open once per login if profile is incomplete and not skipped
+  // Populate fields ONLY on false -> true modal open transition so background user/profile refreshes never reset Step 2 -> Step 1
   useEffect(() => {
-    if (!user || !profile) return;
-    if (
-      pathname === '/' ||
-      pathname === '/login' ||
-      pathname === '/register' ||
-      pathname === '/assessment'
-    ) {
+    if (!profileCompletionOpen) {
+      wasOpenRef.current = false;
       return;
     }
-    const key = `${user.id}:${profile.profileCompleted}:${profile.profilePromptDismissed}`;
-    if (autoShownForUserRef.current === key) return;
-    autoShownForUserRef.current = key;
-
-    const pct = profile.profileCompletionPercent ?? 0;
-    if (!profile.profileCompleted && !profile.profilePromptDismissed && pct < 60) {
-      openProfileCompletion();
-    }
-  }, [user, profile, pathname, openProfileCompletion]);
-
-  // Populate fields when modal opens
-  useEffect(() => {
-    if (!profileCompletionOpen || !user) return;
+    if (wasOpenRef.current || !user) return;
+    wasOpenRef.current = true;
     setStep(1);
+    setFieldErrors({});
     setName(user.name || '');
     setAvatarUrl(user.avatarUrl || '');
     setPhoneNumber(profile?.phoneNumber || '');
@@ -132,8 +114,28 @@ export function ProfileCompletionModal() {
     closeProfileCompletion();
   };
 
+  const handleAdvanceToStep2 = (e?: React.SyntheticEvent) => {
+    e?.preventDefault();
+    const errs: Record<string, string> = {};
+    const nameCheck = validatePersonName(name);
+    if (!nameCheck.valid && nameCheck.error) errs.name = nameCheck.error;
+    const phoneCheck = validatePhoneOptional(phoneNumber);
+    if (!phoneCheck.valid && phoneCheck.error) errs.phone = phoneCheck.error;
+
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs);
+      return;
+    }
+    setFieldErrors({});
+    setStep(2);
+  };
+
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (step === 1) {
+      handleAdvanceToStep2();
+      return;
+    }
     const errs: Record<string, string> = {};
     const nameCheck = validatePersonName(name);
     if (!nameCheck.valid && nameCheck.error) errs.name = nameCheck.error;
@@ -453,14 +455,16 @@ export function ProfileCompletionModal() {
 
               {step === 1 ? (
                 <button
+                  key="profile-step1-continue"
                   type="button"
-                  onClick={() => setStep(2)}
+                  onClick={handleAdvanceToStep2}
                   className="btn-brand rounded-xl px-5 py-2 text-xs font-semibold"
                 >
                   Continue →
                 </button>
               ) : (
                 <button
+                  key="profile-step2-submit"
                   type="submit"
                   disabled={saving}
                   className="btn-brand inline-flex items-center gap-1.5 rounded-xl px-5 py-2 text-xs font-semibold disabled:opacity-60"

@@ -12,6 +12,7 @@ import {
   Upload,
   Users,
 } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -22,7 +23,11 @@ import { useConfirm } from '../ui/ConfirmModal';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { WorkspaceSkeleton } from '../ui/Skeleton';
 import { useToast } from '../ui/ToastProvider';
-import { QuestionsMapView } from './QuestionsMapView';
+
+const QuestionsMapView = dynamic(
+  () => import('./QuestionsMapView').then((m) => m.QuestionsMapView),
+  { loading: () => <WorkspaceSkeleton /> },
+);
 
 export type AdminTab = 'overview' | 'questions' | 'users' | 'journeys';
 
@@ -216,7 +221,7 @@ export function AdminPortalView({
 
   return (
     <div
-      className={`animate-in mx-auto space-y-6 px-4 py-8 sm:px-6 ${
+      className={`mx-auto space-y-6 px-4 py-8 sm:px-6 ${
         activeTab === 'questions' ? 'max-w-[1440px]' : 'max-w-6xl'
       }`}
     >
@@ -243,6 +248,7 @@ export function AdminPortalView({
         <SegmentedControl
           value={activeTab}
           onChange={(v) => setActiveTab(v as AdminTab)}
+          className="scroll-none max-w-full flex-nowrap overflow-x-auto"
           options={[
             {
               value: 'overview',

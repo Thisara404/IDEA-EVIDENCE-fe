@@ -2,30 +2,29 @@
 
 import {
   ArrowUp,
-  AtSign,
-  ChevronDown,
   ClipboardList,
   FlaskConical,
   Gauge,
   Lock,
   MessageSquareText,
+  Plus,
   ShieldAlert,
+  X,
 } from 'lucide-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { trackEvent } from '../../lib/analytics';
 import { getProjectShortName } from '../../lib/score-utils';
-import { SegmentedControl } from '../ui/SegmentedControl';
 import {
   autoResizeTextarea,
   CHAT_QUICK_COMMANDS,
   ChatQuickCommand,
-  COACH_MODE_OPTIONS,
   CoachMode,
   ComposerTriggerState,
   detectComposerTrigger,
   getChatValidationError,
   isSendableMessage,
 } from './chatCommands';
+import { CoachModeDropdown, ComposerFeaturesMenu } from './ComposerMenus';
 
 interface HomeCoachComposerProps {
   isAuthenticated: boolean;
@@ -80,6 +79,8 @@ export function HomeCoachComposer({
   const [inputText, setInputText] = useState('');
   const [mode, setMode] = useState<CoachMode>('Challenge');
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string | null>(null);
+  const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
+  const [modeMenuOpen, setModeMenuOpen] = useState(false);
   const [activeMenu, setActiveMenu] = useState<null | '@' | '/'>(null);
   const [inlineTrigger, setInlineTrigger] = useState<ComposerTriggerState>({
     type: null,
@@ -94,22 +95,24 @@ export function HomeCoachComposer({
   const composerBoxRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    autoResizeTextarea(textareaRef.current, 56, 220);
+    autoResizeTextarea(textareaRef.current, 64, 220);
   }, [inputText]);
 
   useEffect(() => {
-    if (!activeMenu) return;
+    if (!activeMenu && !toolsMenuOpen && !modeMenuOpen) return;
     const onDocDown = (e: MouseEvent) => {
       if (
         composerBoxRef.current &&
         !composerBoxRef.current.contains(e.target as Node)
       ) {
         setActiveMenu(null);
+        setToolsMenuOpen(false);
+        setModeMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', onDocDown);
     return () => document.removeEventListener('mousedown', onDocDown);
-  }, [activeMenu]);
+  }, [activeMenu, toolsMenuOpen, modeMenuOpen]);
 
   // Clear attached workspace if user logs out or workspace disappears.
   useEffect(() => {
@@ -129,7 +132,6 @@ export function HomeCoachComposer({
   const selectedShortName = selectedProject
     ? getProjectShortName(selectedProject.title)
     : null;
-  const workspaceLabel = selectedShortName ? `/ ${selectedShortName}` : '/ New idea';
 
   const commandFilter =
     activeMenu === '@' && inlineTrigger.type === '@'
@@ -152,9 +154,9 @@ export function HomeCoachComposer({
     [commandFilter],
   );
 
-  const workspaceMenuOptions = useMemo(() => {
-    const items: Array<{ id: string | null; label: string; meta: string }> = [
-      { id: null, label: 'New idea discovery', meta: 'no workspace' },
+  const allWorkspaceOptions = useMemo(
+    () => [
+      { id: null as string | null, label: 'New idea discovery', meta: 'no workspace' },
       ...(isAuthenticated
         ? activeProjects.map((p) => ({
             id: p._id as string,
@@ -162,14 +164,18 @@ export function HomeCoachComposer({
             meta: `${p.metrics?.scorePercent ?? 45}%`,
           }))
         : []),
-    ];
-    return items.filter(
+    ],
+    [isAuthenticated, activeProjects],
+  );
+
+  const workspaceMenuOptions = useMemo(() => {
+    return allWorkspaceOptions.filter(
       (item) =>
         !workspaceFilter ||
         item.label.toLowerCase().includes(workspaceFilter) ||
         item.meta.toLowerCase().includes(workspaceFilter),
     );
-  }, [isAuthenticated, activeProjects, workspaceFilter]);
+  }, [allWorkspaceOptions, workspaceFilter]);
 
   const submitCurrent = () => {
     const clean = inputText.trim();
@@ -418,10 +424,10 @@ export function HomeCoachComposer({
             onKeyDown={handleInputKeyDown}
             placeholder={
               selectedShortName
-                ? `Ask the AI coach about ${selectedShortName}... (type @ for commands, / to switch)`
-                : "Tell me your idea — a bakery, café, shop, service, or app... (type @ for commands)"
+                ? `Ask about ${selectedShortName}...`
+                : 'Describe your business idea...'
             }
-            className="min-h-[56px] max-h-[220px] w-full resize-none bg-transparent px-2.5 pt-1 text-[15.5px] leading-relaxed text-pri placeholder:text-mut focus:outline-none"
+            className="min-h-[64px] max-h-[220px] w-full resize-none bg-transparent px-2.5 pt-1.5 pb-1 text-[16px] leading-snug text-pri placeholder:text-mut focus:outline-none md:text-[15.5px]"
           />
 
           {/* Live / Submit Validation Error */}
@@ -438,46 +444,64 @@ export function HomeCoachComposer({
             </p>
           )}
 
-          {/* Bottom Gemini-Style Coach Control Row */}
-          <div className="mt-2 flex flex-wrap items-end justify-between gap-2 px-1 pt-1">
-            <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
+          {/* Bottom Control Row */}
+          <div className="mt-2 flex items-center justify-between gap-2 px-1 pt-1">
+            <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
                 onClick={() => {
-                  setInlineTrigger({ type: null, query: '', start: 0, end: 0 });
-                  setMenuHighlight(0);
-                  setActiveMenu((prev) => (prev === '/' ? null : '/'));
+                  setModeMenuOpen(false);
+                  setActiveMenu(null);
+                  setToolsMenuOpen((prev) => !prev);
                 }}
-                title="Type / or click to attach a workspace"
-                className={`${
-                  selectedWorkspaceId ? 'pill-brand' : 'pill-neutral'
-                } inline-flex h-8 items-center gap-1 rounded-xl px-2.5 text-[12.5px] font-semibold transition hover:opacity-90`}
-              >
-                <span className="max-w-[130px] truncate">{workspaceLabel}</span>
-                <ChevronDown className="h-3 w-3 shrink-0" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setInlineTrigger({ type: null, query: '', start: 0, end: 0 });
-                  setMenuHighlight(0);
-                  setActiveMenu((prev) => (prev === '@' ? null : '@'));
-                }}
-                title="Type @ or click for quick validation commands"
-                className={`pill-neutral inline-flex h-8 items-center gap-1 rounded-xl px-2.5 text-[12.5px] font-semibold transition hover:opacity-90 ${
-                  activeMenu === '@' ? 'ring-1 ring-[var(--brand-solid)]' : ''
+                title="Workspaces, prompts & tools"
+                aria-label="Open coach tools"
+                aria-expanded={toolsMenuOpen}
+                className={`btn-ghost flex h-10 w-10 shrink-0 items-center justify-center rounded-full sm:h-9 sm:w-9 ${
+                  toolsMenuOpen ? 'ring-1 ring-[var(--brand-solid)]' : ''
                 }`}
               >
-                <AtSign className="h-3.5 w-3.5 shrink-0" />
-                <span>Commands</span>
+                <Plus className="h-4 w-4" />
               </button>
 
-              <SegmentedControl
+              <CoachModeDropdown
                 value={mode}
-                onChange={(val) => setMode(val as CoachMode)}
-                options={COACH_MODE_OPTIONS}
+                onChange={(val) => setMode(val)}
+                open={modeMenuOpen}
+                onToggle={() => {
+                  setToolsMenuOpen(false);
+                  setActiveMenu(null);
+                  setModeMenuOpen((prev) => !prev);
+                }}
+                onClose={() => setModeMenuOpen(false)}
+                direction="down"
               />
+
+              {selectedWorkspaceId && (
+                <div className="pill-brand inline-flex h-9 max-w-[140px] items-center gap-1 rounded-full pl-3 pr-1.5 text-xs font-semibold sm:max-w-[190px]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setModeMenuOpen(false);
+                      setActiveMenu(null);
+                      setToolsMenuOpen(true);
+                    }}
+                    className="truncate hover:underline"
+                    title="Switch workspace"
+                  >
+                    {selectedShortName}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectWorkspace(null)}
+                    aria-label="Detach workspace"
+                    title="Detach workspace"
+                    className="rounded-full p-0.5 opacity-75 transition hover:bg-black/10 hover:opacity-100"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              )}
             </div>
 
             <button
@@ -495,6 +519,19 @@ export function HomeCoachComposer({
             </button>
           </div>
         </form>
+
+        <ComposerFeaturesMenu
+          open={toolsMenuOpen}
+          onClose={() => setToolsMenuOpen(false)}
+          direction="down"
+          workspaces={allWorkspaceOptions}
+          selectedWorkspaceId={selectedWorkspaceId}
+          onSelectWorkspace={handleSelectWorkspace}
+          commands={CHAT_QUICK_COMMANDS}
+          onSelectCommand={handleSelectQuickCommand}
+          isAuthenticated={isAuthenticated}
+          onRequestAuth={onRequestAuth}
+        />
       </div>
 
       {/* Gemini-Style Horizontal Quick-Action & Starter Chips */}

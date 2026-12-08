@@ -8,6 +8,7 @@ import {
   ShieldCheck,
   TrendingUp,
 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useAppShell } from '../../context/AppShellContext';
 import { api, HypothesisDimension } from '../../lib/api';
@@ -47,6 +48,7 @@ export function ScorecardTab({
   onSelectTab,
 }: ScorecardTabProps) {
   const { showToast } = useToast();
+  const router = useRouter();
   const { openCoachDrawer, openQuickLog, refreshProjects, refreshThreads } =
     useAppShell();
 
@@ -204,18 +206,32 @@ export function ScorecardTab({
   };
 
   const handleAskCoachAudit = async () => {
+    const weakestText = weakestDim
+      ? `${weakestDim.short} (${weakestDim.percent}%)`
+      : 'Readiness';
+    const prompt = `Audit my ${totalPercent}% validation score (${verifiedPercent}% verified, ${selfAssessedPercent}% self-assessed). My weakest pillar is ${weakestText}${bestBooster ? ` and "${bestBooster.paramLabel}" has +${bestBooster.upsidePercent}% upside` : ''}. Challenge what could be overly optimistic and suggest 1 real-world test.`;
+
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      sessionStorage.setItem(
+        'instant_chat_send',
+        JSON.stringify({
+          text: prompt,
+          mode: 'Challenge',
+          mentionProjectId: project._id,
+        }),
+      );
+      router.push('/chat');
+      return;
+    }
+
     setAuditing(true);
     try {
-      const weakestText = weakestDim
-        ? `${weakestDim.short} (${weakestDim.percent}%)`
-        : 'Readiness';
-      const prompt = `Audit my ${totalPercent}% validation score (${verifiedPercent}% verified, ${selfAssessedPercent}% self-assessed). My weakest pillar is ${weakestText}${bestBooster ? ` and "${bestBooster.paramLabel}" has +${bestBooster.upsidePercent}% upside` : ''}. Challenge what could be overly optimistic and suggest 1 real-world test.`;
       const thread = await api.chat.createThread({
         mentionProjectId: project._id,
         mode: 'Challenge',
         initialPrompt: prompt,
       });
-      await refreshThreads();
+      void refreshThreads();
       openCoachDrawer(thread._id);
     } catch {
       openCoachDrawer();

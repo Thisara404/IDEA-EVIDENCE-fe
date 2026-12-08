@@ -200,7 +200,7 @@ export function HypothesesRisksTab({
 
       {/* Dimension filter */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="seg-track" role="tablist" aria-label="Filter by dimension">
+        <div className="seg-track scroll-none max-w-full flex-nowrap overflow-x-auto" role="tablist" aria-label="Filter by dimension">
           {(['all', ...DIMENSIONS] as const).map((dim) => {
             const active = dimFilter === dim;
             return (

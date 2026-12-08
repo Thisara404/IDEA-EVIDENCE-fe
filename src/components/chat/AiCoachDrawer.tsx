@@ -1,13 +1,12 @@
 'use client';
 
-import { ArrowUp, AtSign, ChevronDown, Maximize2, Quote, X } from 'lucide-react';
+import { ArrowUp, Maximize2, Plus, Quote, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppShell } from '../../context/AppShellContext';
 import { api } from '../../lib/api';
 import { getProjectShortName } from '../../lib/score-utils';
 import { PrismSelect } from '../ui/PrismSelect';
-import { SegmentedControl } from '../ui/SegmentedControl';
 import { SlideOverDrawer } from '../ui/SlideOverDrawer';
 import { useToast } from '../ui/ToastProvider';
 import { ChatMessageBubble, QuotedChatRef } from './ChatMessageBubble';
@@ -15,13 +14,13 @@ import {
   autoResizeTextarea,
   CHAT_QUICK_COMMANDS,
   ChatQuickCommand,
-  COACH_MODE_OPTIONS,
   CoachMode,
   ComposerTriggerState,
   detectComposerTrigger,
   getChatValidationError,
   isSendableMessage,
 } from './chatCommands';
+import { CoachModeDropdown, ComposerFeaturesMenu } from './ComposerMenus';
 import { IdeaStoryProgress } from './IdeaStoryProgress';
 
 export function AiCoachDrawer() {
@@ -43,6 +42,8 @@ export function AiCoachDrawer() {
   const [inputText, setInputText] = useState('');
   const [quotedItem, setQuotedItem] = useState<QuotedChatRef | null>(null);
   const [sending, setSending] = useState(false);
+  const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
+  const [modeMenuOpen, setModeMenuOpen] = useState(false);
   const [activeMenu, setActiveMenu] = useState<null | '@' | '/'>(null);
   const [inlineTrigger, setInlineTrigger] = useState<ComposerTriggerState>({
     type: null,
@@ -74,22 +75,24 @@ export function AiCoachDrawer() {
   }, [currentThread?.messages?.length, sending]);
 
   useEffect(() => {
-    autoResizeTextarea(textareaRef.current, 38, 150);
+    autoResizeTextarea(textareaRef.current, 48, 150);
   }, [inputText, quotedItem, coachDrawerOpen]);
 
   useEffect(() => {
-    if (!activeMenu) return;
+    if (!activeMenu && !toolsMenuOpen && !modeMenuOpen) return;
     const onDocDown = (e: MouseEvent) => {
       if (
         composerBoxRef.current &&
         !composerBoxRef.current.contains(e.target as Node)
       ) {
         setActiveMenu(null);
+        setToolsMenuOpen(false);
+        setModeMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', onDocDown);
     return () => document.removeEventListener('mousedown', onDocDown);
-  }, [activeMenu]);
+  }, [activeMenu, toolsMenuOpen, modeMenuOpen]);
 
   // The coach only sees the workspace attached to the thread (no silent fallback).
   const mentionId: string | null = currentThread
@@ -103,11 +106,6 @@ export function AiCoachDrawer() {
   const mentionedShort = mentionedProject
     ? getProjectShortName(mentionedProject.title)
     : null;
-  const workspaceLabel = mentionedShort
-    ? `/ ${mentionedShort}`
-    : mentionId
-      ? '/ Archived'
-      : '/ No workspace';
 
   const commandFilter =
     activeMenu === '@' && inlineTrigger.type === '@'
@@ -130,22 +128,26 @@ export function AiCoachDrawer() {
     [commandFilter],
   );
 
-  const workspaceMenuOptions = useMemo(() => {
-    const items: Array<{ id: string | null; label: string; meta: string }> = [
-      { id: null, label: 'No workspace', meta: 'new idea' },
+  const allWorkspaceOptions = useMemo(
+    () => [
+      { id: null as string | null, label: 'No workspace', meta: 'new idea' },
       ...activeProjects.map((p) => ({
         id: p._id as string,
         label: getProjectShortName(p.title),
         meta: `${p.metrics?.scorePercent ?? 45}%`,
       })),
-    ];
-    return items.filter(
+    ],
+    [activeProjects],
+  );
+
+  const workspaceMenuOptions = useMemo(() => {
+    return allWorkspaceOptions.filter(
       (item) =>
         !workspaceFilter ||
         item.label.toLowerCase().includes(workspaceFilter) ||
         item.meta.toLowerCase().includes(workspaceFilter),
     );
-  }, [activeProjects, workspaceFilter]);
+  }, [allWorkspaceOptions, workspaceFilter]);
 
   const handleThreadSelect = async (val: string) => {
     if (val === '__new_thread__') {
@@ -177,6 +179,13 @@ export function AiCoachDrawer() {
         ? `> ${quotedItem.text.replace(/\s+/g, ' ').slice(0, 260)}\n\n${clean}`
         : clean;
 
+    const prevThread = currentThread;
+    const optimisticMsg = {
+      id: `opt-${Date.now()}`,
+      role: 'user',
+      text: payloadText,
+    };
+
     if (!textOverride) {
       setInputText('');
       setQuotedItem(null);
@@ -184,23 +193,41 @@ export function AiCoachDrawer() {
     setActiveMenu(null);
     setInlineTrigger({ type: null, query: '', start: 0, end: 0 });
     setSending(true);
+    setCurrentThread((prev: any) =>
+      prev
+        ? { ...prev, messages: [...(prev.messages || []), optimisticMsg] }
+        : {
+            _id: 'optimistic-drawer',
+            title: clean.slice(0, 48),
+            mode,
+            mentionProjectId: mentionId || null,
+            messages: [optimisticMsg],
+          },
+    );
+
     try {
-      let threadId = currentThread?._id;
-      if (!threadId) {
-        const created = await api.chat.createThread({
+      let updated: any;
+      if (
+        !prevThread?._id ||
+        String(prevThread._id).startsWith('optimistic-')
+      ) {
+        updated = await api.chat.createThread({
+          initialPrompt: payloadText,
           mentionProjectId: mentionId || undefined,
           mode,
         });
-        threadId = created._id;
+      } else {
+        updated = await api.chat.sendMessage(prevThread._id, {
+          text: payloadText,
+          mode,
+        });
       }
-      const updated = await api.chat.sendMessage(threadId, {
-        text: payloadText,
-        mode,
-      });
       setCurrentThread(updated);
       setActiveThreadId(updated._id);
-      await refreshThreads();
+      void refreshThreads();
     } catch (err: any) {
+      setCurrentThread(prevThread);
+      if (!textOverride) setInputText(clean);
       showToast(err.message || 'Could not send message', 'risk');
     } finally {
       setSending(false);
@@ -372,17 +399,16 @@ export function AiCoachDrawer() {
           </button>
         </div>
 
-        {/* Message Stream + Seamless Blurred Bottom Composer */}
-        <div className="relative min-h-0 flex-1 overflow-hidden">
+        {/* Message Stream + Docked Composer */}
+        <div className="flex min-h-0 flex-1 flex-col">
           <div
             ref={streamRef}
-            className="h-full space-y-4 overflow-y-auto pr-1 pb-44"
+            className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-y-contain pb-4 pr-1"
           >
             {(currentThread?.messages || []).length === 0 ? (
               <div className="subtle-bg rounded-2xl border border-def p-5 text-center text-xs text-sec">
-                {mentionId
-                  ? 'Type @ for quick validation commands (score audit, outreach DM, experiment) or / to switch workspace.'
-                  : 'Tell me about your new idea. Type / to attach a workspace or @ for quick validation commands.'}
+                Tell me about your idea, or click <strong>+</strong> below to attach
+                a workspace or pick a quick prompt.
               </div>
             ) : (
               currentThread.messages.map((m: any) => (
@@ -424,15 +450,9 @@ export function AiCoachDrawer() {
             )}
           </div>
 
-          {/* Seamless Floating Frosted Composer */}
-          <div
-            className="pointer-events-none absolute inset-x-0 bottom-0 z-20 pt-10"
-            style={{
-              background:
-                'linear-gradient(to top, var(--chat-fade-solid) 64%, transparent 100%)',
-            }}
-          >
-            <div ref={composerBoxRef} className="pointer-events-auto relative space-y-2">
+          {/* Docked Composer */}
+          <div className="shrink-0 pt-2">
+            <div ref={composerBoxRef} className="relative space-y-2">
               {activeMenu === '/' && (
                 <div className="prism-select-menu animate-in absolute bottom-full left-0 right-0 z-50 mb-2 space-y-1 rounded-2xl p-2">
                   <div className="px-2.5 py-1 text-[12px] font-semibold uppercase tracking-wider text-mut">
@@ -518,54 +538,10 @@ export function AiCoachDrawer() {
                   e.preventDefault();
                   handleSend();
                 }}
-                className="chat-composer-glass space-y-2 rounded-2xl p-2"
+                className="chat-composer-glass rounded-2xl p-2.5"
               >
-                {/* Bottom Toolbar: / Workspace + @ Commands + Mode Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-1.5 px-1">
-                  <div className="flex min-w-0 items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setInlineTrigger({ type: null, query: '', start: 0, end: 0 });
-                        setMenuHighlight(0);
-                        setActiveMenu((prev) => (prev === '/' ? null : '/'));
-                      }}
-                      title="Type / or click to attach a workspace"
-                      className={`${
-                        mentionId ? 'pill-brand' : 'pill-neutral'
-                      } inline-flex h-7 items-center gap-1 rounded-lg px-2 text-[12px] font-semibold transition hover:opacity-90`}
-                    >
-                      <span className="max-w-[115px] truncate">{workspaceLabel}</span>
-                      <ChevronDown className="h-3 w-3 shrink-0" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setInlineTrigger({ type: null, query: '', start: 0, end: 0 });
-                        setMenuHighlight(0);
-                        setActiveMenu((prev) => (prev === '@' ? null : '@'));
-                      }}
-                      title="Type @ or click for quick validation commands"
-                      className={`pill-neutral inline-flex h-7 items-center gap-1 rounded-lg px-2 text-[12px] font-semibold transition hover:opacity-90 ${
-                        activeMenu === '@' ? 'ring-1 ring-[var(--brand-solid)]' : ''
-                      }`}
-                    >
-                      <AtSign className="h-3 w-3 shrink-0" />
-                      <span>Commands</span>
-                    </button>
-                  </div>
-
-                  <SegmentedControl
-                    value={mode}
-                    onChange={(val) => setMode(val as CoachMode)}
-                    className="grid w-full grid-cols-3"
-                    options={COACH_MODE_OPTIONS}
-                  />
-                </div>
-
                 {quotedItem && (
-                  <div className="subtle-bg flex items-start justify-between gap-2 rounded-xl border-l-2 border-[var(--brand-solid)] px-2.5 py-1.5 text-[11.5px]">
+                  <div className="subtle-bg mb-2 flex items-start justify-between gap-2 rounded-xl border-l-2 border-[var(--brand-solid)] px-2.5 py-1.5 text-[11.5px]">
                     <div className="min-w-0 flex-1">
                       <span className="flex items-center gap-1 font-semibold text-pri">
                         <Quote className="h-3 w-3 shrink-0" />
@@ -588,42 +564,116 @@ export function AiCoachDrawer() {
                   </div>
                 )}
 
+                <textarea
+                  ref={textareaRef}
+                  rows={1}
+                  value={inputText}
+                  onChange={handleInputChange}
+                  onKeyDown={handleInputKeyDown}
+                  placeholder={
+                    mentionedShort
+                      ? `Ask about ${mentionedShort}...`
+                      : 'Describe your idea...'
+                  }
+                  className="min-h-[48px] max-h-[150px] w-full resize-none bg-transparent px-2 pb-1 pt-1.5 text-sm leading-snug text-pri placeholder:text-mut focus:outline-none"
+                />
+
                 {inputText.trim().length >= 3 &&
                   !/^[@/]/.test(inputText.trim()) &&
                   getChatValidationError(inputText) && (
                     <p
                       role="alert"
-                      className="px-2 text-[11.5px] font-medium"
+                      className="px-2 pb-1 text-[11.5px] font-medium"
                       style={{ color: 'var(--risk-fg)' }}
                     >
                       {getChatValidationError(inputText)}
                     </p>
                   )}
 
-                <div className="flex items-end gap-2">
-                  <textarea
-                    ref={textareaRef}
-                    rows={1}
-                    value={inputText}
-                    onChange={handleInputChange}
-                    onKeyDown={handleInputKeyDown}
-                    placeholder={
-                      mentionedShort
-                        ? `Ask about ${mentionedShort}... (@ commands, / workspace)`
-                        : 'Describe an idea... (@ commands, / workspace)'
-                    }
-                    className="min-h-[38px] max-h-[150px] flex-1 resize-none bg-transparent px-2 py-1.5 text-xs text-pri placeholder:text-mut focus:outline-none"
-                  />
+                <div className="mt-1.5 flex items-center justify-between gap-2 px-0.5">
+                  <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setModeMenuOpen(false);
+                        setActiveMenu(null);
+                        setToolsMenuOpen((prev) => !prev);
+                      }}
+                      title="Workspaces, prompts & tools"
+                      aria-label="Open coach tools"
+                      aria-expanded={toolsMenuOpen}
+                      className={`btn-ghost flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
+                        toolsMenuOpen ? 'ring-1 ring-[var(--brand-solid)]' : ''
+                      }`}
+                    >
+                      <Plus className="h-4 w-4" />
+                    </button>
+
+                    <CoachModeDropdown
+                      value={mode}
+                      onChange={(val) => setMode(val)}
+                      open={modeMenuOpen}
+                      onToggle={() => {
+                        setToolsMenuOpen(false);
+                        setActiveMenu(null);
+                        setModeMenuOpen((prev) => !prev);
+                      }}
+                      onClose={() => setModeMenuOpen(false)}
+                      direction="up"
+                    />
+
+                    {mentionId && (
+                      <div className="pill-brand inline-flex h-9 max-w-[140px] items-center gap-1 rounded-full pl-3 pr-1.5 text-xs font-semibold">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setModeMenuOpen(false);
+                            setActiveMenu(null);
+                            setToolsMenuOpen(true);
+                          }}
+                          className="truncate hover:underline"
+                          title="Switch workspace"
+                        >
+                          {mentionedShort || 'Archived'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void handleSelectWorkspace(null);
+                          }}
+                          aria-label="Detach workspace"
+                          title="Detach workspace"
+                          className="rounded-full p-0.5 opacity-75 transition hover:bg-black/10 hover:opacity-100"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
                   <button
                     type="submit"
                     disabled={sending || !isSendableMessage(inputText)}
                     aria-label="Send message"
-                    className="btn-brand flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
+                    className="btn-brand flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
                   >
                     <ArrowUp className="h-4 w-4" />
                   </button>
                 </div>
               </form>
+
+              <ComposerFeaturesMenu
+                open={toolsMenuOpen}
+                onClose={() => setToolsMenuOpen(false)}
+                direction="up"
+                workspaces={allWorkspaceOptions}
+                selectedWorkspaceId={mentionId}
+                onSelectWorkspace={(id) => {
+                  void handleSelectWorkspace(id);
+                }}
+                commands={CHAT_QUICK_COMMANDS}
+                onSelectCommand={handleSelectQuickCommand}
+              />
             </div>
           </div>
         </div>

@@ -1,28 +1,33 @@
 'use client';
 
 import { Archive, ArrowRight, Plus } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
 import { CoachMode } from '../../components/chat/chatCommands';
 import { HomeCoachComposer } from '../../components/chat/HomeCoachComposer';
-import { MarketingLanding } from '../../components/landing/MarketingLanding';
 import { useConfirm } from '../../components/ui/ConfirmModal';
-import { WorkspaceSkeleton } from '../../components/ui/Skeleton';
 import { useToast } from '../../components/ui/ToastProvider';
 import { useAppShell } from '../../context/AppShellContext';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../lib/api';
 import { getVerdict, ScoreRingSvg } from '../../lib/score-utils';
 
+const MarketingLanding = dynamic(
+  () =>
+    import('../../components/landing/MarketingLanding').then(
+      (m) => m.MarketingLanding,
+    ),
+);
+
 export default function DashboardPage() {
   const { user, loading: authLoading } = useAuth();
   const {
     activeProjects,
     setActiveProjectId,
+    projectsLoaded,
     refreshProjects,
-    refreshThreads,
-    setActiveThreadId,
     openAuthModal,
   } = useAppShell();
   const { confirm } = useConfirm();
@@ -30,45 +35,13 @@ export default function DashboardPage() {
   const router = useRouter();
 
   const [startingChat, setStartingChat] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    if (!authLoading) {
-      if (!user) {
-        setLoading(false);
-      } else {
-        setLoading(true);
-        Promise.all([refreshProjects(), refreshThreads()]).finally(() =>
-          setLoading(false),
-        );
-      }
-    }
-  }, [authLoading, user, refreshProjects, refreshThreads]);
+    setMounted(true);
+  }, []);
 
-  // If user came from landing page with a pending prompt, launch chat right away
-  useEffect(() => {
-    if (loading || !user || typeof window === 'undefined') return;
-    const rawPending = sessionStorage.getItem('pending_idea_prompt');
-    if (rawPending) {
-      sessionStorage.removeItem('pending_idea_prompt');
-      try {
-        const parsed = JSON.parse(rawPending);
-        if (parsed && typeof parsed.text === 'string') {
-          launchChatFromPrompt({
-            text: parsed.text,
-            mode: parsed.mode || 'Challenge',
-            mentionProjectId: parsed.mentionProjectId || null,
-          });
-          return;
-        }
-      } catch {
-        // backward compatible raw text prompt
-      }
-      launchChatFromPrompt({ text: rawPending, mode: 'Challenge', mentionProjectId: null });
-    }
-  }, [loading, user]);
-
-  const launchChatFromPrompt = async ({
+  const launchChatFromPrompt = ({
     text,
     mode = 'Challenge',
     mentionProjectId = null,
@@ -92,21 +65,43 @@ export default function DashboardPage() {
       );
       return;
     }
+
     setStartingChat(true);
-    try {
-      const thread = await api.chat.createThread({
-        initialPrompt: clean,
-        mode,
-        mentionProjectId: mentionProjectId || undefined,
-      });
-      await refreshThreads();
-      setActiveThreadId(thread._id);
-      router.push(`/chat/${thread._id}`);
-    } catch (err: any) {
-      showToast(err.message || 'Could not start chat', 'risk');
-      setStartingChat(false);
+    if (typeof window !== 'undefined') {
+      sessionStorage.setItem(
+        'instant_chat_send',
+        JSON.stringify({ text: clean, mode, mentionProjectId }),
+      );
     }
+    router.push('/chat');
   };
+
+  // If user came from landing page with a pending prompt, launch chat right away
+  useEffect(() => {
+    if (authLoading || !user || typeof window === 'undefined') return;
+    const rawPending = sessionStorage.getItem('pending_idea_prompt');
+    if (rawPending) {
+      sessionStorage.removeItem('pending_idea_prompt');
+      try {
+        const parsed = JSON.parse(rawPending);
+        if (parsed && typeof parsed.text === 'string') {
+          launchChatFromPrompt({
+            text: parsed.text,
+            mode: parsed.mode || 'Challenge',
+            mentionProjectId: parsed.mentionProjectId || null,
+          });
+          return;
+        }
+      } catch {
+        // backward compatible raw text prompt
+      }
+      launchChatFromPrompt({
+        text: rawPending,
+        mode: 'Challenge',
+        mentionProjectId: null,
+      });
+    }
+  }, [authLoading, user]);
 
   const handleArchiveProject = async (project: any) => {
     if (!user) {
@@ -126,10 +121,6 @@ export default function DashboardPage() {
     showToast(`Archived "${project.title}"`, 'unverified');
   };
 
-  if (authLoading || loading) {
-    return <WorkspaceSkeleton />;
-  }
-
   const promptBox = (
     <HomeCoachComposer
       isAuthenticated={Boolean(user)}
@@ -140,7 +131,7 @@ export default function DashboardPage() {
     />
   );
 
-  if (!user) {
+  if (!authLoading && !user) {
     return (
       <MarketingLanding
         promptBox={promptBox}
@@ -149,16 +140,26 @@ export default function DashboardPage() {
     );
   }
 
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-  const firstName = (user.name || '').trim().split(/\s+/)[0];
+  let eyebrowText = 'Founder Home';
+  if (mounted && user) {
+    const hour = new Date().getHours();
+    const greeting =
+      hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+    const firstName = (user.name || '').trim().split(/\s+/)[0];
+    eyebrowText = `${greeting}${firstName ? `, ${firstName}` : ''}`;
+  }
+
+  const showWorkspaceSkeletons =
+    (authLoading || !projectsLoaded) && activeProjects.length === 0;
 
   return (
-    <div className="animate-in mx-auto max-w-6xl px-5 pb-20 pt-10 sm:px-8 sm:pt-14">
+    <div className="mx-auto max-w-6xl px-4 pb-28 pt-8 sm:px-8 sm:pt-12 md:pb-20">
       <header className="max-w-2xl">
-        <h1 className="font-display text-4xl font-medium text-pri sm:text-[44px] sm:leading-[1.1]">
-          {greeting}
-          {firstName ? `, ${firstName}` : ''}
+        <p className="h-5 truncate text-[13px] font-semibold uppercase tracking-[0.08em] text-mut">
+          {eyebrowText}
+        </p>
+        <h1 className="font-display mt-2 text-3xl font-medium leading-[1.12] text-pri sm:text-[42px]">
+          What idea are we validating today?
         </h1>
         <p className="mt-3 text-base text-sec">
           Pick up where you left off, or tell the coach about a new idea. It will ask a few
@@ -166,32 +167,60 @@ export default function DashboardPage() {
         </p>
       </header>
 
-      <section className="mt-8 max-w-3xl">{promptBox}</section>
+      <section className="mt-7 max-w-3xl">{promptBox}</section>
 
-      <section className="mt-14">
+      <section className="mt-12 min-h-[224px] sm:mt-14">
         <div className="flex items-baseline justify-between gap-3 border-b border-def pb-3">
           <h2 className="text-lg font-semibold text-pri">
             Your workspaces{' '}
-            <span className="tabular-nums font-normal text-mut">{activeProjects.length}</span>
+            <span className="tabular-nums font-normal text-mut">
+              {activeProjects.length}
+            </span>
           </h2>
-          <Link
-            href="/settings?section=archived"
-            className="text-[13.5px] font-medium text-sec transition hover:text-pri"
-          >
-            Archived
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link
+              href="/assessment?new=1"
+              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[13px] font-semibold text-pri transition hover:bg-[var(--bg-subtle)]"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>New</span>
+            </Link>
+            <Link
+              href="/settings?section=archived"
+              className="text-[13.5px] font-medium text-sec transition hover:text-pri"
+            >
+              Archived
+            </Link>
+          </div>
         </div>
 
-        {activeProjects.length === 0 ? (
+        {showWorkspaceSkeletons ? (
+          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {[0, 1, 2].map((idx) => (
+              <div
+                key={idx}
+                className="skeleton h-[212px] rounded-2xl border border-def"
+              />
+            ))}
+          </div>
+        ) : activeProjects.length === 0 ? (
           <div className="mt-5 rounded-2xl border border-dashed border-def px-6 py-14 text-center">
-            <span className="subtle-bg mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-def">
-              <Plus className="h-5 w-5 text-sec" />
-            </span>
+            <Link
+              href="/assessment?new=1"
+              aria-label="Create new workspace"
+              title="Create new workspace"
+              className="subtle-bg mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-def text-sec transition hover:border-[var(--brand-solid)] hover:bg-[var(--brand-soft-bg)] hover:text-pri"
+            >
+              <Plus className="h-5 w-5" />
+            </Link>
             <p className="mt-4 text-[15px] font-semibold text-pri">No workspaces yet</p>
             <p className="mx-auto mt-1.5 max-w-md text-[14px] text-sec">
               Describe your idea above and the coach will build your first workspace. Prefer a
               form? Use the{' '}
-              <Link href="/assessment?new=1" className="font-semibold text-pri underline">
+              <Link
+                href="/assessment?new=1"
+                className="font-semibold text-pri underline"
+              >
                 step-by-step assessment
               </Link>
               .
@@ -231,7 +260,7 @@ export default function DashboardPage() {
                     <button
                       type="button"
                       onClick={() => handleArchiveProject(p)}
-                      className="rounded-lg p-1.5 text-mut transition hover:bg-[var(--bg-subtle)] hover:text-pri"
+                      className="flex h-9 w-9 items-center justify-center rounded-lg text-mut transition hover:bg-[var(--bg-subtle)] hover:text-pri"
                       title="Archive workspace"
                       aria-label={`Archive ${p.title}`}
                     >
@@ -259,7 +288,8 @@ export default function DashboardPage() {
                     <Link
                       href={`/projects/${p._id}`}
                       onClick={() => setActiveProjectId(p._id)}
-                      className="inline-flex items-center gap-1 font-semibold text-pri hover:underline"
+                      aria-label={`Open ${p.title}`}
+                      className="inline-flex items-center gap-1 py-1 font-semibold text-pri hover:underline"
                     >
                       <span>Open</span>
                       <ArrowRight className="h-3.5 w-3.5" />

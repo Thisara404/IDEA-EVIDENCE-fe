@@ -5,8 +5,8 @@ import Script from 'next/script';
 import React, { useEffect, useRef, useState } from 'react';
 import { useAppShell } from '../../context/AppShellContext';
 import { useAuth } from '../../context/AuthContext';
-import loginArt from '../../img/login.png';
-import signupArt from '../../img/signup.png';
+import loginArt from '../../img/login.jpg';
+import signupArt from '../../img/signup.jpg';
 import { api } from '../../lib/api';
 import {
   validateEmail,
@@ -162,7 +162,7 @@ export function AuthCard({
   const artworkSrc = mode === 'signup' ? signupArt.src : loginArt.src;
 
   return (
-    <div className="prism-card animate-in grid w-full max-w-4xl overflow-hidden rounded-2xl md:h-[580px] md:grid-cols-12" style={{ boxShadow: 'var(--menu-shadow)' }}>
+    <div className="prism-card grid w-full max-w-4xl overflow-hidden rounded-2xl md:h-[580px] md:grid-cols-12" style={{ boxShadow: 'var(--menu-shadow)' }}>
       {GOOGLE_CLIENT_ID && (
         <Script
           src="https://accounts.google.com/gsi/client"
@@ -179,6 +179,9 @@ export function AuthCard({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={artworkSrc}
+          width={840}
+          height={840}
+          decoding="async"
           alt={
             mode === 'signup'
               ? 'IdeaEvidence Create Account Artwork'
@@ -263,27 +266,18 @@ export function AuthCard({
         </div>
 
         <div className="flex flex-1 flex-col justify-center py-2">
-          {/* Mobile compact artwork strip */}
+          {/* Mobile compact brand banner (zero image network cost on cellular) */}
           <div
-            className="relative mb-3 h-24 overflow-hidden rounded-2xl border border-def md:hidden"
-            style={{ backgroundColor: '#090A0F' }}
+            className="relative mb-3 flex h-20 items-center justify-between overflow-hidden rounded-2xl border border-def px-4 md:hidden"
+            style={{
+              background:
+                'radial-gradient(120% 140% at 0% 0%, rgba(99,102,241,0.32) 0%, rgba(16,185,129,0.16) 52%, #090A0F 100%)',
+            }}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={artworkSrc}
-              alt="IdeaEvidence Visual"
-              className="h-full w-full object-cover"
-            />
-            <div
-              className="pointer-events-none absolute inset-0"
-              style={{
-                background:
-                  'linear-gradient(135deg, rgba(9,10,15,0.72) 0%, rgba(9,10,15,0.18) 65%, rgba(9,10,15,0.35) 100%)',
-              }}
-            />
-            <div className="absolute left-3 top-3 z-10">
-              <BrandLogo size="sm" variant="dark" className="text-white" />
-            </div>
+            <BrandLogo size="sm" variant="dark" className="text-white" />
+            <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-slate-200">
+              {mode === 'signup' ? 'Free Scorecard' : 'Welcome Back'}
+            </span>
           </div>
 
           {error && (

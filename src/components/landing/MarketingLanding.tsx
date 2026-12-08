@@ -10,9 +10,68 @@ import {
   MessageSquareText,
   ShieldCheck,
 } from 'lucide-react';
-import React from 'react';
+import dynamic from 'next/dynamic';
+import React, { useEffect, useRef, useState } from 'react';
 import { BrandLogo } from '../BrandLogo';
-import { WorkspaceShowcase } from './WorkspaceShowcase';
+
+const WorkspaceShowcase = dynamic(
+  () => import('./WorkspaceShowcase').then((m) => m.WorkspaceShowcase),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="prism-card min-h-[520px] rounded-[22px] p-6">
+        <div className="skeleton h-8 w-64 rounded-xl" />
+        <div className="mt-5 grid gap-4 lg:grid-cols-3">
+          <div className="skeleton h-48 rounded-2xl lg:col-span-2" />
+          <div className="skeleton h-48 rounded-2xl" />
+        </div>
+        <div className="mt-4 skeleton h-44 rounded-2xl" />
+      </div>
+    ),
+  },
+);
+
+function DeferredWorkspaceShowcase() {
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    if (visible) return;
+    const el = hostRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setVisible(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setVisible(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: '280px 0px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [visible]);
+
+  return (
+    <div ref={hostRef} className="min-h-[520px]">
+      {visible ? (
+        <WorkspaceShowcase />
+      ) : (
+        <div className="prism-card min-h-[520px] rounded-[22px] p-6">
+          <div className="skeleton h-8 w-64 rounded-xl" />
+          <div className="mt-5 grid gap-4 lg:grid-cols-3">
+            <div className="skeleton h-48 rounded-2xl lg:col-span-2" />
+            <div className="skeleton h-48 rounded-2xl" />
+          </div>
+          <div className="mt-4 skeleton h-44 rounded-2xl" />
+        </div>
+      )}
+    </div>
+  );
+}
 
 const STEPS = [
   {
@@ -75,7 +134,7 @@ export function MarketingLanding({
   };
 
   return (
-    <div className="animate-in">
+    <div>
       {/* Hero */}
       <section className="mx-auto max-w-6xl px-5 pb-16 pt-16 text-center sm:px-8 sm:pt-24">
         <p className="text-[13px] font-medium text-mut">
@@ -112,7 +171,7 @@ export function MarketingLanding({
             Try it: change a score, compare the curve, or open the risk matrix.
           </p>
         </div>
-        <WorkspaceShowcase />
+        <DeferredWorkspaceShowcase />
       </section>
 
       {/* How it works */}

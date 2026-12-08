@@ -5,8 +5,6 @@ import {
   ArchiveRestore,
   ArrowRight,
   ArrowUp,
-  AtSign,
-  ChevronDown,
   MessageSquare,
   Minimize2,
   PanelLeft,
@@ -15,32 +13,84 @@ import {
   Plus,
   Quote,
   SquarePen,
+  Trash2,
   X,
 } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppShell } from '../../context/AppShellContext';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../lib/api';
 import { getProjectShortName } from '../../lib/score-utils';
+import { useConfirm } from '../ui/ConfirmModal';
 import { SegmentedControl } from '../ui/SegmentedControl';
-import { WorkspaceSkeleton } from '../ui/Skeleton';
-import { SlideOverDrawer } from '../ui/SlideOverDrawer';
 import { useToast } from '../ui/ToastProvider';
 import { ChatMessageBubble, QuotedChatRef } from './ChatMessageBubble';
-import { ChatSidebarRail } from './ChatSidebarRail';
 import {
   autoResizeTextarea,
   CHAT_QUICK_COMMANDS,
   ChatQuickCommand,
-  COACH_MODE_OPTIONS,
   CoachMode,
   ComposerTriggerState,
   detectComposerTrigger,
   getChatValidationError,
   isSendableMessage,
 } from './chatCommands';
+import { CoachModeDropdown, ComposerFeaturesMenu } from './ComposerMenus';
 import { IdeaStoryProgress } from './IdeaStoryProgress';
+
+const ChatSidebarRail = dynamic(
+  () => import('./ChatSidebarRail').then((m) => m.ChatSidebarRail),
+  { ssr: false },
+);
+
+const SlideOverDrawer = dynamic(
+  () => import('../ui/SlideOverDrawer').then((m) => m.SlideOverDrawer),
+  { ssr: false },
+);
+
+const threadMemoryCache = new Map<string, any>();
+
+function saveThreadCache(userId: string, thread: any) {
+  if (!thread?._id) return;
+  threadMemoryCache.set(thread._id, thread);
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(
+      `idea_evidence_last_thread_${userId}`,
+      JSON.stringify(thread),
+    );
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function readCachedThread(userId: string, targetId?: string | null): any | null {
+  if (targetId && threadMemoryCache.has(targetId)) {
+    return threadMemoryCache.get(targetId) || null;
+  }
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(`idea_evidence_last_thread_${userId}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed?._id) return null;
+    if (targetId && parsed._id !== targetId) return null;
+    threadMemoryCache.set(parsed._id, parsed);
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function syncUrlQuietly(threadId: string) {
+  if (typeof window === 'undefined' || !threadId) return;
+  const targetPath = `/chat/${threadId}`;
+  if (window.location.pathname !== targetPath) {
+    window.history.replaceState(null, '', targetPath);
+  }
+}
 
 export function FullChatView({ initialThreadId }: { initialThreadId?: string }) {
   const { user, loading: authLoading } = useAuth();
@@ -54,6 +104,7 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
     openCoachDrawer,
   } = useAppShell();
   const { showToast } = useToast();
+  const { confirm } = useConfirm();
   const router = useRouter();
 
   const [sidebarPinned, setSidebarPinned] = useState(true);
@@ -61,10 +112,13 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
   const [mobileFilter, setMobileFilter] = useState<'active' | 'archived'>('active');
   const [currentThread, setCurrentThread] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
+  const [creatingThread, setCreatingThread] = useState(false);
   const [inputText, setInputText] = useState('');
   const [quotedItem, setQuotedItem] = useState<QuotedChatRef | null>(null);
   const [sending, setSending] = useState(false);
   const [mode, setMode] = useState<CoachMode>('Challenge');
+  const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
+  const [modeMenuOpen, setModeMenuOpen] = useState(false);
   const [activeMenu, setActiveMenu] = useState<null | '@' | '/'>(null);
   const [inlineTrigger, setInlineTrigger] = useState<ComposerTriggerState>({
     type: null,
@@ -77,6 +131,7 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
   const streamRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const composerBoxRef = useRef<HTMLDivElement | null>(null);
+  const instantSendHandledRef = useRef(false);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -86,67 +141,209 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
 
   useEffect(() => {
     if (!user) return;
-    const init = async () => {
-      setLoading(true);
+    let cancelled = false;
+
+    const runInstantSendIfPresent = async (): Promise<boolean> => {
+      if (instantSendHandledRef.current || typeof window === 'undefined') {
+        return false;
+      }
+      const rawInstant = sessionStorage.getItem('instant_chat_send');
+      if (!rawInstant) return false;
+
+      instantSendHandledRef.current = true;
+      sessionStorage.removeItem('instant_chat_send');
+
+      let parsed: {
+        text: string;
+        mode?: CoachMode;
+        mentionProjectId?: string | null;
+      } | null = null;
       try {
-        const targetId = initialThreadId || activeThreadId;
+        parsed = JSON.parse(rawInstant);
+      } catch {
+        parsed = { text: rawInstant, mode: 'Challenge', mentionProjectId: null };
+      }
+      if (!parsed?.text?.trim()) return false;
+
+      const sendMode: CoachMode = parsed.mode || 'Challenge';
+      const sendMention = parsed.mentionProjectId || null;
+      setMode(sendMode);
+      setLoading(false);
+      setSending(true);
+      setCurrentThread({
+        _id: 'optimistic-new',
+        title: parsed.text.trim().slice(0, 56),
+        mode: sendMode,
+        mentionProjectId: sendMention,
+        messages: [
+          {
+            id: `opt-${Date.now()}`,
+            role: 'user',
+            text: parsed.text.trim(),
+          },
+        ],
+      });
+
+      try {
+        const created = await api.chat.createThread({
+          initialPrompt: parsed.text.trim(),
+          mode: sendMode,
+          mentionProjectId: sendMention || undefined,
+        });
+        if (cancelled) return true;
+        saveThreadCache(user.id, created);
+        setCurrentThread(created);
+        setActiveThreadId(created._id);
+        syncUrlQuietly(created._id);
+        void refreshThreads();
+      } catch (err: any) {
+        if (!cancelled) {
+          showToast(err.message || 'Could not start chat', 'risk');
+          setInputText(parsed.text.trim());
+          setCurrentThread(null);
+        }
+      } finally {
+        if (!cancelled) setSending(false);
+      }
+      return true;
+    };
+
+    const init = async () => {
+      const handledInstant = await runInstantSendIfPresent();
+      if (handledInstant || cancelled) return;
+
+      const targetId = initialThreadId || activeThreadId;
+      const cached = readCachedThread(user.id, targetId);
+      if (cached) {
+        setCurrentThread(cached);
+        if (cached.mode) setMode(cached.mode);
+        setLoading(false);
+      } else {
+        setLoading(true);
+      }
+
+      try {
         if (targetId) {
           const t = await api.chat.getThread(targetId);
+          if (cancelled) return;
+          saveThreadCache(user.id, t);
           setCurrentThread(t);
           setActiveThreadId(t._id);
           if (t.mode) setMode(t.mode);
         } else {
           const list = await refreshThreads();
+          if (cancelled) return;
           const preferred = list.find((t: any) => !t.isArchived) || list[0];
           if (preferred) {
-            setCurrentThread(preferred);
+            if (Array.isArray(preferred.messages)) {
+              saveThreadCache(user.id, preferred);
+              setCurrentThread(preferred);
+            } else {
+              const full = await api.chat.getThread(preferred._id);
+              if (cancelled) return;
+              saveThreadCache(user.id, full);
+              setCurrentThread(full);
+            }
             setActiveThreadId(preferred._id);
             if (preferred.mode) setMode(preferred.mode);
           } else {
             const created = await api.chat.createThread({
               mentionProjectId: activeProjectId || undefined,
             });
-            await refreshThreads();
+            if (cancelled) return;
+            saveThreadCache(user.id, created);
             setCurrentThread(created);
             setActiveThreadId(created._id);
+            void refreshThreads();
           }
         }
       } catch {
         const list = await refreshThreads();
-        if (list[0]) {
+        if (!cancelled && list[0]) {
           setCurrentThread(list[0]);
           setActiveThreadId(list[0]._id);
         }
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
-    init();
-  }, [user, initialThreadId]);
+
+    void init();
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id, initialThreadId]);
 
   useEffect(() => {
-    if (streamRef.current) {
+    if (streamRef.current && currentThread?.messages?.length) {
       streamRef.current.scrollTop = streamRef.current.scrollHeight;
     }
   }, [currentThread?.messages?.length, sending]);
 
   useEffect(() => {
-    autoResizeTextarea(textareaRef.current, 44, 200);
-  }, [inputText, quotedItem, loading]);
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(max-width: 1023px)');
+    let locked = false;
+    let prevHtmlOverflow = '';
+    let prevBodyOverflow = '';
+    let prevHtmlOverscroll = '';
+    let prevBodyOverscroll = '';
+
+    const applyLock = () => {
+      const html = document.documentElement;
+      const body = document.body;
+      if (mq.matches && !locked) {
+        prevHtmlOverflow = html.style.overflow;
+        prevBodyOverflow = body.style.overflow;
+        prevHtmlOverscroll = html.style.overscrollBehavior;
+        prevBodyOverscroll = body.style.overscrollBehavior;
+        html.style.overflow = 'hidden';
+        body.style.overflow = 'hidden';
+        html.style.overscrollBehavior = 'none';
+        body.style.overscrollBehavior = 'none';
+        window.scrollTo(0, 0);
+        locked = true;
+      } else if (!mq.matches && locked) {
+        html.style.overflow = prevHtmlOverflow;
+        body.style.overflow = prevBodyOverflow;
+        html.style.overscrollBehavior = prevHtmlOverscroll;
+        body.style.overscrollBehavior = prevBodyOverscroll;
+        locked = false;
+      }
+    };
+
+    applyLock();
+    mq.addEventListener('change', applyLock);
+    return () => {
+      mq.removeEventListener('change', applyLock);
+      if (locked) {
+        document.documentElement.style.overflow = prevHtmlOverflow;
+        document.body.style.overflow = prevBodyOverflow;
+        document.documentElement.style.overscrollBehavior = prevHtmlOverscroll;
+        document.body.style.overscrollBehavior = prevBodyOverscroll;
+      }
+    };
+  }, []);
 
   useEffect(() => {
-    if (!activeMenu) return;
+    autoResizeTextarea(textareaRef.current, 52, 200);
+  }, [inputText, quotedItem]);
+
+  useEffect(() => {
+    if (!activeMenu && !toolsMenuOpen && !modeMenuOpen) return;
     const onDocDown = (e: MouseEvent) => {
       if (
         composerBoxRef.current &&
         !composerBoxRef.current.contains(e.target as Node)
       ) {
         setActiveMenu(null);
+        setToolsMenuOpen(false);
+        setModeMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', onDocDown);
     return () => document.removeEventListener('mousedown', onDocDown);
-  }, [activeMenu]);
+  }, [activeMenu, toolsMenuOpen, modeMenuOpen]);
 
   // The coach only sees the workspace actually attached to this thread (no silent fallback).
   const mentionId: string | null = currentThread?.mentionProjectId || null;
@@ -156,11 +353,6 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
   const mentionedShort = mentionedProject
     ? getProjectShortName(mentionedProject.title)
     : null;
-  const workspaceLabel = mentionedShort
-    ? `/ ${mentionedShort}`
-    : mentionId
-      ? '/ Archived workspace'
-      : '/ No workspace';
 
   const commandFilter =
     activeMenu === '@' && inlineTrigger.type === '@'
@@ -183,41 +375,84 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
     [commandFilter],
   );
 
-  const workspaceMenuOptions = useMemo(() => {
-    const items: Array<{ id: string | null; label: string; meta: string }> = [
-      { id: null, label: 'No workspace', meta: 'new idea' },
+  const allWorkspaceOptions = useMemo(
+    () => [
+      { id: null as string | null, label: 'No workspace', meta: 'new idea' },
       ...activeProjects.map((p) => ({
         id: p._id as string,
         label: getProjectShortName(p.title),
         meta: `${p.metrics?.scorePercent ?? 45}%`,
       })),
-    ];
-    return items.filter(
+    ],
+    [activeProjects],
+  );
+
+  const workspaceMenuOptions = useMemo(() => {
+    return allWorkspaceOptions.filter(
       (item) =>
         !workspaceFilter ||
         item.label.toLowerCase().includes(workspaceFilter) ||
         item.meta.toLowerCase().includes(workspaceFilter),
     );
-  }, [activeProjects, workspaceFilter]);
+  }, [allWorkspaceOptions, workspaceFilter]);
 
   const handleNewChat = async () => {
+    if (creatingThread || !user) return;
     setMobileHistoryOpen(false);
-    const created = await api.chat.createThread({
-      mentionProjectId: activeProjectId || undefined,
+    setCreatingThread(true);
+    const prevThread = currentThread;
+
+    // Instant visual reset so mobile taps respond in 0ms
+    setCurrentThread({
+      _id: 'optimistic-blank',
+      title: 'New Validation Chat',
       mode,
+      mentionProjectId: activeProjectId || null,
+      messages: [],
     });
-    await refreshThreads();
-    setCurrentThread(created);
-    setActiveThreadId(created._id);
-    router.push(`/chat/${created._id}`);
+
+    try {
+      const created = await api.chat.createThread({
+        mentionProjectId: activeProjectId || undefined,
+        mode,
+      });
+      saveThreadCache(user.id, created);
+      setCurrentThread(created);
+      setActiveThreadId(created._id);
+      syncUrlQuietly(created._id);
+      void refreshThreads();
+    } catch (err: any) {
+      setCurrentThread(prevThread);
+      showToast(err.message || 'Could not create chat', 'risk');
+    } finally {
+      setCreatingThread(false);
+    }
   };
 
   const handleSelectThread = async (threadId: string) => {
+    if (!user) return;
     setMobileHistoryOpen(false);
     setActiveThreadId(threadId);
-    const t = await api.chat.getThread(threadId);
-    setCurrentThread(t);
-    router.push(`/chat/${threadId}`);
+    syncUrlQuietly(threadId);
+
+    const memCached = threadMemoryCache.get(threadId);
+    const summaryMeta = chatThreads.find((t) => t._id === threadId);
+    if (memCached) {
+      setCurrentThread(memCached);
+      if (memCached.mode) setMode(memCached.mode);
+    } else if (summaryMeta) {
+      setCurrentThread(summaryMeta);
+      if (summaryMeta.mode) setMode(summaryMeta.mode);
+    }
+
+    try {
+      const t = await api.chat.getThread(threadId);
+      saveThreadCache(user.id, t);
+      setCurrentThread(t);
+      if (t.mode) setMode(t.mode);
+    } catch (err: any) {
+      showToast(err.message || 'Could not open conversation', 'risk');
+    }
   };
 
   const handleSend = async (e?: React.FormEvent) => {
@@ -228,25 +463,63 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
       showToast(err, 'risk');
       return;
     }
-    if (!currentThread || sending) return;
+    if (sending || !user) return;
 
     const payloadText = quotedItem
       ? `> ${quotedItem.text.replace(/\s+/g, ' ').slice(0, 260)}\n\n${clean}`
       : clean;
+
+    const prevThread = currentThread;
+    const optimisticMsg = {
+      id: `opt-${Date.now()}`,
+      role: 'user',
+      text: payloadText,
+    };
 
     setInputText('');
     setQuotedItem(null);
     setActiveMenu(null);
     setInlineTrigger({ type: null, query: '', start: 0, end: 0 });
     setSending(true);
+
+    // Optimistically show the user's message immediately on tap
+    setCurrentThread((prev: any) =>
+      prev
+        ? { ...prev, messages: [...(prev.messages || []), optimisticMsg] }
+        : {
+            _id: 'optimistic-new',
+            title: clean.slice(0, 56),
+            mode,
+            mentionProjectId: activeProjectId || null,
+            messages: [optimisticMsg],
+          },
+    );
+
     try {
-      const updated = await api.chat.sendMessage(currentThread._id, {
-        text: payloadText,
-        mode,
-      });
+      let updated: any;
+      if (
+        !prevThread?._id ||
+        String(prevThread._id).startsWith('optimistic-')
+      ) {
+        updated = await api.chat.createThread({
+          initialPrompt: payloadText,
+          mode,
+          mentionProjectId: mentionId || activeProjectId || undefined,
+        });
+        setActiveThreadId(updated._id);
+        syncUrlQuietly(updated._id);
+      } else {
+        updated = await api.chat.sendMessage(prevThread._id, {
+          text: payloadText,
+          mode,
+        });
+      }
+      saveThreadCache(user.id, updated);
       setCurrentThread(updated);
-      await refreshThreads();
+      void refreshThreads();
     } catch (err: any) {
+      setCurrentThread(prevThread);
+      setInputText(clean);
       showToast(err.message || 'Could not send message', 'risk');
     } finally {
       setSending(false);
@@ -267,13 +540,19 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
     setInlineTrigger({ type: null, query: '', start: 0, end: 0 });
     textareaRef.current?.focus();
 
-    if (!currentThread) return;
+    if (!currentThread?._id || String(currentThread._id).startsWith('optimistic-')) {
+      setCurrentThread((prev: any) =>
+        prev ? { ...prev, mentionProjectId: projId } : prev,
+      );
+      return;
+    }
     try {
       const updated = await api.chat.updateThread(currentThread._id, {
         mentionProjectId: projId,
       });
+      if (user) saveThreadCache(user.id, updated);
       setCurrentThread(updated);
-      await refreshThreads();
+      void refreshThreads();
     } catch (err: any) {
       showToast(err.message || 'Could not change the attached workspace', 'risk');
     }
@@ -339,7 +618,7 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
         if (activeMenu === '@') {
           handleSelectQuickCommand(filteredCommands[idx]);
         } else {
-          handleSelectWorkspace(workspaceMenuOptions[idx].id);
+          void handleSelectWorkspace(workspaceMenuOptions[idx].id);
         }
         return;
       }
@@ -351,7 +630,6 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
     }
 
     if (e.key === 'Enter') {
-      // Shift+Enter inserts newline natively and expands; Ctrl/Cmd (+Shift)+Enter inserts newline manually like Gemini.
       if (e.ctrlKey || e.metaKey) {
         e.preventDefault();
         const el = e.currentTarget;
@@ -367,7 +645,7 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
       }
       if (!e.shiftKey) {
         e.preventDefault();
-        handleSend();
+        void handleSend();
       }
     }
   };
@@ -377,7 +655,7 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
     const tId = currentThread?._id;
     router.push(targetWorkspace ? `/projects/${targetWorkspace}` : '/dashboard');
     setTimeout(() => {
-      openCoachDrawer(tId);
+      void openCoachDrawer(tId);
     }, 120);
   };
 
@@ -388,8 +666,9 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
       const updated = await api.chat.updateThread(thread._id, {
         isPinned: nextPinned,
       });
-      await refreshThreads();
+      void refreshThreads();
       if (currentThread?._id === thread._id) {
+        if (user) saveThreadCache(user.id, updated);
         setCurrentThread(updated);
       }
       showToast(nextPinned ? 'Chat pinned to top' : 'Chat unpinned', 'brand');
@@ -412,9 +691,7 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
             (item: any) => !item.isArchived && item._id !== thread._id,
           );
           if (fallback) {
-            setCurrentThread(fallback);
-            setActiveThreadId(fallback._id);
-            router.push(`/chat/${fallback._id}`);
+            void handleSelectThread(fallback._id);
           } else {
             setCurrentThread(updated);
           }
@@ -431,17 +708,64 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
     }
   };
 
-  if (authLoading || loading) {
-    return <WorkspaceSkeleton />;
-  }
+  const handleDeleteThread = async (thread: any) => {
+    if (!thread?._id || String(thread._id).startsWith('optimistic-')) return;
+    const ok = await confirm({
+      title: 'Delete conversation?',
+      message: `Permanently delete "${thread.title || 'this chat'}"? This cannot be undone.`,
+      confirmLabel: 'Delete',
+      tone: 'risk',
+    });
+    if (!ok) return;
+
+    try {
+      await api.chat.deleteThread(thread._id);
+      threadMemoryCache.delete(thread._id);
+      if (typeof window !== 'undefined' && user) {
+        try {
+          const raw = localStorage.getItem(`idea_evidence_last_thread_${user.id}`);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed?._id === thread._id) {
+              localStorage.removeItem(`idea_evidence_last_thread_${user.id}`);
+            }
+          }
+        } catch {
+          // ignore storage errors
+        }
+      }
+
+      const list = await refreshThreads();
+      if (currentThread?._id === thread._id) {
+        const fallback =
+          list.find((item: any) => !item.isArchived && item._id !== thread._id) ||
+          list.find((item: any) => item._id !== thread._id);
+        if (fallback) {
+          void handleSelectThread(fallback._id);
+        } else {
+          setCurrentThread(null);
+          setActiveThreadId(null);
+          if (typeof window !== 'undefined') {
+            window.history.replaceState(null, '', '/chat');
+          }
+        }
+      }
+      showToast('Conversation deleted', 'brand');
+    } catch (err: any) {
+      showToast(err.message || 'Could not delete conversation', 'risk');
+    }
+  };
 
   const activeThreadList = chatThreads.filter((t) => !t.isArchived);
   const archivedThreadList = chatThreads.filter((t) => Boolean(t.isArchived));
   const displayedMobileThreads =
     mobileFilter === 'active' ? activeThreadList : archivedThreadList;
 
+  const hasMessages = Boolean(currentThread?.messages?.length);
+  const isInitialSyncing = (authLoading || loading) && !currentThread;
+
   return (
-    <div className="w-full px-0 pt-0 lg:px-4 lg:pt-3 lg:pb-4">
+    <div className="w-full px-0 pt-0 lg:px-4 lg:pb-4 lg:pt-3">
       {/* Floating Apple Glassmorphism Chat History Sidebar (Desktop) */}
       <ChatSidebarRail
         threads={chatThreads}
@@ -452,23 +776,24 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
         onSelectThread={handleSelectThread}
         onTogglePinThread={handleTogglePinThread}
         onToggleArchiveThread={handleToggleArchiveThread}
+        onDeleteThread={handleDeleteThread}
         onMinimizeToCorner={handleMinimizeToCorner}
       />
 
       <div
-        className={`flex h-[calc(100dvh-64px)] w-full flex-col transition-all duration-200 lg:h-[calc(100vh-92px)] ${
+        className={`fixed inset-x-0 bottom-0 top-16 z-20 flex w-full flex-col overflow-hidden transition-all duration-200 lg:static lg:z-auto lg:h-[calc(100dvh-92px)] ${
           sidebarPinned ? 'lg:pl-[248px]' : 'lg:pl-[70px]'
         }`}
       >
-        {/* Full-Width Expanded Chat Stream */}
-        <section className="prism-card animate-in flex min-h-0 flex-1 flex-col overflow-hidden rounded-none border-x-0 border-b-0 lg:rounded-3xl lg:border">
-          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-def px-3 py-3 sm:px-5 lg:px-6">
+        {/* Full-Width Expanded Chat Stream (SSR-visible immediately for instant LCP) */}
+        <section className="prism-card flex min-h-0 flex-1 flex-col overflow-hidden rounded-none border-x-0 border-b-0 border-t-0 lg:rounded-3xl lg:border">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-def px-3 py-2.5 sm:px-5 lg:px-6">
             <div className="flex min-w-0 items-center gap-2">
               <button
                 type="button"
                 onClick={() => setMobileHistoryOpen(true)}
                 aria-label="Open conversations"
-                className="btn-ghost flex h-8 w-8 shrink-0 items-center justify-center rounded-lg lg:hidden"
+                className="btn-ghost flex h-9 w-9 shrink-0 items-center justify-center rounded-lg lg:hidden"
               >
                 <PanelLeft className="h-4 w-4" />
               </button>
@@ -492,55 +817,66 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
               <button
                 type="button"
                 onClick={handleNewChat}
+                disabled={creatingThread}
                 title="New chat"
                 aria-label="New chat"
-                className="btn-ghost flex h-8 w-8 items-center justify-center rounded-full lg:hidden"
+                className="btn-ghost flex h-9 w-9 items-center justify-center rounded-full lg:hidden"
               >
-                <SquarePen className="h-3.5 w-3.5" />
+                <SquarePen className="h-4 w-4" />
               </button>
 
-              {currentThread && (
-                <div className="hidden items-center gap-1 sm:flex">
-                  {!currentThread.isArchived && (
+              {currentThread &&
+                !String(currentThread._id).startsWith('optimistic-') && (
+                  <div className="hidden items-center gap-1 sm:flex">
+                    {!currentThread.isArchived && (
+                      <button
+                        type="button"
+                        onClick={() => handleTogglePinThread(currentThread)}
+                        title={currentThread.isPinned ? 'Unpin chat' : 'Pin chat'}
+                        aria-label={
+                          currentThread.isPinned ? 'Unpin chat' : 'Pin chat'
+                        }
+                        className="btn-ghost flex h-8 w-8 items-center justify-center rounded-lg"
+                      >
+                        {currentThread.isPinned ? (
+                          <PinOff className="h-3.5 w-3.5" />
+                        ) : (
+                          <Pin className="h-3.5 w-3.5" />
+                        )}
+                      </button>
+                    )}
                     <button
                       type="button"
-                      onClick={() => handleTogglePinThread(currentThread)}
-                      title={currentThread.isPinned ? 'Unpin chat' : 'Pin chat'}
+                      onClick={() => handleToggleArchiveThread(currentThread)}
+                      title={
+                        currentThread.isArchived
+                          ? 'Restore from archive'
+                          : 'Archive conversation'
+                      }
                       aria-label={
-                        currentThread.isPinned ? 'Unpin chat' : 'Pin chat'
+                        currentThread.isArchived
+                          ? 'Restore conversation'
+                          : 'Archive conversation'
                       }
                       className="btn-ghost flex h-8 w-8 items-center justify-center rounded-lg"
                     >
-                      {currentThread.isPinned ? (
-                        <PinOff className="h-3.5 w-3.5" />
+                      {currentThread.isArchived ? (
+                        <ArchiveRestore className="h-3.5 w-3.5" />
                       ) : (
-                        <Pin className="h-3.5 w-3.5" />
+                        <Archive className="h-3.5 w-3.5" />
                       )}
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => handleToggleArchiveThread(currentThread)}
-                    title={
-                      currentThread.isArchived
-                        ? 'Restore from archive'
-                        : 'Archive conversation'
-                    }
-                    aria-label={
-                      currentThread.isArchived
-                        ? 'Restore conversation'
-                        : 'Archive conversation'
-                    }
-                    className="btn-ghost flex h-8 w-8 items-center justify-center rounded-lg"
-                  >
-                    {currentThread.isArchived ? (
-                      <ArchiveRestore className="h-3.5 w-3.5" />
-                    ) : (
-                      <Archive className="h-3.5 w-3.5" />
-                    )}
-                  </button>
-                </div>
-              )}
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteThread(currentThread)}
+                      title="Delete conversation"
+                      aria-label="Delete conversation"
+                      className="btn-ghost flex h-8 w-8 items-center justify-center rounded-lg hover:bg-rose-500/10 hover:text-[var(--risk-fg)]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
 
               <button
                 type="button"
@@ -550,7 +886,7 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
                   );
                   router.push(`/assessment?new=1${seed ? `&seed=${seed}` : ''}`);
                 }}
-                className="btn-ghost inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold sm:px-3"
+                className="btn-ghost inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold sm:h-8 sm:px-3"
               >
                 <span className="hidden sm:inline">Continue to Assessment</span>
                 <span className="sm:hidden">Assess</span>
@@ -561,6 +897,7 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
                 type="button"
                 onClick={handleMinimizeToCorner}
                 title="Minimize to bottom-right drawer"
+                aria-label="Minimize to bottom-right drawer"
                 className="btn-ghost hidden h-8 w-8 items-center justify-center rounded-lg lg:flex"
               >
                 <Minimize2 className="h-3.5 w-3.5" />
@@ -568,77 +905,81 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
             </div>
           </div>
 
-          {/* Scrollable Message Stream + Floating Blurred Composer */}
-          <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+          {/* Scrollable Message Stream + Docked Composer */}
+          <div className="flex min-h-0 flex-1 flex-col">
             <div
               ref={streamRef}
-              className="h-full overflow-y-auto px-3 pt-5 pb-48 sm:px-6 lg:px-10"
+              className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-3 pb-4 pt-4 sm:px-6 sm:pb-6 sm:pt-5 lg:px-10"
             >
               <div className="mx-auto max-w-4xl space-y-7">
-              {!currentThread?.messages || currentThread.messages.length === 0 ? (
-                <div className="space-y-4 py-16 text-center sm:py-20">
-                  <h2 className="font-display text-3xl font-medium text-pri sm:text-4xl">
-                    What are we validating today?
-                  </h2>
-                  <p className="mx-auto max-w-lg text-[15px] leading-relaxed text-sec">
-                    Tell me about your idea: the whole story or just a spark. Type{' '}
-                    <strong>/</strong> to attach an existing workspace, or{' '}
-                    <strong>@</strong> for quick validation commands like score audits
-                    and outreach scripts.
-                  </p>
-                </div>
-              ) : (
-                currentThread.messages.map((m: any) => (
-                  <ChatMessageBubble
-                    key={m.id}
-                    message={m}
-                    thread={currentThread}
-                    onThreadUpdated={(upd) => setCurrentThread(upd)}
-                    onQuote={(q) => {
-                      setQuotedItem(q);
-                      textareaRef.current?.focus();
-                    }}
-                  />
-                ))
-              )}
-
-              {sending && (
-                <div className="animate-in space-y-2">
-                  <div
-                    className="flex items-center gap-2 text-xs font-semibold"
-                    style={{ color: 'var(--brand-soft-fg)' }}
-                  >
-                    <span
-                      className="live-dot h-2 w-2 rounded-full"
-                      style={{ backgroundColor: 'var(--brand-solid)' }}
+                {!hasMessages ? (
+                  <div className="space-y-4 py-12 text-center sm:py-20">
+                    <h2 className="font-display text-3xl font-medium text-pri sm:text-4xl">
+                      What are we validating today?
+                    </h2>
+                    <p className="mx-auto max-w-lg text-[15px] leading-relaxed text-sec">
+                      Tell me about your idea, the whole story or just a spark.
+                      Click <strong>+</strong> below to attach a workspace or pick a
+                      quick prompt.
+                    </p>
+                    {isInitialSyncing && (
+                      <p className="text-xs font-medium text-mut">
+                        Syncing your recent conversations…
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  currentThread.messages.map((m: any) => (
+                    <ChatMessageBubble
+                      key={m.id}
+                      message={m}
+                      thread={currentThread}
+                      onThreadUpdated={(upd) => {
+                        if (user) saveThreadCache(user.id, upd);
+                        setCurrentThread(upd);
+                      }}
+                      onQuote={(q) => {
+                        setQuotedItem(q);
+                        textareaRef.current?.focus();
+                      }}
                     />
-                    <span>
-                      Thinking
-                      {mentionedShort
-                        ? ` with ${mentionedShort} context...`
-                        : '...'}
-                    </span>
+                  ))
+                )}
+
+                {sending && (
+                  <div className="space-y-2">
+                    <div
+                      className="flex items-center gap-2 text-xs font-semibold"
+                      style={{ color: 'var(--brand-soft-fg)' }}
+                    >
+                      <span
+                        className="live-dot h-2 w-2 rounded-full"
+                        style={{ backgroundColor: 'var(--brand-solid)' }}
+                      />
+                      <span>
+                        Thinking
+                        {mentionedShort
+                          ? ` with ${mentionedShort} context...`
+                          : '...'}
+                      </span>
+                    </div>
+                    <div className="subtle-bg space-y-2 rounded-2xl border border-def p-4">
+                      <div className="skeleton h-3 w-2/3 rounded" />
+                      <div className="skeleton h-3 w-full rounded" />
+                    </div>
                   </div>
-                  <div className="subtle-bg space-y-2 rounded-2xl border border-def p-4">
-                    <div className="skeleton h-3 w-2/3 rounded" />
-                    <div className="skeleton h-3 w-full rounded" />
-                  </div>
-                </div>
-              )}
+                )}
               </div>
             </div>
 
-            {/* Seamless Translucent Blurred Floating Composer */}
+            {/* Docked Composer */}
             <div
-              className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3 pb-3 pt-12 sm:px-6 lg:px-10 lg:pb-4"
-              style={{
-                background:
-                  'linear-gradient(to top, var(--chat-fade-solid) 62%, transparent 100%)',
-              }}
+              className="shrink-0 border-t border-def/60 px-2.5 pt-2 sm:border-t-0 sm:px-6 sm:pt-1 lg:px-10 lg:pb-4"
+              style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
             >
               <div
                 ref={composerBoxRef}
-                className="pointer-events-auto relative mx-auto max-w-4xl space-y-2"
+                className="relative mx-auto max-w-4xl space-y-2"
               >
                 {activeMenu === '/' && (
                   <div className="prism-select-menu animate-in absolute bottom-full left-0 z-50 mb-2 w-72 max-w-[calc(100vw-2rem)] space-y-1 rounded-2xl p-2">
@@ -716,65 +1057,23 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
                   </div>
                 )}
 
-                {!mentionId && <IdeaStoryProgress ideaDraft={currentThread?.ideaDraft} />}
+                {!mentionId && (
+                  <IdeaStoryProgress ideaDraft={currentThread?.ideaDraft} />
+                )}
 
                 <form
                   onSubmit={handleSend}
-                  className="chat-composer-glass space-y-2 rounded-2xl p-2.5"
+                  className="chat-composer-glass rounded-[22px] p-2.5 sm:rounded-2xl sm:p-3"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setInlineTrigger({ type: null, query: '', start: 0, end: 0 });
-                          setMenuHighlight(0);
-                          setActiveMenu((prev) => (prev === '/' ? null : '/'));
-                        }}
-                        title="Type / or click to attach a workspace"
-                        className={`${
-                          mentionId ? 'pill-brand' : 'pill-neutral'
-                        } inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-[12.5px] font-semibold transition hover:opacity-90`}
-                      >
-                        <span className="max-w-[140px] truncate">{workspaceLabel}</span>
-                        <ChevronDown className="h-3 w-3 shrink-0" />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setInlineTrigger({ type: null, query: '', start: 0, end: 0 });
-                          setMenuHighlight(0);
-                          setActiveMenu((prev) => (prev === '@' ? null : '@'));
-                        }}
-                        title="Type @ or click for quick validation commands"
-                        className={`pill-neutral inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-[12.5px] font-semibold transition hover:opacity-90 ${
-                          activeMenu === '@' ? 'ring-1 ring-[var(--brand-solid)]' : ''
-                        }`}
-                      >
-                        <AtSign className="h-3.5 w-3.5 shrink-0" />
-                        <span>Commands</span>
-                      </button>
-
-                      <SegmentedControl
-                        value={mode}
-                        onChange={(val) => setMode(val as CoachMode)}
-                        options={COACH_MODE_OPTIONS}
-                      />
-                    </div>
-
-                    <span className="hidden text-[11.5px] text-mut md:inline">
-                      / workspace · @ commands · Shift+Enter new line
-                    </span>
-                  </div>
-
                   {quotedItem && (
-                    <div className="subtle-bg flex items-start justify-between gap-2 rounded-xl border-l-2 border-[var(--brand-solid)] px-3 py-2 text-xs">
+                    <div className="subtle-bg mb-2 flex items-start justify-between gap-2 rounded-xl border-l-2 border-[var(--brand-solid)] px-3 py-2 text-xs">
                       <div className="min-w-0 flex-1">
                         <span className="flex items-center gap-1.5 font-semibold text-pri">
                           <Quote className="h-3 w-3 shrink-0" />
                           <span>
-                            {quotedItem.role === 'ai' ? 'Quoting Coach' : 'Quoting your message'}
+                            {quotedItem.role === 'ai'
+                              ? 'Quoting Coach'
+                              : 'Quoting your message'}
                           </span>
                         </span>
                         <p className="mt-0.5 line-clamp-2 text-sec">
@@ -792,142 +1091,238 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
                     </div>
                   )}
 
+                  <textarea
+                    ref={textareaRef}
+                    rows={1}
+                    value={inputText}
+                    onChange={handleInputChange}
+                    onKeyDown={handleInputKeyDown}
+                    placeholder={
+                      mentionedShort
+                        ? `Ask about ${mentionedShort}...`
+                        : 'Message your validation coach...'
+                    }
+                    className="min-h-[52px] max-h-[200px] w-full resize-none bg-transparent px-2 pb-1 pt-1.5 text-[16px] leading-snug text-pri placeholder:text-mut focus:outline-none sm:text-[15px]"
+                  />
+
                   {inputText.trim().length >= 3 &&
                     !/^[@/]/.test(inputText.trim()) &&
                     getChatValidationError(inputText) && (
                       <p
                         role="alert"
-                        className="px-2 text-xs font-medium"
+                        className="px-2 pb-1 text-xs font-medium"
                         style={{ color: 'var(--risk-fg)' }}
                       >
                         {getChatValidationError(inputText)}
                       </p>
                     )}
 
-                  <div className="flex items-end gap-2">
-                    <textarea
-                      ref={textareaRef}
-                      rows={1}
-                      value={inputText}
-                      onChange={handleInputChange}
-                      onKeyDown={handleInputKeyDown}
-                      placeholder={
-                        mentionedShort
-                          ? `Ask about ${mentionedShort}... (type @ for commands, / to switch workspace)`
-                          : 'Message your validation coach... (type @ for commands, / to attach workspace)'
-                      }
-                      className="min-h-[44px] max-h-[200px] flex-1 resize-none bg-transparent px-2 py-2 text-sm text-pri placeholder:text-mut focus:outline-none"
-                    />
-                    <button
-                      type="submit"
-                      disabled={sending || !isSendableMessage(inputText)}
-                      aria-label="Send message"
-                      className="btn-brand flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
-                    >
-                      <ArrowUp className="h-4 w-4" />
-                    </button>
-                  </div>
-                </form>
-              </div>
-            </div>
-          </div>
-      </section>
-      </div>
-
-      {/* Mobile Chat History Slide-Over Drawer */}
-      <SlideOverDrawer
-        open={mobileHistoryOpen}
-        onClose={() => setMobileHistoryOpen(false)}
-        title="Conversations"
-        subtitle="Switch thread, pin favorites, or archive completed chats"
-      >
-        <div className="flex h-full flex-col gap-3">
-          <button
-            type="button"
-            onClick={handleNewChat}
-            className="btn-brand flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-semibold"
-          >
-            <Plus className="h-4 w-4" />
-            <span>New chat</span>
-          </button>
-
-          <SegmentedControl
-            value={mobileFilter}
-            onChange={(v) => setMobileFilter(v as 'active' | 'archived')}
-            className="grid w-full grid-cols-2"
-            options={[
-              { value: 'active', label: `Active (${activeThreadList.length})` },
-              { value: 'archived', label: `Archived (${archivedThreadList.length})` },
-            ]}
-          />
-
-          <div className="flex-1 space-y-1.5 overflow-y-auto">
-            {displayedMobileThreads.length === 0 ? (
-              <p className="py-8 text-center text-xs text-mut">
-                No {mobileFilter} conversations.
-              </p>
-            ) : (
-              displayedMobileThreads.map((t) => {
-                const isActive = t._id === currentThread?._id;
-                return (
-                  <div
-                    key={t._id}
-                    className={`flex items-center justify-between gap-2 rounded-xl border border-def p-2.5 ${
-                      isActive ? 'nav-active-pill' : 'subtle-bg'
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => handleSelectThread(t._id)}
-                      className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
-                    >
-                      <MessageSquare className="h-4 w-4 shrink-0 text-mut" />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-semibold text-pri">
-                          {t.isPinned ? '★ ' : ''}
-                          {t.title}
-                        </p>
-                        <p className="text-[11px] text-mut">
-                          {t.messages?.length || 0} msgs
-                        </p>
-                      </div>
-                    </button>
-
-                    <div className="flex shrink-0 items-center gap-1">
-                      {!t.isArchived && (
-                        <button
-                          type="button"
-                          onClick={() => handleTogglePinThread(t)}
-                          title={t.isPinned ? 'Unpin' : 'Pin'}
-                          className="rounded-lg p-1.5 text-mut hover:bg-[var(--bg-hover)] hover:text-pri"
-                        >
-                          {t.isPinned ? (
-                            <PinOff className="h-3.5 w-3.5" />
-                          ) : (
-                            <Pin className="h-3.5 w-3.5" />
-                          )}
-                        </button>
-                      )}
+                  <div className="mt-1.5 flex items-center justify-between gap-2 px-0.5">
+                    <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
                       <button
                         type="button"
-                        onClick={() => handleToggleArchiveThread(t)}
-                        title={t.isArchived ? 'Restore' : 'Archive'}
-                        className="rounded-lg p-1.5 text-mut hover:bg-[var(--bg-hover)] hover:text-pri"
+                        onClick={() => {
+                          setModeMenuOpen(false);
+                          setActiveMenu(null);
+                          setToolsMenuOpen((prev) => !prev);
+                        }}
+                        title="Workspaces, prompts & tools"
+                        aria-label="Open coach tools"
+                        aria-expanded={toolsMenuOpen}
+                        className={`btn-ghost flex h-10 w-10 shrink-0 items-center justify-center rounded-full sm:h-9 sm:w-9 ${
+                          toolsMenuOpen ? 'ring-1 ring-[var(--brand-solid)]' : ''
+                        }`}
                       >
-                        {t.isArchived ? (
-                          <ArchiveRestore className="h-3.5 w-3.5" />
-                        ) : (
-                          <Archive className="h-3.5 w-3.5" />
-                        )}
+                        <Plus className="h-4 w-4" />
+                      </button>
+
+                      <CoachModeDropdown
+                        value={mode}
+                        onChange={(val) => setMode(val)}
+                        open={modeMenuOpen}
+                        onToggle={() => {
+                          setToolsMenuOpen(false);
+                          setActiveMenu(null);
+                          setModeMenuOpen((prev) => !prev);
+                        }}
+                        onClose={() => setModeMenuOpen(false)}
+                        direction="up"
+                      />
+
+                      {mentionId && (
+                        <div className="pill-brand inline-flex h-9 max-w-[140px] items-center gap-1 rounded-full pl-3 pr-1.5 text-xs font-semibold sm:max-w-[190px]">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setModeMenuOpen(false);
+                              setActiveMenu(null);
+                              setToolsMenuOpen(true);
+                            }}
+                            className="truncate hover:underline"
+                            title="Switch workspace"
+                          >
+                            {mentionedShort || 'Archived'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              void handleSelectWorkspace(null);
+                            }}
+                            aria-label="Detach workspace"
+                            title="Detach workspace"
+                            className="rounded-full p-0.5 opacity-75 transition hover:bg-black/10 hover:opacity-100"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span className="hidden text-[11.5px] text-mut lg:inline">
+                        / workspace · @ commands · Shift+Enter
+                      </span>
+                      <button
+                        type="submit"
+                        disabled={sending || !isSendableMessage(inputText)}
+                        aria-label="Send message"
+                        className="btn-brand flex h-10 w-10 shrink-0 items-center justify-center rounded-full sm:h-9 sm:w-9"
+                      >
+                        <ArrowUp className="h-4 w-4" />
                       </button>
                     </div>
                   </div>
-                );
-              })
-            )}
+                </form>
+
+                <ComposerFeaturesMenu
+                  open={toolsMenuOpen}
+                  onClose={() => setToolsMenuOpen(false)}
+                  direction="up"
+                  workspaces={allWorkspaceOptions}
+                  selectedWorkspaceId={mentionId}
+                  onSelectWorkspace={(id) => {
+                    void handleSelectWorkspace(id);
+                  }}
+                  commands={CHAT_QUICK_COMMANDS}
+                  onSelectCommand={handleSelectQuickCommand}
+                />
+              </div>
+            </div>
           </div>
-        </div>
-      </SlideOverDrawer>
+        </section>
+      </div>
+
+      {/* Mobile Chat History Slide-Over Drawer (mounted on demand) */}
+      {mobileHistoryOpen && (
+        <SlideOverDrawer
+          open={mobileHistoryOpen}
+          onClose={() => setMobileHistoryOpen(false)}
+          title="Conversations"
+          subtitle="Switch thread, pin favorites, or archive completed chats"
+        >
+          <div className="flex h-full flex-col gap-3">
+            <button
+              type="button"
+              onClick={handleNewChat}
+              disabled={creatingThread}
+              className="btn-brand flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-semibold"
+            >
+              <Plus className="h-4 w-4" />
+              <span>{creatingThread ? 'Starting...' : 'New chat'}</span>
+            </button>
+
+            <SegmentedControl
+              value={mobileFilter}
+              onChange={(v) => setMobileFilter(v as 'active' | 'archived')}
+              className="grid w-full grid-cols-2"
+              options={[
+                { value: 'active', label: `Active (${activeThreadList.length})` },
+                {
+                  value: 'archived',
+                  label: `Archived (${archivedThreadList.length})`,
+                },
+              ]}
+            />
+
+            <div className="flex-1 space-y-1.5 overflow-y-auto">
+              {displayedMobileThreads.length === 0 ? (
+                <p className="py-8 text-center text-xs text-mut">
+                  No {mobileFilter} conversations.
+                </p>
+              ) : (
+                displayedMobileThreads.map((t) => {
+                  const isActive = t._id === currentThread?._id;
+                  return (
+                    <div
+                      key={t._id}
+                      className={`flex items-center justify-between gap-2 rounded-xl border border-def p-2.5 ${
+                        isActive ? 'nav-active-pill' : 'subtle-bg'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => handleSelectThread(t._id)}
+                        className="flex min-w-0 flex-1 items-center gap-2.5 py-0.5 text-left"
+                      >
+                        <MessageSquare className="h-4 w-4 shrink-0 text-mut" />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-xs font-semibold text-pri">
+                            {t.isPinned ? '★ ' : ''}
+                            {t.title}
+                          </p>
+                          <p className="text-[11px] text-mut">
+                            {t.messages?.length || 0} msgs
+                          </p>
+                        </div>
+                      </button>
+
+                      <div className="flex shrink-0 items-center gap-1">
+                        {!t.isArchived && (
+                          <button
+                            type="button"
+                            onClick={() => handleTogglePinThread(t)}
+                            title={t.isPinned ? 'Unpin' : 'Pin'}
+                            aria-label={t.isPinned ? 'Unpin' : 'Pin'}
+                            className="rounded-lg p-2 text-mut hover:bg-[var(--bg-hover)] hover:text-pri"
+                          >
+                            {t.isPinned ? (
+                              <PinOff className="h-3.5 w-3.5" />
+                            ) : (
+                              <Pin className="h-3.5 w-3.5" />
+                            )}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleToggleArchiveThread(t)}
+                          title={t.isArchived ? 'Restore' : 'Archive'}
+                          aria-label={t.isArchived ? 'Restore' : 'Archive'}
+                          className="rounded-lg p-2 text-mut hover:bg-[var(--bg-hover)] hover:text-pri"
+                        >
+                          {t.isArchived ? (
+                            <ArchiveRestore className="h-3.5 w-3.5" />
+                          ) : (
+                            <Archive className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteThread(t)}
+                          title="Delete"
+                          aria-label="Delete"
+                          className="rounded-lg p-2 text-mut hover:bg-rose-500/10 hover:text-[var(--risk-fg)]"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </SlideOverDrawer>
+      )}
     </div>
   );
 }

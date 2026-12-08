@@ -1,27 +1,102 @@
 'use client';
 
 import { Pencil } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
-import { DecisionTab } from '../../../components/project/DecisionTab';
-import { DiscoveryCoachTab } from '../../../components/project/DiscoveryCoachTab';
-import { EvidenceVaultTab } from '../../../components/project/EvidenceVaultTab';
-import { ExperimentsTab } from '../../../components/project/ExperimentsTab';
-import { GlassSidebarRail } from '../../../components/project/GlassSidebarRail';
-import { HypothesesRisksTab } from '../../../components/project/HypothesesRisksTab';
-import { InsightsTab } from '../../../components/project/InsightsTab';
 import { MobileBottomBar } from '../../../components/project/MobileBottomBar';
-import { OverviewTab } from '../../../components/project/OverviewTab';
 import { ScorecardTab } from '../../../components/project/ScorecardTab';
-import { SettingsTab } from '../../../components/project/SettingsTab';
-import { ValidationPlanTab } from '../../../components/project/ValidationPlanTab';
 import { PrismSelect } from '../../../components/ui/PrismSelect';
-import { WorkspaceSkeleton } from '../../../components/ui/Skeleton';
 import { useToast } from '../../../components/ui/ToastProvider';
 import { useAppShell } from '../../../context/AppShellContext';
 import { useAuth } from '../../../context/AuthContext';
 import { api } from '../../../lib/api';
+
+function TabLoadingFallback() {
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="skeleton h-32 rounded-2xl border border-def" />
+        <div className="skeleton h-32 rounded-2xl border border-def" />
+        <div className="skeleton h-32 rounded-2xl border border-def" />
+      </div>
+      <div className="skeleton h-64 rounded-3xl border border-def" />
+    </div>
+  );
+}
+
+const GlassSidebarRail = dynamic(
+  () =>
+    import('../../../components/project/GlassSidebarRail').then(
+      (m) => m.GlassSidebarRail,
+    ),
+  { ssr: false },
+);
+
+const OverviewTab = dynamic(
+  () =>
+    import('../../../components/project/OverviewTab').then((m) => m.OverviewTab),
+  { loading: () => <TabLoadingFallback /> },
+);
+
+const DiscoveryCoachTab = dynamic(
+  () =>
+    import('../../../components/project/DiscoveryCoachTab').then(
+      (m) => m.DiscoveryCoachTab,
+    ),
+  { loading: () => <TabLoadingFallback /> },
+);
+
+const HypothesesRisksTab = dynamic(
+  () =>
+    import('../../../components/project/HypothesesRisksTab').then(
+      (m) => m.HypothesesRisksTab,
+    ),
+  { loading: () => <TabLoadingFallback /> },
+);
+
+const ValidationPlanTab = dynamic(
+  () =>
+    import('../../../components/project/ValidationPlanTab').then(
+      (m) => m.ValidationPlanTab,
+    ),
+  { loading: () => <TabLoadingFallback /> },
+);
+
+const ExperimentsTab = dynamic(
+  () =>
+    import('../../../components/project/ExperimentsTab').then(
+      (m) => m.ExperimentsTab,
+    ),
+  { loading: () => <TabLoadingFallback /> },
+);
+
+const EvidenceVaultTab = dynamic(
+  () =>
+    import('../../../components/project/EvidenceVaultTab').then(
+      (m) => m.EvidenceVaultTab,
+    ),
+  { loading: () => <TabLoadingFallback /> },
+);
+
+const InsightsTab = dynamic(
+  () =>
+    import('../../../components/project/InsightsTab').then((m) => m.InsightsTab),
+  { loading: () => <TabLoadingFallback /> },
+);
+
+const DecisionTab = dynamic(
+  () =>
+    import('../../../components/project/DecisionTab').then((m) => m.DecisionTab),
+  { loading: () => <TabLoadingFallback /> },
+);
+
+const SettingsTab = dynamic(
+  () =>
+    import('../../../components/project/SettingsTab').then((m) => m.SettingsTab),
+  { loading: () => <TabLoadingFallback /> },
+);
 
 const ALL_VIEW_OPTIONS = [
   { value: 'scorecard', label: 'Clarify · Validation Score' },
@@ -36,6 +111,28 @@ const ALL_VIEW_OPTIONS = [
   { value: 'settings', label: 'Account · Profile, Archived & Settings' },
 ];
 
+function WorkspaceShellHeaderFallback() {
+  return (
+    <div className="w-full px-3.5 py-4 pb-24 sm:px-5 lg:px-4 lg:py-4 lg:pb-8">
+      <div className="lg:pl-[70px]">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-def pb-4">
+          <div>
+            <div className="mb-0.5 flex items-center gap-2 text-xs text-mut">
+              <span>Workspaces</span>
+              <span>/</span>
+              <span className="font-medium text-sec">Validation Workspace</span>
+            </div>
+            <h1 className="text-base font-semibold tracking-tight text-pri sm:text-xl">
+              Validation Workspace
+            </h1>
+          </div>
+        </div>
+        <TabLoadingFallback />
+      </div>
+    </div>
+  );
+}
+
 function WorkspaceContent() {
   const params = useParams();
   const projectId = params?.id as string;
@@ -43,6 +140,7 @@ function WorkspaceContent() {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const {
+    projects,
     archivedProjects,
     refreshProjects,
     setActiveProjectId,
@@ -70,28 +168,65 @@ function WorkspaceContent() {
     }
   }, [searchParams]);
 
+  // Hydrate cached workspace dashboard immediately on repeat opens
+  useEffect(() => {
+    if (!projectId || typeof window === 'undefined') return;
+    try {
+      const raw = localStorage.getItem(`idea_evidence_ws_cache_${projectId}`);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.dashboard?.project?._id === projectId) {
+          setDashboard(parsed.dashboard);
+          if (Array.isArray(parsed.hypotheses)) setHypotheses(parsed.hypotheses);
+          setNameDraft(parsed.dashboard.project.title || '');
+          setLoading(false);
+        }
+      }
+    } catch {
+      // ignore cache parse errors
+    }
+  }, [projectId]);
+
   const loadWorkspaceData = useCallback(async () => {
     if (!projectId) return;
+    setError('');
     try {
-      const [dash, hyps, recs, tmpls, exps, evids] = await Promise.all([
+      // Stage 1: Fetch core dashboard + hypotheses first so Scorecard renders fast on mobile
+      const [dash, hyps] = await Promise.all([
         api.projects.getDashboard(projectId),
         api.hypotheses.list(projectId),
-        api.methodology.getRecommendations(projectId),
-        api.methodology.listTemplates(),
-        api.experiments.list(projectId),
-        api.evidence.list(projectId),
       ]);
       setDashboard(dash);
-      setHypotheses(hyps);
-      setRecommendations(recs);
-      setTemplates(tmpls);
-      setExperiments(exps);
-      setEvidence(evids);
+      setHypotheses(hyps || []);
       setNameDraft(dash?.project?.title || '');
       setActiveProjectId(projectId);
+      setLoading(false);
+
+      if (typeof window !== 'undefined' && dash?.project) {
+        try {
+          localStorage.setItem(
+            `idea_evidence_ws_cache_${projectId}`,
+            JSON.stringify({ dashboard: dash, hypotheses: hyps || [] }),
+          );
+        } catch {
+          // ignore storage quota errors
+        }
+      }
+
+      // Stage 2: Load secondary tab collections in background without blocking Scorecard paint
+      void Promise.all([
+        api.methodology.getRecommendations(projectId).catch(() => []),
+        api.methodology.listTemplates().catch(() => []),
+        api.experiments.list(projectId).catch(() => []),
+        api.evidence.list(projectId).catch(() => []),
+      ]).then(([recs, tmpls, exps, evids]) => {
+        setRecommendations(recs || []);
+        setTemplates(tmpls || []);
+        setExperiments(exps || []);
+        setEvidence(evids || []);
+      });
     } catch (err: any) {
       setError(err.message || 'Failed to load validation workspace');
-    } finally {
       setLoading(false);
     }
   }, [projectId, setActiveProjectId]);
@@ -101,7 +236,7 @@ function WorkspaceContent() {
       if (!user) {
         router.push('/login');
       } else {
-        loadWorkspaceData();
+        void loadWorkspaceData();
       }
     }
   }, [authLoading, user, loadWorkspaceData, router, workspaceRefreshNonce]);
@@ -120,11 +255,9 @@ function WorkspaceContent() {
     }
   };
 
-  if (authLoading || loading) {
-    return <WorkspaceSkeleton />;
-  }
+  const cachedListProject = projects.find((p) => p._id === projectId);
 
-  if (error || !dashboard?.project) {
+  if (!authLoading && !loading && (error || !dashboard?.project)) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-12">
         <div className="prism-card rounded-3xl p-8 text-center">
@@ -145,10 +278,22 @@ function WorkspaceContent() {
     );
   }
 
-  const { project, brief, progressSummary, scorecard } = dashboard;
-  const verifiedCount = progressSummary?.verifiedEvidenceCount || 0;
-  const criticalCount = progressSummary?.unresolvedCriticalRisksCount || 0;
-  const scorePercent: number = scorecard?.totalPercent ?? project?.metrics?.scorePercent ?? 0;
+  const project = dashboard?.project || cachedListProject || null;
+  const brief = dashboard?.brief || null;
+  const progressSummary = dashboard?.progressSummary || null;
+  const scorecard = dashboard?.scorecard || null;
+
+  const verifiedCount =
+    progressSummary?.verifiedEvidenceCount ??
+    project?.metrics?.verifiedEvidence ??
+    0;
+  const criticalCount = progressSummary?.unresolvedCriticalRisksCount ?? 0;
+  const scorePercent: number =
+    scorecard?.totalPercent ?? project?.metrics?.scorePercent ?? 0;
+  const stageLabel = project?.stage
+    ? `Stage · ${String(project.stage).replace(/_/g, ' ')}`
+    : 'Validation Workspace';
+  const headerTitle = project?.title || 'Validation Workspace';
 
   const settingsSectionParam = searchParams.get('section');
   const initialSettingsSection: 'profile' | 'archived' | 'appearance' =
@@ -159,6 +304,7 @@ function WorkspaceContent() {
         : 'profile';
 
   const padClass = sidebarPinned ? 'lg:pl-[248px]' : 'lg:pl-[70px]';
+  const showBodySkeleton = !dashboard?.project;
 
   return (
     <div className="w-full px-3.5 py-4 pb-24 sm:px-5 lg:px-4 lg:py-4 lg:pb-8">
@@ -175,7 +321,7 @@ function WorkspaceContent() {
       />
 
       <div className={`${padClass} transition-all duration-200`}>
-        {/* Slim 1-Row Workspace Header */}
+        {/* Slim 1-Row Workspace Header (SSR-visible immediately for instant LCP) */}
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-def pb-4">
           <div className="min-w-0">
             <div className="mb-0.5 flex items-center gap-2 text-xs text-mut">
@@ -184,9 +330,7 @@ function WorkspaceContent() {
               </Link>
               <span>/</span>
               <span className="font-medium capitalize text-sec">
-                {activeTab === 'settings'
-                  ? 'Account & Settings'
-                  : `Stage · ${project.stage.replace(/_/g, ' ')}`}
+                {activeTab === 'settings' ? 'Account & Settings' : stageLabel}
               </span>
             </div>
 
@@ -194,7 +338,7 @@ function WorkspaceContent() {
               <h1 className="truncate text-base font-semibold tracking-tight text-pri sm:text-xl">
                 Profile, Archived Workspaces &amp; Settings
               </h1>
-            ) : editingName ? (
+            ) : editingName && dashboard?.project ? (
               <form
                 onSubmit={handleRenameSubmit}
                 className="mt-0.5 flex items-center gap-2"
@@ -217,7 +361,7 @@ function WorkspaceContent() {
                   type="button"
                   onClick={() => {
                     setEditingName(false);
-                    setNameDraft(project.title);
+                    setNameDraft(dashboard.project.title);
                   }}
                   className="btn-ghost rounded-xl px-2.5 py-1.5 text-xs font-semibold"
                 >
@@ -227,16 +371,19 @@ function WorkspaceContent() {
             ) : (
               <div className="flex min-w-0 items-center gap-2">
                 <h1 className="truncate text-base font-semibold tracking-tight text-pri sm:text-xl">
-                  {project.title}
+                  {headerTitle}
                 </h1>
-                <button
-                  type="button"
-                  onClick={() => setEditingName(true)}
-                  title="Rename workspace"
-                  className="shrink-0 rounded-lg p-1.5 text-mut transition hover:bg-white/10 hover:text-pri"
-                >
-                  <Pencil className="h-3.5 w-3.5" />
-                </button>
+                {dashboard?.project && (
+                  <button
+                    type="button"
+                    onClick={() => setEditingName(true)}
+                    title="Rename workspace"
+                    aria-label="Rename workspace"
+                    className="shrink-0 rounded-lg p-1.5 text-mut transition hover:bg-white/10 hover:text-pri"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -267,96 +414,102 @@ function WorkspaceContent() {
           />
         </div>
 
-        <div className="animate-in min-w-0">
-          {activeTab === 'scorecard' && (
-            <ScorecardTab
-              project={project}
-              scorecard={scorecard}
-              hypotheses={hypotheses}
-              onRefresh={loadWorkspaceData}
-              onSelectTab={setActiveTab}
-            />
-          )}
+        <div className="min-w-0">
+          {showBodySkeleton && activeTab !== 'settings' ? (
+            <TabLoadingFallback />
+          ) : (
+            <>
+              {activeTab === 'scorecard' && (
+                <ScorecardTab
+                  project={dashboard.project}
+                  scorecard={scorecard}
+                  hypotheses={hypotheses}
+                  onRefresh={loadWorkspaceData}
+                  onSelectTab={setActiveTab}
+                />
+              )}
 
-          {activeTab === 'overview' && (
-            <OverviewTab
-              project={project}
-              brief={brief}
-              dashboard={dashboard}
-              onSelectTab={setActiveTab}
-              onRefresh={loadWorkspaceData}
-            />
-          )}
+              {activeTab === 'overview' && (
+                <OverviewTab
+                  project={dashboard.project}
+                  brief={brief}
+                  dashboard={dashboard}
+                  onSelectTab={setActiveTab}
+                  onRefresh={loadWorkspaceData}
+                />
+              )}
 
-          {activeTab === 'discovery' && (
-            <DiscoveryCoachTab
-              project={project}
-              brief={brief}
-              onRefresh={loadWorkspaceData}
-              onSelectTab={setActiveTab}
-            />
-          )}
+              {activeTab === 'discovery' && (
+                <DiscoveryCoachTab
+                  project={dashboard.project}
+                  brief={brief}
+                  onRefresh={loadWorkspaceData}
+                  onSelectTab={setActiveTab}
+                />
+              )}
 
-          {activeTab === 'hypotheses' && (
-            <HypothesesRisksTab
-              project={project}
-              hypotheses={hypotheses}
-              onRefresh={loadWorkspaceData}
-              onSelectTab={setActiveTab}
-            />
-          )}
+              {activeTab === 'hypotheses' && (
+                <HypothesesRisksTab
+                  project={dashboard.project}
+                  hypotheses={hypotheses}
+                  onRefresh={loadWorkspaceData}
+                  onSelectTab={setActiveTab}
+                />
+              )}
 
-          {activeTab === 'plan' && (
-            <ValidationPlanTab
-              project={project}
-              recommendations={recommendations}
-              onRefresh={loadWorkspaceData}
-              onSelectTab={setActiveTab}
-            />
-          )}
+              {activeTab === 'plan' && (
+                <ValidationPlanTab
+                  project={dashboard.project}
+                  recommendations={recommendations}
+                  onRefresh={loadWorkspaceData}
+                  onSelectTab={setActiveTab}
+                />
+              )}
 
-          {activeTab === 'experiments' && (
-            <ExperimentsTab
-              project={project}
-              hypotheses={hypotheses}
-              templates={templates}
-              experiments={experiments}
-              onRefresh={loadWorkspaceData}
-              onSelectTab={setActiveTab}
-            />
-          )}
+              {activeTab === 'experiments' && (
+                <ExperimentsTab
+                  project={dashboard.project}
+                  hypotheses={hypotheses}
+                  templates={templates}
+                  experiments={experiments}
+                  onRefresh={loadWorkspaceData}
+                  onSelectTab={setActiveTab}
+                />
+              )}
 
-          {activeTab === 'evidence' && (
-            <EvidenceVaultTab
-              project={project}
-              hypotheses={hypotheses}
-              experiments={experiments}
-              evidence={evidence}
-              onRefresh={loadWorkspaceData}
-              onSelectTab={setActiveTab}
-            />
-          )}
+              {activeTab === 'evidence' && (
+                <EvidenceVaultTab
+                  project={dashboard.project}
+                  hypotheses={hypotheses}
+                  experiments={experiments}
+                  evidence={evidence}
+                  onRefresh={loadWorkspaceData}
+                  onSelectTab={setActiveTab}
+                />
+              )}
 
-          {activeTab === 'insights' && (
-            <InsightsTab
-              project={project}
-              hypotheses={hypotheses}
-              evidence={evidence}
-              onRefresh={loadWorkspaceData}
-              onSelectTab={setActiveTab}
-            />
-          )}
+              {activeTab === 'insights' && (
+                <InsightsTab
+                  project={dashboard.project}
+                  hypotheses={hypotheses}
+                  evidence={evidence}
+                  onRefresh={loadWorkspaceData}
+                  onSelectTab={setActiveTab}
+                />
+              )}
 
-          {activeTab === 'decision' && (
-            <DecisionTab
-              project={project}
-              dashboard={dashboard}
-              onRefresh={loadWorkspaceData}
-            />
-          )}
+              {activeTab === 'decision' && (
+                <DecisionTab
+                  project={dashboard.project}
+                  dashboard={dashboard}
+                  onRefresh={loadWorkspaceData}
+                />
+              )}
 
-          {activeTab === 'settings' && (
-            <SettingsTab initialSection={initialSettingsSection} />
+              {activeTab === 'settings' && (
+                <SettingsTab initialSection={initialSettingsSection} />
+              )}
+            </>
           )}
         </div>
       </div>
@@ -368,7 +521,7 @@ function WorkspaceContent() {
 
 export default function ProjectWorkspacePage() {
   return (
-    <Suspense fallback={<WorkspaceSkeleton />}>
+    <Suspense fallback={<WorkspaceShellHeaderFallback />}>
       <WorkspaceContent />
     </Suspense>
   );

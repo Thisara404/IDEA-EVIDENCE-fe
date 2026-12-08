@@ -1,21 +1,69 @@
 'use client';
 
 import { MessageSquare } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useAppShell } from '../../context/AppShellContext';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../lib/api';
-import { AiCoachDrawer } from '../chat/AiCoachDrawer';
-import { QuickEvidenceModal } from '../evidence/QuickEvidenceModal';
-import { ProfileCompletionModal } from '../profile/ProfileCompletionModal';
-import { CommandPalette } from './CommandPalette';
+
+const AiCoachDrawer = dynamic(
+  () => import('../chat/AiCoachDrawer').then((m) => m.AiCoachDrawer),
+  { ssr: false },
+);
+const QuickEvidenceModal = dynamic(
+  () => import('../evidence/QuickEvidenceModal').then((m) => m.QuickEvidenceModal),
+  { ssr: false },
+);
+const CommandPalette = dynamic(
+  () => import('./CommandPalette').then((m) => m.CommandPalette),
+  { ssr: false },
+);
+const ProfileCompletionModal = dynamic(
+  () =>
+    import('../profile/ProfileCompletionModal').then(
+      (m) => m.ProfileCompletionModal,
+    ),
+  { ssr: false },
+);
 
 export function BottomRightFloatingStack() {
-  const { user } = useAuth();
-  const { surveyState, setSurveyState, openCoachDrawer, coachDrawerOpen } = useAppShell();
+  const { user, profile } = useAuth();
+  const {
+    surveyState,
+    setSurveyState,
+    openCoachDrawer,
+    coachDrawerOpen,
+    quickLogOpen,
+    cmdKOpen,
+    profileCompletionOpen,
+    openProfileCompletion,
+  } = useAppShell();
   const pathname = usePathname();
   const router = useRouter();
+  const autoShownForUserRef = useRef<string>('');
+
+  // Auto-open profile completion once per login if incomplete and not skipped
+  useEffect(() => {
+    if (!user || !profile) return;
+    if (
+      pathname === '/' ||
+      pathname === '/login' ||
+      pathname === '/register' ||
+      pathname === '/assessment'
+    ) {
+      return;
+    }
+    const key = `${user.id}:${profile.profileCompleted}:${profile.profilePromptDismissed}`;
+    if (autoShownForUserRef.current === key) return;
+    autoShownForUserRef.current = key;
+
+    const pct = profile.profileCompletionPercent ?? 0;
+    if (!profile.profileCompleted && !profile.profilePromptDismissed && pct < 60) {
+      openProfileCompletion();
+    }
+  }, [user, profile, pathname, openProfileCompletion]);
 
   if (!user) return null;
   if (
@@ -61,8 +109,7 @@ export function BottomRightFloatingStack() {
                 className="h-full transition-all duration-300"
                 style={{
                   width: `${surveyState.completionPercentage || 10}%`,
-                  background:
-                    'var(--brand-solid)',
+                  background: 'var(--brand-solid)',
                 }}
               />
             </div>
@@ -101,17 +148,17 @@ export function BottomRightFloatingStack() {
           >
             <MessageSquare className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             <span>AI Coach</span>
-            <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[11px] font-semibold sm:text-[12px]">
+            <span className="hidden rounded-full bg-white/20 px-1.5 py-0.5 text-[11px] font-semibold md:inline md:text-[12px]">
               @
             </span>
           </button>
         )}
       </div>
 
-      <AiCoachDrawer />
-      <QuickEvidenceModal />
-      <CommandPalette />
-      <ProfileCompletionModal />
+      {coachDrawerOpen && <AiCoachDrawer />}
+      {quickLogOpen && <QuickEvidenceModal />}
+      {cmdKOpen && <CommandPalette />}
+      {profileCompletionOpen && <ProfileCompletionModal />}
     </>
   );
 }
