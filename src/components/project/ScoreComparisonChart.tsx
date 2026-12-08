@@ -105,7 +105,7 @@ export function ScoreComparisonChart({
       benchLine: benchPts ? buildSmoothPath(benchPts) : '',
       colWidth: count > 1 ? stepX : PLOT_W,
     };
-  }, [dimensions, benchmarkId]);
+  }, [dimensions, benchmarkId, activeBenchmark]);
 
   if (!chartData.ideaPts.length) {
     return <div className="skeleton h-[220px] w-full rounded-2xl sm:h-[250px]" />;

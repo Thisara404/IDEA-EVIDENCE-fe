@@ -386,14 +386,24 @@ export const api = {
       }),
     listBenchmarks: (group?: 'it' | 'non_it') =>
       apiRequest(`/methodology/benchmarks${group ? `?group=${group}` : ''}`),
-    exportBenchmarks: () => apiRequest('/methodology/benchmarks/export'),
+    exportBenchmarks: (group?: 'it' | 'non_it') =>
+      apiRequest(`/methodology/benchmarks/export${group ? `?group=${group}` : ''}`),
     importBenchmarks: (payload: {
       benchmarks: any[];
       mode?: 'merge' | 'replace';
+      targetGroup?: 'auto' | 'it' | 'non_it';
+      summary?: string;
     }) =>
       apiRequest('/methodology/benchmarks/import', {
         method: 'POST',
         body: JSON.stringify(payload),
+      }),
+    listBenchmarkVersions: () => apiRequest('/methodology/benchmarks/versions'),
+    getBenchmarkVersion: (versionNumber: number) =>
+      apiRequest(`/methodology/benchmarks/versions/${versionNumber}`),
+    restoreBenchmarkVersion: (versionNumber: number) =>
+      apiRequest(`/methodology/benchmarks/versions/${versionNumber}/restore`, {
+        method: 'POST',
       }),
     setDefaultBenchmark: (slug: string) =>
       apiRequest(
@@ -404,10 +414,13 @@ export const api = {
       apiRequest(`/methodology/benchmarks/${encodeURIComponent(slug)}`, {
         method: 'DELETE',
       }),
-    resetBenchmarks: () =>
+    resetBenchmarks: (group: 'all' | 'it' | 'non_it' = 'all') =>
       apiRequest('/methodology/benchmarks/reset', {
         method: 'POST',
+        body: JSON.stringify({ group }),
       }),
+    getMatchedBenchmarks: (projectId: string) =>
+      apiRequest(`/projects/${projectId}/benchmarks/matched`),
     getRecommendations: (projectId: string) =>
       apiRequest(`/projects/${projectId}/recommendations`),
     generateRecommendations: (projectId: string) =>

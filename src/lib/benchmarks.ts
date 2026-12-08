@@ -19,6 +19,40 @@ export interface BenchmarkSpec {
   totalPercent: number;
   isDefault?: boolean;
   dims: BenchmarkDims;
+  matchScore?: number;
+  matchReasons?: string[];
+}
+
+export interface BenchmarkVersionSummary {
+  versionNumber: number;
+  versionTag: string;
+  changeType:
+    | 'seed'
+    | 'json_import'
+    | 'set_default'
+    | 'benchmark_delete'
+    | 'reset_defaults'
+    | 'version_restore';
+  scope: 'all' | 'it' | 'non_it';
+  summary: string;
+  diff: { added: string[]; modified: string[]; removed: string[] };
+  itCount: number;
+  nonItCount: number;
+  totalCount: number;
+  createdByEmail: string;
+  createdByName: string;
+  isActive: boolean;
+  createdAt?: string;
+}
+
+export interface MatchedBenchmarksResponse {
+  projectGroup: 'it' | 'non_it';
+  inferredSectors: string[];
+  recommended: BenchmarkSpec[];
+  allRanked: BenchmarkSpec[];
+  totalAvailable: number;
+  itCount: number;
+  nonItCount: number;
 }
 
 export const DIMENSION_MAX: BenchmarkDims = {

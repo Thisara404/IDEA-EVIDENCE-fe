@@ -422,6 +422,7 @@ function WorkspaceContent() {
               {activeTab === 'scorecard' && (
                 <ScorecardTab
                   project={dashboard.project}
+                  brief={brief}
                   scorecard={scorecard}
                   hypotheses={hypotheses}
                   onRefresh={loadWorkspaceData}

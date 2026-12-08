@@ -3,14 +3,17 @@
 import {
   ChevronDown,
   ChevronRight,
+  ExternalLink,
+  ListFilter,
   MessageSquare,
   Plus,
   ShieldCheck,
+  Sparkles,
   TrendingUp,
   X,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppShell } from '../../context/AppShellContext';
 import { api, HypothesisDimension } from '../../lib/api';
 import {
@@ -20,13 +23,14 @@ import {
   NON_IT_BENCHMARKS,
 } from '../../lib/benchmarks';
 import { getVerdict, ScoreRingSvg } from '../../lib/score-utils';
-import { SegmentedControl } from '../ui/SegmentedControl';
 import { useToast } from '../ui/ToastProvider';
+import { BenchmarkPickerModal } from './BenchmarkPickerModal';
 import { CustomBenchmarkModal } from './CustomBenchmarkModal';
 import { ScoreComparisonChart } from './ScoreComparisonChart';
 
 interface ScorecardTabProps {
   project: any;
+  brief?: any;
   scorecard: any;
   hypotheses: any[];
   onRefresh: () => Promise<void>;
@@ -41,6 +45,7 @@ function mapScorecardDimToHypDim(dimKey: string): HypothesisDimension {
 
 export function ScorecardTab({
   project,
+  brief,
   scorecard,
   onRefresh,
   onSelectTab,
@@ -51,16 +56,28 @@ export function ScorecardTab({
     useAppShell();
 
   const defaultIsNonIt = isNonItCategory(project?.category);
+  const fallbackList = useMemo(
+    () =>
+      defaultIsNonIt
+        ? [...NON_IT_BENCHMARKS, ...IT_BENCHMARKS]
+        : [...IT_BENCHMARKS, ...NON_IT_BENCHMARKS],
+    [defaultIsNonIt],
+  );
   const [localScorecard, setLocalScorecard] = useState<any>(scorecard);
-  const [itPresets, setItPresets] = useState<BenchmarkSpec[]>(IT_BENCHMARKS);
-  const [nonItPresets, setNonItPresets] =
-    useState<BenchmarkSpec[]>(NON_IT_BENCHMARKS);
-  const [presetGroup, setPresetGroup] = useState<'it' | 'non_it'>(
+  const [allPlatformBenchmarks, setAllPlatformBenchmarks] =
+    useState<BenchmarkSpec[]>(fallbackList);
+  const [recommendedBenchmarks, setRecommendedBenchmarks] = useState<
+    BenchmarkSpec[]
+  >(defaultIsNonIt ? NON_IT_BENCHMARKS : IT_BENCHMARKS);
+  const [inferredGroup, setInferredGroup] = useState<'it' | 'non_it'>(
     defaultIsNonIt ? 'non_it' : 'it',
   );
+  const [inferredSectors, setInferredSectors] = useState<string[]>([]);
   const [benchmarkId, setBenchmarkId] = useState<string>(
     defaultIsNonIt ? NON_IT_BENCHMARKS[0].id : IT_BENCHMARKS[0].id,
   );
+  const userPickedBenchmarkRef = useRef(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [customBenchmarks, setCustomBenchmarks] = useState<BenchmarkSpec[]>([]);
   const [customModalOpen, setCustomModalOpen] = useState(false);
   const [expandedDims, setExpandedDims] = useState<Record<string, boolean>>({
@@ -76,48 +93,72 @@ export function ScorecardTab({
   }, [scorecard]);
 
   useEffect(() => {
-    let active = true;
-    api.methodology
-      .listBenchmarks()
-      .then((list) => {
-        if (!active || !Array.isArray(list) || list.length === 0) return;
-        const nextIt = list.filter((b: BenchmarkSpec) => b.group === 'it');
-        const nextNonIt = list.filter(
-          (b: BenchmarkSpec) => b.group === 'non_it',
-        );
-        if (nextIt.length > 0) setItPresets(nextIt);
-        if (nextNonIt.length > 0) setNonItPresets(nextNonIt);
+    userPickedBenchmarkRef.current = false;
+  }, [project?._id]);
 
-        const nonIt = isNonItCategory(project?.category);
-        const targetList = nonIt
-          ? nextNonIt.length > 0
-            ? nextNonIt
-            : NON_IT_BENCHMARKS
-          : nextIt.length > 0
-            ? nextIt
-            : IT_BENCHMARKS;
-        const def = targetList.find((b: BenchmarkSpec) => b.isDefault) || targetList[0];
-        if (def?.id) {
-          setBenchmarkId((prev) =>
-            prev === 'none' || prev.startsWith('custom_') ? prev : def.id,
-          );
-        }
-      })
-      .catch(() => {
-        // keep built-in fallback benchmarks if offline
-      });
+  const briefFingerprint = `${brief?.problemStatement || ''}|${brief?.targetAudience || ''}|${brief?.revenueHypothesis || ''}|${brief?.valueProposition || ''}`;
+
+  useEffect(() => {
+    let active = true;
+    const applyFallbackList = (list: BenchmarkSpec[]) => {
+      const nonIt = isNonItCategory(project?.category);
+      const grp: 'it' | 'non_it' = nonIt ? 'non_it' : 'it';
+      const sameGroup = list.filter((b) => b.group === grp);
+      const recs = (sameGroup.length > 0 ? sameGroup : list).slice(0, 4);
+      setAllPlatformBenchmarks(list);
+      setRecommendedBenchmarks(recs);
+      setInferredGroup(grp);
+      if (!userPickedBenchmarkRef.current && recs[0]?.id) {
+        setBenchmarkId(recs[0].id);
+      }
+    };
+
+    if (project?._id) {
+      api.methodology
+        .getMatchedBenchmarks(project._id)
+        .then((res) => {
+          if (!active) return;
+          if (Array.isArray(res?.allRanked) && res.allRanked.length > 0) {
+            setAllPlatformBenchmarks(res.allRanked);
+            const recs =
+              Array.isArray(res.recommended) && res.recommended.length > 0
+                ? res.recommended
+                : res.allRanked.slice(0, 4);
+            setRecommendedBenchmarks(recs);
+            if (res.projectGroup === 'it' || res.projectGroup === 'non_it') {
+              setInferredGroup(res.projectGroup);
+            }
+            if (Array.isArray(res.inferredSectors)) {
+              setInferredSectors(res.inferredSectors);
+            }
+            if (!userPickedBenchmarkRef.current && recs[0]?.id) {
+              setBenchmarkId(recs[0].id);
+            }
+          }
+        })
+        .catch(() => {
+          api.methodology
+            .listBenchmarks()
+            .then((list) => {
+              if (!active || !Array.isArray(list) || list.length === 0) return;
+              applyFallbackList(list);
+            })
+            .catch(() => {
+              // keep built-in fallback presets
+            });
+        });
+    }
+
     return () => {
       active = false;
     };
-  }, [project?._id, project?.category]);
-
-  useEffect(() => {
-    const nonIt = isNonItCategory(project?.category);
-    setPresetGroup(nonIt ? 'non_it' : 'it');
-    const list = nonIt ? nonItPresets : itPresets;
-    const def = list.find((b) => b.isDefault) || list[0];
-    if (def?.id) setBenchmarkId(def.id);
-  }, [project?._id, project?.category, itPresets, nonItPresets]);
+  }, [
+    project?._id,
+    project?.category,
+    project?.stage,
+    project?.title,
+    briefFingerprint,
+  ]);
 
   useEffect(() => {
     if (!project?._id) return;
@@ -145,15 +186,30 @@ export function ScorecardTab({
     setCustomBenchmarks(Array.from(mergedMap.values()));
   }, [project?._id, project?.customBenchmarks]);
 
-  const activePresets = presetGroup === 'non_it' ? nonItPresets : itPresets;
   const activeBenchmark: BenchmarkSpec | null = useMemo(() => {
     if (benchmarkId === 'none') return null;
     return (
-      [...itPresets, ...nonItPresets, ...customBenchmarks].find(
+      [...allPlatformBenchmarks, ...customBenchmarks].find(
         (b) => b.id === benchmarkId,
       ) || null
     );
-  }, [benchmarkId, itPresets, nonItPresets, customBenchmarks]);
+  }, [benchmarkId, allPlatformBenchmarks, customBenchmarks]);
+
+  const extraSelectedPlatformBenchmark = useMemo(() => {
+    if (
+      !activeBenchmark ||
+      activeBenchmark.group === 'custom' ||
+      recommendedBenchmarks.some((r) => r.id === activeBenchmark.id)
+    ) {
+      return null;
+    }
+    return activeBenchmark;
+  }, [activeBenchmark, recommendedBenchmarks]);
+
+  const selectBenchmark = (id: string) => {
+    userPickedBenchmarkRef.current = true;
+    setBenchmarkId(id);
+  };
 
   const persistCustomBenchmarks = async (nextList: BenchmarkSpec[]) => {
     setCustomBenchmarks(nextList);
@@ -180,7 +236,7 @@ export function ScorecardTab({
     const nextList = [...customBenchmarks, ...items].slice(0, 25);
     await persistCustomBenchmarks(nextList);
     if (items[0]?.id) {
-      setBenchmarkId(items[0].id);
+      selectBenchmark(items[0].id);
     }
     showToast(
       items.length > 1
@@ -194,7 +250,7 @@ export function ScorecardTab({
     const nextList = customBenchmarks.filter((b) => b.id !== id);
     await persistCustomBenchmarks(nextList);
     if (benchmarkId === id) {
-      setBenchmarkId(activePresets[0].id);
+      setBenchmarkId(recommendedBenchmarks[0]?.id || 'none');
     }
     showToast('Removed custom comparison', 'brand');
   };
@@ -340,7 +396,10 @@ export function ScorecardTab({
     const weakestText = weakestDim
       ? `${weakestDim.short} (${weakestDim.percent}%)`
       : 'Readiness';
-    const prompt = `Audit my ${totalPercent}% validation score (${verifiedPercent}% verified, ${selfAssessedPercent}% self-assessed). My weakest pillar is ${weakestText}${bestBooster ? ` and "${bestBooster.paramLabel}" has +${bestBooster.upsidePercent}% upside` : ''}. Challenge what could be overly optimistic and suggest 1 real-world test.`;
+    const benchNote = activeBenchmark
+      ? ` I am comparing against ${activeBenchmark.name} (${activeBenchmark.totalPercent}%).`
+      : '';
+    const prompt = `Audit my ${totalPercent}% validation score (${verifiedPercent}% verified, ${selfAssessedPercent}% self-assessed). My weakest pillar is ${weakestText}${bestBooster ? ` and "${bestBooster.paramLabel}" has +${bestBooster.upsidePercent}% upside` : ''}.${benchNote} Compare against my closest matched benchmarks, challenge what could be overly optimistic, and suggest 1 real-world test.`;
 
     if (typeof window !== 'undefined' && window.innerWidth < 1024) {
       sessionStorage.setItem(
@@ -425,37 +484,40 @@ export function ScorecardTab({
                 <span className="text-[13px] font-medium text-sec">
                   Compare with:
                 </span>
-                <SegmentedControl
-                  value={presetGroup}
-                  onChange={(val) => {
-                    const nextGroup = val as 'it' | 'non_it';
-                    setPresetGroup(nextGroup);
-                    const list =
-                      nextGroup === 'non_it' ? nonItPresets : itPresets;
-                    const def = list.find((b) => b.isDefault) || list[0];
-                    if (def?.id) setBenchmarkId(def.id);
-                  }}
-                  options={[
-                    { value: 'it', label: 'IT / Tech' },
-                    { value: 'non_it', label: 'Non-IT / Local' },
-                  ]}
-                />
+                <span className="pill-brand inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold">
+                  <Sparkles className="h-3 w-3" />
+                  <span>
+                    Auto-matched ·{' '}
+                    {inferredSectors[0] ||
+                      (inferredGroup === 'non_it' ? 'Non-IT / Local' : 'IT / Tech')}
+                  </span>
+                </span>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setCustomModalOpen(true)}
-                className="btn-ghost inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                <span>Add Comparison</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPickerOpen(true)}
+                  className="btn-ghost inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold"
+                >
+                  <ListFilter className="h-3.5 w-3.5" />
+                  <span>Browse All ({allPlatformBenchmarks.length})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCustomModalOpen(true)}
+                  className="btn-ghost inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Add Comparison</span>
+                </button>
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => setBenchmarkId('none')}
+                onClick={() => selectBenchmark('none')}
                 className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
                   benchmarkId === 'none' ? 'pill-brand' : 'pill-neutral hover:text-pri'
                 }`}
@@ -463,22 +525,44 @@ export function ScorecardTab({
                 Your Idea Only
               </button>
 
-              {activePresets.map((item) => {
+              {recommendedBenchmarks.map((item, idx) => {
                 const isSelected = benchmarkId === item.id;
                 return (
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => setBenchmarkId(item.id)}
-                    title={item.notes || item.categoryTag}
-                    className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                    onClick={() => selectBenchmark(item.id)}
+                    title={
+                      item.matchReasons?.length
+                        ? `${item.matchScore ?? ''}% match: ${item.matchReasons.join(' · ')}`
+                        : item.notes || item.categoryTag
+                    }
+                    className={`inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
                       isSelected ? 'pill-brand' : 'pill-neutral hover:text-pri'
                     }`}
                   >
-                    vs {item.name.split(' (')[0]} ({item.totalPercent}%)
+                    {idx === 0 && <Sparkles className="h-3 w-3 shrink-0" />}
+                    <span>
+                      vs {item.name.split(' (')[0]} ({item.totalPercent}%)
+                    </span>
                   </button>
                 );
               })}
+
+              {extraSelectedPlatformBenchmark && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    selectBenchmark(extraSelectedPlatformBenchmark.id)
+                  }
+                  className="pill-brand inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold"
+                >
+                  <span>
+                    vs {extraSelectedPlatformBenchmark.name.split(' (')[0]} (
+                    {extraSelectedPlatformBenchmark.totalPercent}%)
+                  </span>
+                </button>
+              )}
 
               {customBenchmarks.map((item) => {
                 const isSelected = benchmarkId === item.id;
@@ -491,7 +575,7 @@ export function ScorecardTab({
                   >
                     <button
                       type="button"
-                      onClick={() => setBenchmarkId(item.id)}
+                      onClick={() => selectBenchmark(item.id)}
                       title={item.notes || item.categoryTag || 'Custom comparison'}
                       className="hover:underline"
                     >
@@ -510,14 +594,73 @@ export function ScorecardTab({
               })}
             </div>
 
-            {activeBenchmark?.notes && (
-              <p className="text-[11.5px] text-mut">
-                <strong className="text-sec">{activeBenchmark.name}:</strong>{' '}
-                {activeBenchmark.notes}
-              </p>
+            {activeBenchmark && (
+              <div className="subtle-bg space-y-1.5 rounded-2xl border border-def/70 px-3.5 py-2.5 text-[11.5px]">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <strong className="text-sec">{activeBenchmark.name}</strong>
+                  {activeBenchmark.categoryTag && (
+                    <span className="pill-neutral rounded-full px-2 py-0.5 text-[10px]">
+                      {activeBenchmark.categoryTag}
+                    </span>
+                  )}
+                  {typeof activeBenchmark.matchScore === 'number' && (
+                    <span className="pill-verified rounded-full px-2 py-0.5 text-[10px] font-semibold">
+                      {activeBenchmark.matchScore}% idea match
+                    </span>
+                  )}
+                </div>
+                {activeBenchmark.matchReasons &&
+                  activeBenchmark.matchReasons.length > 0 && (
+                    <p className="text-[11px] text-mut">
+                      Why matched: {activeBenchmark.matchReasons.join(' · ')}
+                    </p>
+                  )}
+                {activeBenchmark.notes && (
+                  <p className="text-sec">{activeBenchmark.notes}</p>
+                )}
+                {activeBenchmark.sources &&
+                  activeBenchmark.sources.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                      <span className="text-[10.5px] font-semibold text-mut">
+                        Sources:
+                      </span>
+                      {activeBenchmark.sources.slice(0, 3).map((url, idx) => {
+                        let label = `Source ${idx + 1}`;
+                        try {
+                          label = new URL(url).hostname.replace(/^www\./, '');
+                        } catch {
+                          // fallback label
+                        }
+                        return (
+                          <a
+                            key={url}
+                            href={url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-0.5 text-[10.5px] font-medium text-[var(--brand-soft-fg)] hover:underline"
+                          >
+                            <span>{label}</span>
+                            <ExternalLink className="h-2.5 w-2.5" />
+                          </a>
+                        );
+                      })}
+                    </div>
+                  )}
+              </div>
             )}
           </div>
         </div>
+
+        <BenchmarkPickerModal
+          open={pickerOpen}
+          onClose={() => setPickerOpen(false)}
+          allBenchmarks={allPlatformBenchmarks}
+          recommendedIds={recommendedBenchmarks.map((r) => r.id)}
+          selectedId={benchmarkId}
+          defaultGroup={inferredGroup}
+          inferredSectors={inferredSectors}
+          onSelect={(bench) => selectBenchmark(bench.id)}
+        />
 
         <CustomBenchmarkModal
           open={customModalOpen}
