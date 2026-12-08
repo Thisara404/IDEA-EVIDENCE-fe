@@ -12,6 +12,7 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { trackEvent } from '../../lib/analytics';
 import { getProjectShortName } from '../../lib/score-utils';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import {
@@ -180,6 +181,11 @@ export function HomeCoachComposer({
     if (starting) return;
     setValidationError(null);
     setActiveMenu(null);
+    trackEvent('start_coach_chat', {
+      mode,
+      has_workspace: Boolean(selectedWorkspaceId),
+      authenticated: isAuthenticated,
+    });
     onStartChat({
       text: clean,
       mode,

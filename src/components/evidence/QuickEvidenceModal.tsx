@@ -3,6 +3,7 @@
 import { ChevronDown, Mic, MicOff, ShieldAlert, ShieldCheck, X } from 'lucide-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppShell } from '../../context/AppShellContext';
+import { trackEvent } from '../../lib/analytics';
 import { api, EvidenceOriginType } from '../../lib/api';
 import { validateMeaningfulText } from '../../lib/validation';
 import { NumberField } from '../ui/NumberField';
@@ -229,6 +230,11 @@ export function QuickEvidenceModal() {
       });
 
       await Promise.all([refreshProjects(), notifyWorkspaceChanged()]);
+      trackEvent('log_evidence', {
+        direction,
+        origin_type: originType,
+        verified: isVerifiedSource,
+      });
       showToast(
         isVerifiedSource
           ? 'Verified proof logged & scorecard boosted'

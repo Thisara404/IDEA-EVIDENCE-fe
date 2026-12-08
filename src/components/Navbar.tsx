@@ -207,7 +207,7 @@ export function Navbar() {
                           style={{ backgroundColor: selectedWorkspaceVerdict.color }}
                         />
                       )}
-                      <span className="max-w-[132px] truncate xl:max-w-[190px]">
+                      <span className="max-w-[116px] truncate lg:max-w-[132px] xl:max-w-[190px]">
                         {selectedWorkspace
                           ? `Workspaces · ${getProjectShortName(selectedWorkspace.title)}`
                           : 'Workspaces'}
@@ -277,27 +277,31 @@ export function Navbar() {
 
                 <Link
                   href="/chat"
-                  className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-[13.5px] font-medium whitespace-nowrap transition ${
+                  title="Chat"
+                  aria-label="Chat"
+                  className={`inline-flex h-9 w-9 items-center justify-center gap-1.5 rounded-lg text-[13.5px] font-medium whitespace-nowrap transition lg:w-auto lg:px-3 ${
                     pathname?.startsWith('/chat')
                       ? 'nav-active-pill'
                       : 'text-sec hover:bg-[var(--bg-subtle)] hover:text-pri'
                   }`}
                 >
-                  <MessageSquare className="h-3.5 w-3.5 text-mut" />
-                  <span>Chat</span>
+                  <MessageSquare className="h-4 w-4 shrink-0 text-mut lg:h-3.5 lg:w-3.5" />
+                  <span className="hidden lg:inline">Chat</span>
                 </Link>
 
                 <Link
                   href="/assessment"
-                  className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-[13.5px] font-medium whitespace-nowrap transition xl:px-3 ${
+                  title="Idea Assessment"
+                  aria-label="Idea Assessment"
+                  className={`inline-flex h-9 w-9 items-center justify-center gap-1.5 rounded-lg text-[13.5px] font-medium whitespace-nowrap transition lg:w-auto lg:px-2.5 xl:px-3 ${
                     pathname === '/assessment'
                       ? 'nav-active-pill'
                       : 'text-sec hover:bg-[var(--bg-subtle)] hover:text-pri'
                   }`}
                 >
-                  <ListChecks className="h-3.5 w-3.5 text-mut" />
+                  <ListChecks className="h-4 w-4 shrink-0 text-mut lg:h-3.5 lg:w-3.5" />
                   <span className="hidden xl:inline">Idea Assessment</span>
-                  <span className="xl:hidden">Assessment</span>
+                  <span className="hidden lg:inline xl:hidden">Assessment</span>
                 </Link>
               </nav>
             ) : (
@@ -321,6 +325,16 @@ export function Navbar() {
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {user ? (
               <>
+                <button
+                  type="button"
+                  onClick={openCmdK}
+                  title="Search ideas, risks, evidence (⌘K)"
+                  aria-label="Search ideas, risks, evidence"
+                  className="btn-ghost hidden h-9 w-9 items-center justify-center rounded-lg text-mut hover:text-pri md:inline-flex lg:hidden"
+                >
+                  <Search className="h-4 w-4 shrink-0" />
+                </button>
+
                 <button
                   type="button"
                   onClick={openCmdK}
