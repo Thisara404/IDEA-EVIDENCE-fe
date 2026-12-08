@@ -384,6 +384,30 @@ export const api = {
         method: 'PUT',
         body: JSON.stringify(data),
       }),
+    listBenchmarks: (group?: 'it' | 'non_it') =>
+      apiRequest(`/methodology/benchmarks${group ? `?group=${group}` : ''}`),
+    exportBenchmarks: () => apiRequest('/methodology/benchmarks/export'),
+    importBenchmarks: (payload: {
+      benchmarks: any[];
+      mode?: 'merge' | 'replace';
+    }) =>
+      apiRequest('/methodology/benchmarks/import', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+    setDefaultBenchmark: (slug: string) =>
+      apiRequest(
+        `/methodology/benchmarks/${encodeURIComponent(slug)}/default`,
+        { method: 'PATCH' },
+      ),
+    deleteBenchmark: (slug: string) =>
+      apiRequest(`/methodology/benchmarks/${encodeURIComponent(slug)}`, {
+        method: 'DELETE',
+      }),
+    resetBenchmarks: () =>
+      apiRequest('/methodology/benchmarks/reset', {
+        method: 'POST',
+      }),
     getRecommendations: (projectId: string) =>
       apiRequest(`/projects/${projectId}/recommendations`),
     generateRecommendations: (projectId: string) =>

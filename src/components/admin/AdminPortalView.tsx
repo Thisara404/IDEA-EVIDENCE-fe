@@ -2,6 +2,7 @@
 
 import {
   Activity,
+  BarChart3,
   GitBranch,
   Layers,
   Lock,
@@ -29,7 +30,17 @@ const QuestionsMapView = dynamic(
   { loading: () => <WorkspaceSkeleton /> },
 );
 
-export type AdminTab = 'overview' | 'questions' | 'users' | 'journeys';
+const BenchmarksManagerView = dynamic(
+  () => import('./BenchmarksManagerView').then((m) => m.BenchmarksManagerView),
+  { loading: () => <WorkspaceSkeleton /> },
+);
+
+export type AdminTab =
+  | 'overview'
+  | 'questions'
+  | 'benchmarks'
+  | 'users'
+  | 'journeys';
 
 export function AdminPortalView({
   initialTab = 'overview',
@@ -261,6 +272,11 @@ export function AdminPortalView({
               icon: <GitBranch className="h-3.5 w-3.5" />,
             },
             {
+              value: 'benchmarks',
+              label: 'Benchmarks',
+              icon: <BarChart3 className="h-3.5 w-3.5" />,
+            },
+            {
               value: 'users',
               label: 'Users & RBAC',
               icon: <Users className="h-3.5 w-3.5" />,
@@ -352,6 +368,9 @@ export function AdminPortalView({
 
       {/* TAB 2: INTERACTIVE QUESTIONS MAP */}
       {activeTab === 'questions' && <QuestionsMapView />}
+
+      {/* TAB 2B: BENCHMARKS IMPORT / EXPORT & DEFAULTS */}
+      {activeTab === 'benchmarks' && <BenchmarksManagerView />}
 
       {/* TAB 3: USERS & RBAC */}
       {activeTab === 'users' && (

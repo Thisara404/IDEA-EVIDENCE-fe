@@ -3,11 +3,19 @@
 import { usePathname, useSearchParams } from 'next/navigation';
 import Script from 'next/script';
 import React, { Suspense, useEffect } from 'react';
-import { GA_MEASUREMENT_ID, pageview } from '../../lib/analytics';
+import {
+  captureAttributionOnce,
+  GA_MEASUREMENT_ID,
+  pageview,
+} from '../../lib/analytics';
 
 function RoutePageviewTracker() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+
+  useEffect(() => {
+    captureAttributionOnce();
+  }, []);
 
   useEffect(() => {
     if (!GA_MEASUREMENT_ID || !pathname) return;
@@ -20,6 +28,10 @@ function RoutePageviewTracker() {
 }
 
 export function GoogleAnalytics() {
+  useEffect(() => {
+    captureAttributionOnce();
+  }, []);
+
   if (!GA_MEASUREMENT_ID) return null;
 
   return (

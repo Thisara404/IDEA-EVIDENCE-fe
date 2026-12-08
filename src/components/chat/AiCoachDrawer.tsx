@@ -52,8 +52,8 @@ export function AiCoachDrawer() {
     end: 0,
   });
   const [menuHighlight, setMenuHighlight] = useState(0);
-  // Workspace choice for a thread that does not exist yet (undefined = use the active workspace).
-  const [draftMentionId, setDraftMentionId] = useState<string | null | undefined>(undefined);
+  // Workspace choice for a thread that does not exist yet (null = no default workspace).
+  const [draftMentionId, setDraftMentionId] = useState<string | null>(null);
   const streamRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const composerBoxRef = useRef<HTMLDivElement | null>(null);
@@ -94,12 +94,10 @@ export function AiCoachDrawer() {
     return () => document.removeEventListener('mousedown', onDocDown);
   }, [activeMenu, toolsMenuOpen, modeMenuOpen]);
 
-  // The coach only sees the workspace attached to the thread (no silent fallback).
+  // The coach only sees the workspace actually attached to the thread (no silent fallback).
   const mentionId: string | null = currentThread
     ? currentThread.mentionProjectId || null
-    : draftMentionId !== undefined
-      ? draftMentionId
-      : activeProjectId || null;
+    : draftMentionId;
   const mentionedProject = mentionId
     ? activeProjects.find((p) => p._id === mentionId)
     : undefined;
@@ -151,9 +149,7 @@ export function AiCoachDrawer() {
 
   const handleThreadSelect = async (val: string) => {
     if (val === '__new_thread__') {
-      const created = await api.chat.createThread({
-        mentionProjectId: activeProjectId || undefined,
-      });
+      const created = await api.chat.createThread({});
       await refreshThreads();
       setActiveThreadId(created._id);
       closeCoachDrawer();

@@ -309,9 +309,7 @@ export function AppShellProvider({ children }: { children: React.ReactNode }) {
 
       if (!targetThreadId && threadsList.length === 0 && user) {
         try {
-          const created = await api.chat.createThread({
-            mentionProjectId: activeProjectId || undefined,
-          });
+          const created = await api.chat.createThread({});
           setChatThreads([created]);
           setActiveThreadId(created._id);
         } catch {

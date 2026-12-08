@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { trackEvent } from '../lib/analytics';
 import { api, ExperienceMode } from '../lib/api';
 
 const SESSION_CACHE_KEY = 'idea_evidence_session_cache';
@@ -33,11 +34,21 @@ export interface FounderProfileData {
   onboardingCompleted: boolean;
 }
 
+export interface AuthEventHint {
+  action: 'login' | 'sign_up';
+  method: 'google' | 'email';
+}
+
 interface AuthContextValue {
   user: AuthUser | null;
   profile: FounderProfileData | null;
   loading: boolean;
-  loginWithToken: (token: string, user: AuthUser, profile: FounderProfileData) => void;
+  loginWithToken: (
+    token: string,
+    user: AuthUser,
+    profile: FounderProfileData,
+    authEvent?: AuthEventHint,
+  ) => void;
   logout: () => void;
   refreshProfile: () => Promise<void>;
 }
@@ -134,6 +145,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     token: string,
     userData: AuthUser,
     profileData: FounderProfileData,
+    authEvent?: AuthEventHint,
   ) => {
     if (typeof window !== 'undefined') {
       localStorage.setItem('idea_evidence_token', token);
@@ -142,6 +154,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(userData);
     setProfile(profileData);
     setLoading(false);
+
+    const action = authEvent?.action || 'login';
+    const method =
+      authEvent?.method ||
+      (userData.authProvider === 'google' ? 'google' : 'email');
+    trackEvent(action, { method });
   };
 
   const logout = () => {

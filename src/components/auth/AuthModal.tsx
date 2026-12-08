@@ -88,7 +88,10 @@ export function AuthCard({
           const res = await api.auth.googleLogin({
             idToken: response.credential,
           });
-          loginWithToken(res.accessToken, res.user, res.profile);
+          loginWithToken(res.accessToken, res.user, res.profile, {
+            action: mode === 'signup' ? 'sign_up' : 'login',
+            method: 'google',
+          });
           showToast(`Welcome back, ${res.user.name}!`, 'verified');
           onSuccess?.();
         } catch (err: any) {
@@ -135,7 +138,10 @@ export function AuthCard({
     try {
       if (mode === 'login') {
         const res = await api.auth.login({ email, password });
-        loginWithToken(res.accessToken, res.user, res.profile);
+        loginWithToken(res.accessToken, res.user, res.profile, {
+          action: 'login',
+          method: 'email',
+        });
         showToast(`Welcome back, ${res.user.name}!`, 'verified');
       } else {
         const res = await api.auth.register({
@@ -145,7 +151,10 @@ export function AuthCard({
           experienceMode: 'beginner',
           industryBackground,
         });
-        loginWithToken(res.accessToken, res.user, res.profile);
+        loginWithToken(res.accessToken, res.user, res.profile, {
+          action: 'sign_up',
+          method: 'email',
+        });
         showToast(`Account created — welcome, ${res.user.name}!`, 'verified');
       }
       onSuccess?.();

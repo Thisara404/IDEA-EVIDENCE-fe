@@ -3,7 +3,11 @@
 import {
   ArrowRight,
   BookOpen,
+  Briefcase,
+  Building2,
+  ChevronDown,
   ClipboardCheck,
+  FileCheck2,
   FlaskConical,
   Gauge,
   LayoutList,
@@ -11,7 +15,11 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import React, { useEffect, useRef, useState } from 'react';
+import { trackEvent } from '../../lib/analytics';
+import { buildFaqJsonLd, HOME_FAQS } from '../../lib/seo';
+import { SEO_GUIDES } from '../../lib/seo-guides';
 import { BrandLogo } from '../BrandLogo';
 
 const WorkspaceShowcase = dynamic(
@@ -264,6 +272,132 @@ export function MarketingLanding({
         </div>
       </section>
 
+      {/* Built for Every Founder & Venture Stage */}
+      <section className="mx-auto max-w-6xl px-5 pb-20 sm:px-8">
+        <div className="mb-8 max-w-2xl">
+          <h2 className="text-[13px] font-semibold uppercase tracking-[0.08em] text-mut">
+            Built for every founder &amp; venture stage
+          </h2>
+          <p className="font-display mt-2.5 text-3xl font-medium text-pri sm:text-4xl">
+            From pre-registration spark to investor-ready proof
+          </p>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-3">
+          <Link
+            href="/guides/validate-before-company-registration"
+            className="prism-card prism-card-interactive flex flex-col justify-between rounded-2xl p-6"
+          >
+            <div>
+              <span className="subtle-bg inline-flex h-10 w-10 items-center justify-center rounded-xl border border-def">
+                <Building2 className="h-[18px] w-[18px] text-pri" />
+              </span>
+              <h3 className="mt-4 text-base font-semibold text-pri">
+                Before Registering a Company (IT &amp; Non-IT)
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-sec">
+                Prove real customer demand, pricing, and local or digital traction
+                before paying incorporation fees, signing a lease, or writing code.
+              </p>
+            </div>
+            <span
+              className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold"
+              style={{ color: 'var(--brand-soft-fg)' }}
+            >
+              <span>Pre-registration checklist</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </span>
+          </Link>
+
+          <Link
+            href="/guides/investor-pitch-evidence-report"
+            className="prism-card prism-card-interactive flex flex-col justify-between rounded-2xl p-6"
+          >
+            <div>
+              <span className="subtle-bg inline-flex h-10 w-10 items-center justify-center rounded-xl border border-def">
+                <FileCheck2 className="h-[18px] w-[18px] text-pri" />
+              </span>
+              <h3 className="mt-4 text-base font-semibold text-pri">
+                VC &amp; Angel Investor Proof Reports
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-sec">
+                Show investors audited survey data, real customer quotes, and
+                experiment pass/fail results proving your idea is backed by real
+                evidence.
+              </p>
+            </div>
+            <span
+              className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold"
+              style={{ color: 'var(--brand-soft-fg)' }}
+            >
+              <span>Investor report guide</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </span>
+          </Link>
+
+          <Link
+            href="/guides/digital-career-founder-accelerator"
+            className="prism-card prism-card-interactive flex flex-col justify-between rounded-2xl p-6"
+          >
+            <div>
+              <span className="subtle-bg inline-flex h-10 w-10 items-center justify-center rounded-xl border border-def">
+                <Briefcase className="h-[18px] w-[18px] text-pri" />
+              </span>
+              <h3 className="mt-4 text-base font-semibold text-pri">
+                Digital Career &amp; Founder Accelerator
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-sec">
+                Built for solo builders, co-founders, partnerships, and company
+                boards—turn validated products into an investor-discoverable track
+                record.
+              </p>
+            </div>
+            <span
+              className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold"
+              style={{ color: 'var(--brand-soft-fg)' }}
+            >
+              <span>Explore accelerator path</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </span>
+          </Link>
+        </div>
+      </section>
+
+      {/* Frequently Asked Questions + FAQPage JSON-LD */}
+      <section className="mx-auto max-w-6xl px-5 pb-20 sm:px-8">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(buildFaqJsonLd(HOME_FAQS)),
+          }}
+        />
+        <div className="mb-6 max-w-2xl">
+          <h2 className="text-[13px] font-semibold uppercase tracking-[0.08em] text-mut">
+            Frequently asked questions
+          </h2>
+          <p className="font-display mt-2 text-3xl font-medium text-pri sm:text-4xl">
+            Answers for founders, investors &amp; teams
+          </p>
+        </div>
+
+        <div className="grid gap-3 md:grid-cols-2">
+          {HOME_FAQS.map((faq) => (
+            <details
+              key={faq.question}
+              className="disclosure prism-card rounded-2xl px-5 py-4"
+            >
+              <summary className="text-sm font-semibold text-pri">
+                <span>{faq.question}</span>
+                <ChevronDown className="disclosure-chevron h-4 w-4 shrink-0 text-mut" />
+              </summary>
+              <p className="mt-3 text-sm leading-relaxed text-sec">
+                {faq.answer}
+              </p>
+            </details>
+          ))}
+        </div>
+      </section>
+
       {/* Closing CTA */}
       <section className="mx-auto max-w-6xl px-5 pb-20 sm:px-8">
         <div
@@ -278,7 +412,13 @@ export function MarketingLanding({
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
-              onClick={scrollToPrompt}
+              onClick={() => {
+                trackEvent('cta_click', {
+                  location: 'closing_cta',
+                  label: 'Score my idea',
+                });
+                scrollToPrompt();
+              }}
               className="inline-flex items-center gap-2 rounded-lg px-5 py-3 text-[14.5px] font-semibold transition hover:opacity-90"
               style={{ backgroundColor: 'var(--on-ink)', color: 'var(--ink)' }}
             >
@@ -287,7 +427,13 @@ export function MarketingLanding({
             </button>
             <button
               type="button"
-              onClick={onGetStarted}
+              onClick={() => {
+                trackEvent('cta_click', {
+                  location: 'closing_cta',
+                  label: 'Create a free account',
+                });
+                onGetStarted();
+              }}
               className="rounded-lg border px-5 py-3 text-[14.5px] font-semibold transition hover:opacity-80"
               style={{ borderColor: 'currentColor', opacity: 0.85 }}
             >
@@ -301,8 +447,22 @@ export function MarketingLanding({
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-[13px] text-mut sm:px-8">
           <div className="flex items-center gap-2.5">
             <BrandLogo size="sm" />
-            <span>· Evidence-first idea validation</span>
+            <span>· Evidence-first idea validation &amp; founder accelerator</span>
           </div>
+          <nav className="flex flex-wrap items-center gap-4 text-[12.5px]">
+            <Link href="/guides" className="text-sec transition hover:text-pri">
+              Playbooks
+            </Link>
+            {SEO_GUIDES.map((g) => (
+              <Link
+                key={g.slug}
+                href={`/guides/${g.slug}`}
+                className="text-sec transition hover:text-pri"
+              >
+                {g.shortTitle}
+              </Link>
+            ))}
+          </nav>
           <span>Early preview · © 2026 IdeaEvidence</span>
         </div>
       </footer>

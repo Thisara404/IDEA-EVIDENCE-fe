@@ -247,9 +247,7 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
             setActiveThreadId(preferred._id);
             if (preferred.mode) setMode(preferred.mode);
           } else {
-            const created = await api.chat.createThread({
-              mentionProjectId: activeProjectId || undefined,
-            });
+            const created = await api.chat.createThread({});
             if (cancelled) return;
             saveThreadCache(user.id, created);
             setCurrentThread(created);
@@ -407,13 +405,12 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
       _id: 'optimistic-blank',
       title: 'New Validation Chat',
       mode,
-      mentionProjectId: activeProjectId || null,
+      mentionProjectId: null,
       messages: [],
     });
 
     try {
       const created = await api.chat.createThread({
-        mentionProjectId: activeProjectId || undefined,
         mode,
       });
       saveThreadCache(user.id, created);
@@ -490,7 +487,7 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
             _id: 'optimistic-new',
             title: clean.slice(0, 56),
             mode,
-            mentionProjectId: activeProjectId || null,
+            mentionProjectId: mentionId || null,
             messages: [optimisticMsg],
           },
     );
@@ -504,7 +501,7 @@ export function FullChatView({ initialThreadId }: { initialThreadId?: string }) 
         updated = await api.chat.createThread({
           initialPrompt: payloadText,
           mode,
-          mentionProjectId: mentionId || activeProjectId || undefined,
+          mentionProjectId: mentionId || undefined,
         });
         setActiveThreadId(updated._id);
         syncUrlQuietly(updated._id);

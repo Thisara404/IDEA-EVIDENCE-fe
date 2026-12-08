@@ -19,7 +19,7 @@ import { getVerdict, ScoreRingSvg } from '../../lib/score-utils';
 import { SegmentedControl } from '../ui/SegmentedControl';
 
 type ShowcaseView = 'scorecard' | 'matrix' | 'coach';
-type BenchKey = 'none' | 'airbnb' | 'uber' | 'canva';
+type BenchKey = 'none' | 'airbnb' | 'starbucks' | 'canva';
 
 interface InteractiveParam {
   id: string;
@@ -75,7 +75,7 @@ const BASELINE_REST = {
 };
 
 const BENCHMARKS: Record<
-  'airbnb' | 'uber' | 'canva',
+  'airbnb' | 'starbucks' | 'canva',
   { name: string; totalPercent: number; percents: number[] }
 > = {
   airbnb: {
@@ -83,10 +83,10 @@ const BENCHMARKS: Record<
     totalPercent: 94,
     percents: [96, 96, 93, 90, 93],
   },
-  uber: {
-    name: 'Uber (2009)',
-    totalPercent: 99,
-    percents: [96, 100, 100, 100, 100],
+  starbucks: {
+    name: 'Starbucks (Early Café)',
+    totalPercent: 91,
+    percents: [92, 92, 87, 90, 93],
   },
   canva: {
     name: 'Canva (2012)',
@@ -546,7 +546,7 @@ export function WorkspaceShowcase() {
                       options={[
                         { value: 'none', label: 'Only Idea' },
                         { value: 'airbnb', label: 'Airbnb (94%)' },
-                        { value: 'uber', label: 'Uber (99%)' },
+                        { value: 'starbucks', label: 'Starbucks (91%)' },
                         { value: 'canva', label: 'Canva (100%)' },
                       ]}
                     />

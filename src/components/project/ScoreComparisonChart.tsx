@@ -1,43 +1,21 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import {
+  BenchmarkDims,
+  BenchmarkSpec,
+  PRESET_BENCHMARK_MAP,
+} from '../../lib/benchmarks';
 
-export interface BenchmarkSpec {
-  id: 'none' | 'airbnb' | 'uber' | 'canva';
-  name: string;
-  totalPercent: number;
-  dims: Record<string, number>;
-}
-
-export const SCORE_BENCHMARKS: Record<
-  'airbnb' | 'uber' | 'canva',
-  BenchmarkSpec
-> = {
-  airbnb: {
-    id: 'airbnb',
-    name: 'Airbnb (2008)',
-    totalPercent: 94,
-    dims: { problem: 24, market: 24, readiness: 14, monetization: 18, founder: 14 },
-  },
-  uber: {
-    id: 'uber',
-    name: 'Uber (2009)',
-    totalPercent: 99,
-    dims: { problem: 24, market: 25, readiness: 15, monetization: 20, founder: 15 },
-  },
-  canva: {
-    id: 'canva',
-    name: 'Canva (2012)',
-    totalPercent: 100,
-    dims: { problem: 25, market: 25, readiness: 15, monetization: 20, founder: 15 },
-  },
-};
+export type { BenchmarkSpec };
+export const SCORE_BENCHMARKS = PRESET_BENCHMARK_MAP;
 
 interface ScoreComparisonChartProps {
   dimensions: any[];
   totalPercent: number;
   verifiedPercent: number;
-  benchmarkId: 'none' | 'airbnb' | 'uber' | 'canva';
+  benchmarkId: string;
+  activeBenchmark?: BenchmarkSpec | null;
   onSelectDimension: (dimKey: string) => void;
 }
 
@@ -73,6 +51,7 @@ export function ScoreComparisonChart({
   totalPercent,
   verifiedPercent,
   benchmarkId,
+  activeBenchmark,
   onSelectDimension,
 }: ScoreComparisonChartProps) {
   const [activeIdx, setActiveIdx] = useState<number | null>(null);
@@ -95,12 +74,15 @@ export function ScoreComparisonChart({
       return { x: PAD_L + i * stepX, y: toY(pct), pct };
     });
 
-    const benchSpec = benchmarkId !== 'none' ? SCORE_BENCHMARKS[benchmarkId] : null;
+    const benchSpec =
+      benchmarkId === 'none'
+        ? null
+        : activeBenchmark || PRESET_BENCHMARK_MAP[benchmarkId] || null;
     const benchPts = benchSpec
       ? safeDims.map((d, i) => {
-          const pct = d.max
-            ? Math.round(((benchSpec.dims[d.key] || 0) / d.max) * 100)
-            : 0;
+          const dimVal =
+            benchSpec.dims[d.key as keyof BenchmarkDims] ?? 0;
+          const pct = d.max ? Math.round((dimVal / d.max) * 100) : 0;
           return { x: PAD_L + i * stepX, y: toY(pct), pct };
         })
       : null;

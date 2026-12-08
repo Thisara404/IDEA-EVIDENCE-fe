@@ -7,18 +7,23 @@ import {
   Plus,
   ShieldCheck,
   TrendingUp,
+  X,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useAppShell } from '../../context/AppShellContext';
 import { api, HypothesisDimension } from '../../lib/api';
+import {
+  BenchmarkSpec,
+  isNonItCategory,
+  IT_BENCHMARKS,
+  NON_IT_BENCHMARKS,
+} from '../../lib/benchmarks';
 import { getVerdict, ScoreRingSvg } from '../../lib/score-utils';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { useToast } from '../ui/ToastProvider';
-import {
-  SCORE_BENCHMARKS,
-  ScoreComparisonChart,
-} from './ScoreComparisonChart';
+import { CustomBenchmarkModal } from './CustomBenchmarkModal';
+import { ScoreComparisonChart } from './ScoreComparisonChart';
 
 interface ScorecardTabProps {
   project: any;
@@ -27,13 +32,6 @@ interface ScorecardTabProps {
   onRefresh: () => Promise<void>;
   onSelectTab: (tab: string) => void;
 }
-
-const BENCHMARK_OPTIONS = [
-  { value: 'none', label: 'Your Idea Only' },
-  { value: 'airbnb', label: 'vs Airbnb (94%)' },
-  { value: 'uber', label: 'vs Uber (99%)' },
-  { value: 'canva', label: 'vs Canva (100%)' },
-];
 
 function mapScorecardDimToHypDim(dimKey: string): HypothesisDimension {
   if (dimKey === 'monetization') return 'viability';
@@ -52,10 +50,19 @@ export function ScorecardTab({
   const { openCoachDrawer, openQuickLog, refreshProjects, refreshThreads } =
     useAppShell();
 
+  const defaultIsNonIt = isNonItCategory(project?.category);
   const [localScorecard, setLocalScorecard] = useState<any>(scorecard);
-  const [benchmarkId, setBenchmarkId] = useState<
-    'none' | 'airbnb' | 'uber' | 'canva'
-  >('airbnb');
+  const [itPresets, setItPresets] = useState<BenchmarkSpec[]>(IT_BENCHMARKS);
+  const [nonItPresets, setNonItPresets] =
+    useState<BenchmarkSpec[]>(NON_IT_BENCHMARKS);
+  const [presetGroup, setPresetGroup] = useState<'it' | 'non_it'>(
+    defaultIsNonIt ? 'non_it' : 'it',
+  );
+  const [benchmarkId, setBenchmarkId] = useState<string>(
+    defaultIsNonIt ? NON_IT_BENCHMARKS[0].id : IT_BENCHMARKS[0].id,
+  );
+  const [customBenchmarks, setCustomBenchmarks] = useState<BenchmarkSpec[]>([]);
+  const [customModalOpen, setCustomModalOpen] = useState(false);
   const [expandedDims, setExpandedDims] = useState<Record<string, boolean>>({
     problem: true,
     readiness: true,
@@ -67,6 +74,130 @@ export function ScorecardTab({
   useEffect(() => {
     setLocalScorecard(scorecard);
   }, [scorecard]);
+
+  useEffect(() => {
+    let active = true;
+    api.methodology
+      .listBenchmarks()
+      .then((list) => {
+        if (!active || !Array.isArray(list) || list.length === 0) return;
+        const nextIt = list.filter((b: BenchmarkSpec) => b.group === 'it');
+        const nextNonIt = list.filter(
+          (b: BenchmarkSpec) => b.group === 'non_it',
+        );
+        if (nextIt.length > 0) setItPresets(nextIt);
+        if (nextNonIt.length > 0) setNonItPresets(nextNonIt);
+
+        const nonIt = isNonItCategory(project?.category);
+        const targetList = nonIt
+          ? nextNonIt.length > 0
+            ? nextNonIt
+            : NON_IT_BENCHMARKS
+          : nextIt.length > 0
+            ? nextIt
+            : IT_BENCHMARKS;
+        const def = targetList.find((b: BenchmarkSpec) => b.isDefault) || targetList[0];
+        if (def?.id) {
+          setBenchmarkId((prev) =>
+            prev === 'none' || prev.startsWith('custom_') ? prev : def.id,
+          );
+        }
+      })
+      .catch(() => {
+        // keep built-in fallback benchmarks if offline
+      });
+    return () => {
+      active = false;
+    };
+  }, [project?._id, project?.category]);
+
+  useEffect(() => {
+    const nonIt = isNonItCategory(project?.category);
+    setPresetGroup(nonIt ? 'non_it' : 'it');
+    const list = nonIt ? nonItPresets : itPresets;
+    const def = list.find((b) => b.isDefault) || list[0];
+    if (def?.id) setBenchmarkId(def.id);
+  }, [project?._id, project?.category, itPresets, nonItPresets]);
+
+  useEffect(() => {
+    if (!project?._id) return;
+    const serverItems: BenchmarkSpec[] = Array.isArray(project?.customBenchmarks)
+      ? project.customBenchmarks
+      : [];
+    let localItems: BenchmarkSpec[] = [];
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = localStorage.getItem(
+          `idea_evidence_custom_benchmarks_${project._id}`,
+        );
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) localItems = parsed;
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }
+    const mergedMap = new Map<string, BenchmarkSpec>();
+    for (const item of [...localItems, ...serverItems]) {
+      if (item?.id && item?.name) mergedMap.set(item.id, item);
+    }
+    setCustomBenchmarks(Array.from(mergedMap.values()));
+  }, [project?._id, project?.customBenchmarks]);
+
+  const activePresets = presetGroup === 'non_it' ? nonItPresets : itPresets;
+  const activeBenchmark: BenchmarkSpec | null = useMemo(() => {
+    if (benchmarkId === 'none') return null;
+    return (
+      [...itPresets, ...nonItPresets, ...customBenchmarks].find(
+        (b) => b.id === benchmarkId,
+      ) || null
+    );
+  }, [benchmarkId, itPresets, nonItPresets, customBenchmarks]);
+
+  const persistCustomBenchmarks = async (nextList: BenchmarkSpec[]) => {
+    setCustomBenchmarks(nextList);
+    if (typeof window !== 'undefined' && project?._id) {
+      try {
+        localStorage.setItem(
+          `idea_evidence_custom_benchmarks_${project._id}`,
+          JSON.stringify(nextList),
+        );
+      } catch {
+        // ignore storage errors
+      }
+    }
+    if (project?._id) {
+      try {
+        await api.projects.update(project._id, { customBenchmarks: nextList });
+      } catch {
+        // keep local cache even if offline
+      }
+    }
+  };
+
+  const handleSaveCustomBenchmarks = async (items: BenchmarkSpec[]) => {
+    const nextList = [...customBenchmarks, ...items].slice(0, 25);
+    await persistCustomBenchmarks(nextList);
+    if (items[0]?.id) {
+      setBenchmarkId(items[0].id);
+    }
+    showToast(
+      items.length > 1
+        ? `Added ${items.length} custom comparisons`
+        : `Added "${items[0]?.name}" to comparison chart`,
+      'verified',
+    );
+  };
+
+  const handleRemoveCustomBenchmark = async (id: string) => {
+    const nextList = customBenchmarks.filter((b) => b.id !== id);
+    await persistCustomBenchmarks(nextList);
+    if (benchmarkId === id) {
+      setBenchmarkId(activePresets[0].id);
+    }
+    showToast('Removed custom comparison', 'brand');
+  };
 
   const activeScorecard = localScorecard || scorecard;
   const dimensions: any[] = useMemo(
@@ -270,11 +401,10 @@ export function ScorecardTab({
                 />
                 Verified Only ({verifiedPercent}%)
               </span>
-              {benchmarkId !== 'none' && (
+              {activeBenchmark && (
                 <span className="inline-flex items-center gap-1.5 text-pri">
                   <span className="h-2.5 w-2.5 rounded-full bg-[var(--text-muted)]" />
-                  {SCORE_BENCHMARKS[benchmarkId].name} (
-                  {SCORE_BENCHMARKS[benchmarkId].totalPercent}%)
+                  {activeBenchmark.name} ({activeBenchmark.totalPercent}%)
                 </span>
               )}
             </div>
@@ -285,23 +415,115 @@ export function ScorecardTab({
             totalPercent={totalPercent}
             verifiedPercent={verifiedPercent}
             benchmarkId={benchmarkId}
+            activeBenchmark={activeBenchmark}
             onSelectDimension={handleSelectDimensionFromChart}
           />
 
-          <div className="mt-4 flex flex-col gap-2.5 border-t border-def pt-4 sm:flex-row sm:items-center sm:justify-between">
-            <span className="text-[13px] font-medium text-sec">
-              Compare with a well-known startup
-            </span>
-            <SegmentedControl
-              value={benchmarkId}
-              onChange={(v) =>
-                setBenchmarkId(v as 'none' | 'airbnb' | 'uber' | 'canva')
-              }
-              className="grid w-full grid-cols-2 sm:inline-flex sm:w-auto"
-              options={BENCHMARK_OPTIONS}
-            />
+          <div className="mt-4 space-y-3 border-t border-def pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[13px] font-medium text-sec">
+                  Compare with:
+                </span>
+                <SegmentedControl
+                  value={presetGroup}
+                  onChange={(val) => {
+                    const nextGroup = val as 'it' | 'non_it';
+                    setPresetGroup(nextGroup);
+                    const list =
+                      nextGroup === 'non_it' ? nonItPresets : itPresets;
+                    const def = list.find((b) => b.isDefault) || list[0];
+                    if (def?.id) setBenchmarkId(def.id);
+                  }}
+                  options={[
+                    { value: 'it', label: 'IT / Tech' },
+                    { value: 'non_it', label: 'Non-IT / Local' },
+                  ]}
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setCustomModalOpen(true)}
+                className="btn-ghost inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Add Comparison</span>
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setBenchmarkId('none')}
+                className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                  benchmarkId === 'none' ? 'pill-brand' : 'pill-neutral hover:text-pri'
+                }`}
+              >
+                Your Idea Only
+              </button>
+
+              {activePresets.map((item) => {
+                const isSelected = benchmarkId === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setBenchmarkId(item.id)}
+                    title={item.notes || item.categoryTag}
+                    className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                      isSelected ? 'pill-brand' : 'pill-neutral hover:text-pri'
+                    }`}
+                  >
+                    vs {item.name.split(' (')[0]} ({item.totalPercent}%)
+                  </button>
+                );
+              })}
+
+              {customBenchmarks.map((item) => {
+                const isSelected = benchmarkId === item.id;
+                return (
+                  <div
+                    key={item.id}
+                    className={`inline-flex items-center gap-1 rounded-xl pl-3 pr-1.5 py-1 text-xs font-semibold transition ${
+                      isSelected ? 'pill-brand' : 'pill-neutral'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setBenchmarkId(item.id)}
+                      title={item.notes || item.categoryTag || 'Custom comparison'}
+                      className="hover:underline"
+                    >
+                      vs {item.name} ({item.totalPercent}%)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleRemoveCustomBenchmark(item.id)}
+                      aria-label={`Remove ${item.name}`}
+                      className="rounded-full p-0.5 opacity-70 transition hover:bg-black/10 hover:opacity-100"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            {activeBenchmark?.notes && (
+              <p className="text-[11.5px] text-mut">
+                <strong className="text-sec">{activeBenchmark.name}:</strong>{' '}
+                {activeBenchmark.notes}
+              </p>
+            )}
           </div>
         </div>
+
+        <CustomBenchmarkModal
+          open={customModalOpen}
+          onClose={() => setCustomModalOpen(false)}
+          onSaveBenchmarks={handleSaveCustomBenchmarks}
+        />
 
         {/* 5 Dimensions × 20 Parameters Accordion */}
         <div className="space-y-3">
